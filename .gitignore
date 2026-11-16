@@ -438,5 +438,13 @@ FodyWeavers.xsd
 *.tsbuildinfo
 next-env.d.ts
 /lib/generated
+
+# --- AI tool folders and files (local to each developer; AGENTS.md, CLAUDE.md, DESIGN.md and PRODUCT.md stay tracked) ---
+.claude/
+.gemini/
+.codex/
+.agents/
+.cursor/
+*.ai
 .taste-skill/
 .impeccable/

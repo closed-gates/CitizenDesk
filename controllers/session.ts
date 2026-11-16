@@ -1,7 +1,8 @@
+// CONTROLLER helper: who is making this request?
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth/server";
-import { prisma } from "@/lib/db";
+import { findProfile } from "@/models/profile";
 
 // The signed-in user and their profile. Roles are read from the database on every request,
 // never from the client. `profile` is null for an account that has not chosen an account type
@@ -12,11 +13,10 @@ export async function getSessionProfile() {
   const user = session?.user;
   if (!user) redirect("/login");
 
-  const profile = await prisma.profile.findUnique({ where: { userId: user.id } });
-  return { user, profile };
+  return { user, profile: await findProfile(user.id) };
 }
 
-// For pages and actions that need a finished account.
+// For controllers that need a finished account.
 export async function requireProfile() {
   const { profile } = await getSessionProfile();
   if (!profile) redirect("/dashboard"); // where the setup step lives

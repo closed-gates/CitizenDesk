@@ -55,6 +55,45 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Architecture: strict MVC
+
+Every feature is split into a model, a view and a controller. Folders, top to bottom of a request:
+
+| Folder | Layer | Holds | May import |
+| --- | --- | --- | --- |
+| `app/` | Routes | One thin file per URL: metadata, then "ask a controller, render a view". No logic, no markup beyond that | `controllers/`, `views/` |
+| `controllers/` | Controller | Server Actions (form submissions and other writes) and page loaders. Reads the session, checks the role, validates input, calls models, redirects | `models/`, `lib/auth/server` |
+| `models/` | Model | All database queries (Prisma) and all business rules: validation, permission checks, status rules | `lib/db`, other models |
+| `views/` | View | React components. Render the props they are given and wire forms to controller actions | `controllers/` (actions and types), types from `models/`, other views |
+| `lib/` | Infrastructure | The Prisma client, the Neon Auth server and browser clients, generated code. No feature logic | nothing above it |
+
+Rules, enforced by `npm run lint` (`no-restricted-imports` in `eslint.config.mjs`):
+
+- **Only `models/` touches the database.** No `prisma` import anywhere else. A new query is a new
+  exported function in the matching model file, for example `models/profile.ts`.
+- **Views never fetch.** No session reads, no queries, no `async` data loading in `views/`. A view
+  gets everything through props from a controller loader, and may import model *types* only.
+- **Controllers never render.** They return plain data (`loadDashboard()`) or a `FormState`
+  (`controllers/types.ts`), or redirect. No JSX, no imports from `views/`.
+- **Models know nothing above them.** No imports from `controllers/`, `views/` or `app/`, no
+  `redirect()`, no session access. They take plain arguments and return data.
+- **Routes stay thin.** If a file under `app/` grows past metadata plus one controller call and
+  one view, the extra belongs in a controller or a view.
+
+Two things to know about controllers:
+
+- A file that starts with `"use server"` (`controllers/auth.ts`, `controllers/account.ts`) exposes
+  **every export as a public endpoint**. Put only Server Actions in those files, and re-check the
+  session and role inside each one. Page loaders and helpers go in files without the directive
+  (`controllers/dashboard.ts`, `controllers/session.ts`).
+- The one exception to "views do not call auth": browser-only steps (the Google redirect and the
+  email-code check) must run in the browser, so `views/auth-form.tsx` calls `lib/auth/client`.
+
+Adding a feature, in order: (1) schema change and migration, (2) a model file with its queries and
+rules plus a test, (3) a controller with a loader and/or actions, (4) views, (5) a thin route in
+`app/`. Current example to copy: `models/profile.ts` → `controllers/dashboard.ts` →
+`views/dashboard-view.tsx` → `app/dashboard/page.tsx`.
+
 ## First-time setup
 
 You need Node 22+, and the repo owner must have invited you to the `CampusConnect` Neon org.
@@ -88,7 +127,7 @@ into chat, issues or commits.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server on port 3000, against the checked-out Neon branch (`dev`) |
-| `npm test` | Unit tests (`node --test`, files named `*.test.ts` under `lib/`) |
+| `npm test` | Unit tests (`node --test`, files named `*.test.ts` under `models/`) |
 | `npm run typecheck` / `npm run lint` | TypeScript and ESLint; both must pass before you push |
 | `npm run db:migrate -- --name <what_changed>` | Create and apply a migration on `dev` after editing `prisma/schema.prisma` |
 | `npm run make-admin -- <email>` | Promote an existing account to admin on the checked-out branch |
@@ -140,20 +179,20 @@ back to that step.
 
 Security rules, not optional:
 
-- Read the role on the server with `requireProfile()` from `lib/profile.ts` in every page, Route
-  Handler and Server Action that touches protected data. Never trust a role sent by the browser.
+- Read the role on the server with `requireProfile()` or `getSessionProfile()` from
+  `controllers/session.ts` in every controller that touches protected data. Never trust a role sent by the browser.
 - A `GOV_EMPLOYEE` whose status is not `ACTIVE` has no employee permissions.
 - Government employees and admins must never be able to read a citizen's vault documents.
-- Admin-only code gates on `isActiveAdmin()` from `lib/roles.ts` (tested in `lib/roles.test.ts`).
+- Admin-only code gates on `isActiveAdmin()` from `models/roles.ts` (tested in `models/roles.test.ts`).
   Add new permission checks there, with a test, not inline.
-- Sign-up input is validated in `lib/validation.ts`; extend it there and add a test case.
+- Sign-up input is validated in `models/validation.ts`; extend it there and add a test case.
 - The browser auth client (`authClient`) can throw instead of returning `{ error }`; wrap calls
-  with `attempt()` in `components/auth-form.tsx`.
+  with `attempt()` in `views/auth-form.tsx`.
 
 Email verification differs per branch, on purpose:
 
 - `main` (production) **requires** a verified email. Sign-up and log-in show a code step
-  (`VerifyEmail` in `components/auth-form.tsx`); the 6-digit code is emailed by Neon Auth.
+  (`VerifyEmail` in `views/auth-form.tsx`); the 6-digit code is emailed by Neon Auth.
 - `dev` has verification **off** so test accounts with made-up addresses work. To test the code
   step on `dev`, switch it on, test with a real inbox, and switch it off again:
   `npx neon neon-auth config email-password update --require-email-verification --send-verification-email-on-sign-up --send-verification-email-on-sign-in`
@@ -189,8 +228,9 @@ accounts if you do not have it.
 
 - Smallest change that fully solves the task. No new dependency for a few lines of code, no
   abstractions or options nobody asked for.
-- Server Components by default; add `"use client"` only for interactivity.
-- Mutations are Server Actions that re-check the session and role themselves.
+- Follow the MVC layers above; `npm run lint` must pass.
+- Views are Server Components by default; add `"use client"` only for interactivity.
+- Mutations are Server Actions in `controllers/` that re-check the session and role themselves.
 - Pages that depend on the signed-in user export `instant = false` (see `app/dashboard/page.tsx`);
   Cache Components will otherwise reject uncached data access.
 - New non-trivial logic gets one small test.
@@ -200,6 +240,9 @@ accounts if you do not have it.
 - Never commit directly to git `main`. Branch as `feature/<short-name>`, open a pull request,
   get one review.
 - Commit Prisma migration files together with the code that needs them.
+- AI tool folders (`.claude/`, `.gemini/`, `.codex/`, `.agents/`, `.cursor/`, `.taste-skill/`,
+  `.impeccable/`) are git-ignored and stay local. The shared instructions are `AGENTS.md`,
+  `CLAUDE.md`, `DESIGN.md` and `PRODUCT.md`, which are tracked.
 - Git branches and Neon branches are separate things: every git branch develops against Neon
   `dev` unless you deliberately created a Neon experiment branch.
 

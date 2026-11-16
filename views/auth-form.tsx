@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { startTransition, Suspense, useActionState, useState } from "react";
-import type { FormState } from "@/app/(auth)/actions";
+import type { FormState } from "@/controllers/types";
 import { authClient } from "@/lib/auth/client";
 
 // The Neon browser client reports failures either as { error } or by throwing. Returns the

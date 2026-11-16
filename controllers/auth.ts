@@ -1,12 +1,12 @@
 "use server";
+// CONTROLLER: log in, sign up, log out. Every export here is a Server Action, which makes it a
+// public endpoint: validate input and never export helpers from this file.
 
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
-import { prisma } from "@/lib/db";
-import { validateSignup } from "@/lib/validation";
-
-// verifyEmail: the branch requires email verification and this address still has to enter its code.
-export type FormState = { error?: string; verifyEmail?: string } | null;
+import { createProfile } from "@/models/profile";
+import { validateSignup } from "@/models/validation";
+import type { FormState } from "./types";
 
 export async function logIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const email = String(formData.get("email") ?? "").trim();
@@ -23,27 +23,15 @@ export async function logIn(_prev: FormState, formData: FormData): Promise<FormS
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = validateSignup(Object.fromEntries(formData));
   if (!parsed.ok) return { error: parsed.error };
-  const { name, email, phone, password, role, department } = parsed.data;
+  const { name, email, password, ...profile } = parsed.data;
 
   const { data, error } = await auth.signUp.email({ name, email, password });
   if (error || !data?.user) return { error: error?.message || "We could not create your account. Try again." };
 
-  // shortcut: if this insert fails the auth user already exists and falls back to an active
-  // citizen profile on first dashboard load (least privilege); they would re-register as an
-  // employee. Make it transactional if that ever happens in practice.
-  // The role comes from the validated form (never ADMIN). Government employees stay
-  // PENDING until an admin approves them.
-  await prisma.profile.create({
-    data: {
-      userId: data.user.id,
-      name,
-      email,
-      phone,
-      role,
-      department,
-      status: role === "GOV_EMPLOYEE" ? "PENDING" : "ACTIVE",
-    },
-  });
+  // shortcut: if this insert fails the auth user already exists with no profile, and the
+  // dashboard asks them for their account type again on first load. Nothing is lost.
+  // The role comes from the validated form (never ADMIN).
+  await createProfile({ userId: data.user.id, name, email, ...profile });
 
   // No session token means the branch requires email verification before the first log-in.
   if (!data.token) return { verifyEmail: email };
