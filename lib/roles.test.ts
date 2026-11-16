@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { isActiveAdmin } from "./roles.ts";
+
+test("only an active admin passes the admin gate", () => {
+  assert.equal(isActiveAdmin({ role: "ADMIN", status: "ACTIVE" }), true);
+  assert.equal(isActiveAdmin({ role: "ADMIN", status: "PENDING" }), false);
+  assert.equal(isActiveAdmin({ role: "CITIZEN", status: "ACTIVE" }), false);
+  assert.equal(isActiveAdmin({ role: "GOV_EMPLOYEE", status: "ACTIVE" }), false);
+  assert.equal(isActiveAdmin({ role: "GOV_EMPLOYEE", status: "PENDING" }), false);
+});

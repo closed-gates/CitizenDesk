@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/* CitizenDesk design tokens. The full palette with usage notes is in DESIGN.md.
+   Use these names in Tailwind classes (bg-primary, text-ink, border-line …); never raw hex in components. */
+@theme {
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Greens */
+  --color-primary: #146d48;
+  --color-primary-hover: #0f5d3c;
+  --color-brand: #16744b;
+  --color-selected: #168253;
+  --color-verified: #188056;
+  --color-focus: #239463;
+  --color-timeline-dark: #115d3e;
+  --color-timeline-light: #1a7b53;
+  --color-step-done: #65a888;
+
+  /* Text */
+  --color-ink: #173b2e;
+  --color-heading: #123b2b;
+  --color-strong: #27533f;
+  --color-label: #294f3e;
+  --color-item: #315544;
+  --color-notice-ink: #456758;
+  --color-secondary: #557568; /* smallest text colour that still passes 4.5:1 on light surfaces */
+  --color-muted: #668074; /* 18px+ only */
+  --color-inactive: #91a69b; /* decorative / disabled only */
+  --color-timeline-eyebrow: #b9d9ca;
+  --color-timeline-detail: #cce1d7;
+
+  /* Surfaces */
+  --color-canvas: #e8f1ec;
+  --color-frame: #fbfdfb;
+  --color-input: #f8fbf9;
+  --color-notice: #edf7f1;
+  --color-selected-surface: #f1f8f4;
+  --color-total: #f0f7f3;
+  --color-protect: #f7fbf8;
+  --color-hover: #edf5f0;
+  --color-accent-surface: #e4f2ea;
+  --color-shield: #dff0e6;
+
+  /* Borders */
+  --color-line: #dce8e1;
+  --color-line-header: #e1ece6;
+  --color-line-divider: #e2ece6;
+  --color-line-input: #d5e3db;
+  --color-line-choice: #d6e4dc;
+  --color-line-protect: #d9eadf;
+  --color-line-step: #cfded6;
+  --color-line-item: #edf2ef;
+
+  /* Not in the brand palette: added for error states only. */
+  --color-danger: #a12a1d;
+  --color-danger-surface: #fbeeec;
+
+  --shadow-frame: 0 30px 80px rgba(25, 65, 48, 0.18), 0 2px 6px rgba(25, 65, 48, 0.08);
+  --shadow-card: 0 1px 3px rgba(23, 76, 53, 0.045);
+  --shadow-button: 0 6px 16px rgba(20, 109, 72, 0.18);
+  --shadow-timeline: 0 12px 28px rgba(17, 93, 62, 0.16);
+
+  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  body {
+    min-height: 100dvh;
+    background: linear-gradient(145deg, #eff6f2 0%, #dcebe3 100%) fixed;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-primary);
+  }
+  ::selection {
+    background: #c2e1d0;
+    color: var(--color-heading);
+  }
+  h1,
+  h2 {
+    color: var(--color-heading);
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .timeline-card {
+    background: linear-gradient(110deg, #115d3e, #1a7b53);
+    box-shadow: var(--shadow-timeline);
+    color: white;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-label);
+  }
+  .field-input {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    margin-top: 0.375rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--color-line-input);
+    border-radius: 0.75rem;
+    background: var(--color-input);
+    color: var(--color-ink);
+    transition-property: border-color, box-shadow;
+    transition-duration: 150ms;
+  }
+  .field-input:focus {
+    outline: none;
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 4px rgba(35, 148, 99, 0.1);
+  }
+  .field-hint {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--color-secondary);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1.125rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition-property: background-color, scale, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .btn:not(:disabled):active {
+    scale: 0.96;
+  }
+  .btn-primary {
+    background: var(--color-primary);
+    color: white;
+    box-shadow: var(--shadow-button);
+  }
+  .btn-secondary {
+    border: 1px solid var(--color-line-choice);
+    background: white;
+    color: var(--color-label);
+  }
+  .btn-sm {
+    height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 0.625rem;
+    font-size: 0.875rem;
+  }
+  @media (hover: hover) {
+    .btn-primary:not(:disabled):hover {
+      background: var(--color-primary-hover);
+    }
+    .btn-secondary:not(:disabled):hover {
+      background: var(--color-hover);
+    }
+  }
+
+  /* Sign-up: the department field shows only while "Government employee" is picked. */
+  .employee-only {
+    display: none;
+  }
+  .signup-fields:has(input[value="GOV_EMPLOYEE"]:checked) .employee-only {
+    display: block;
+  }
+
+  .panel {
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-frame);
+    box-shadow: var(--shadow-card);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:not(:disabled):active {
+    scale: 1;
+  }
+}

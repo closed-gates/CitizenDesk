@@ -1,0 +1,9 @@
+import { auth } from "@/lib/auth/server";
+
+// Signed-out visitors to protected routes are sent to /login.
+// Add new protected route prefixes to the matcher.
+export default auth.middleware({ loginUrl: "/login" });
+
+export const config = {
+  matcher: ["/dashboard/:path*"],
+};

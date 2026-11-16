@@ -426,3 +426,17 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# --- Next.js / Neon ---
+/node_modules
+/.next/
+/out/
+/build
+.env
+.env*.local
+.neon
+*.tsbuildinfo
+next-env.d.ts
+/lib/generated
+.taste-skill/
+.impeccable/

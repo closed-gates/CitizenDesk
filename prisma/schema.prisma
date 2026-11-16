@@ -1,0 +1,40 @@
+// App tables live in the `public` schema only.
+// Neon Auth owns the `neon_auth` schema (users, sessions). Do not model it here and do not
+// add foreign keys into it, or `prisma migrate` will report drift.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CITIZEN
+  GOV_EMPLOYEE
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  PENDING // government employee waiting for admin approval
+  REJECTED
+}
+
+model Profile {
+  userId     String        @id // neon_auth user id (no FK on purpose, see header)
+  // shortcut: name and email are copied from Neon Auth at sign-up so admin lists need no
+  // cross-schema join. Re-sync here when profile editing is built.
+  name       String
+  email      String
+  phone      String?
+  role       Role          @default(CITIZEN)
+  status     AccountStatus @default(ACTIVE)
+  department String? // government employees only
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([role, status])
+}

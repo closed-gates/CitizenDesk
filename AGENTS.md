@@ -1,0 +1,213 @@
+# CitizenDesk: workflow for collaborators and their coding agents
+
+Read this file before changing anything. It is the single source of truth for how the four of us
+(and our agents) work on this repo. `CLAUDE.md` imports it; other agents read `AGENTS.md` directly.
+
+CitizenDesk is the CSE471 Group 4 project: one website that answers four questions about any
+government service: what do I need, what will it cost, where do I go, what happens next. The
+functional requirements are in `Assignment 01 Functional Requirements.docx.pdf`; the product
+summary is in `PRODUCT.md`; the design system is in `DESIGN.md`.
+
+## The one rule that matters most
+
+**All work and all testing happen on the Neon branch `dev`. Production is the Neon branch `main`.**
+
+- Day to day, your local checkout points at `dev`. Sign up test users, insert test rows, break
+  things: all on `dev`.
+- When a feature is tested and merged, we promote **only the schema** (tables, columns, enums,
+  indexes) to `main` with `npm run db:promote`. That applies the committed Prisma migrations and
+  nothing else.
+- **Rows are never copied to `main`.** Test data and test accounts exist only on `dev`, so after
+  deployment production has the full architecture and zero rows.
+- Never run `prisma migrate dev`, `prisma db push`, seed scripts, or hand-written SQL against
+  `main`. Never run `neon checkout main` for development.
+- Before any database command, check which branch you are on: `NEON_BRANCH` in `.env.local`
+  must say `dev`.
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Turbopack, Cache Components on), React 19, TypeScript |
+| Styling | Tailwind CSS v4, tokens in `app/globals.css` |
+| Database | Neon (Lakebase Postgres), project `CitizenDesk` in org `CampusConnect` |
+| ORM | Prisma 7 (`prisma.config.ts`, client generated into `lib/generated/prisma`) |
+| Auth | Neon Auth (Managed Better Auth) through `@neon/auth` |
+| File storage | Neon Object Storage, private bucket `citizen-vault` (declared, not used by code yet) |
+| Deployment | Railway (not set up yet) |
+
+Neon identifiers (safe to commit, they are not secrets):
+
+- Org: `CampusConnect` (`org-young-mud-75457748`)
+- Project: `CitizenDesk` (`wild-waterfall-04559984`), region `aws-ap-southeast-1`
+- Branches: `main` = production (default branch), `dev` = development and testing (child of `main`)
+
+Each branch has its own database, its own Auth users and its own copy of the bucket. `neon.ts`
+declares the services (`auth`, the `citizen-vault` bucket) every branch gets.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+## First-time setup
+
+You need Node 22+, and the repo owner must have invited you to the `CampusConnect` Neon org.
+
+```bash
+npm install
+npx neon login
+npx neon link --project-id wild-waterfall-04559984 --branch dev -y
+```
+
+`link` writes `.neon` (git-ignored) and pulls the `dev` branch's variables into `.env.local`
+(git-ignored): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_AUTH_BASE_URL`, the `AWS_*` storage
+credentials and `NEON_BRANCH`. Then add your own cookie secret to `.env.local` (see
+`.env.example`):
+
+```bash
+node -e "console.log('NEON_AUTH_COOKIE_SECRET=' + require('crypto').randomBytes(32).toString('base64'))" >> .env.local
+```
+
+Run the app:
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000. Never commit `.env.local` or `.neon`, and never paste their contents
+into chat, issues or commits.
+
+## Everyday commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server on port 3000, against the checked-out Neon branch (`dev`) |
+| `npm test` | Unit tests (`node --test`, files named `*.test.ts` under `lib/`) |
+| `npm run typecheck` / `npm run lint` | TypeScript and ESLint; both must pass before you push |
+| `npm run db:migrate -- --name <what_changed>` | Create and apply a migration on `dev` after editing `prisma/schema.prisma` |
+| `npm run make-admin -- <email>` | Promote an existing account to admin on the checked-out branch |
+| `npm run db:promote` | Apply committed migrations to `main` (schema only, no rows). Refuses to run unless you are on git `main` with nothing uncommitted under `prisma/` |
+| `npx neon env pull` | Refresh `.env.local` if credentials rotate |
+
+## Database workflow
+
+1. Edit `prisma/schema.prisma`.
+2. `npm run db:migrate -- --name add_service_table`. This creates a migration file in
+   `prisma/migrations/` and applies it to `dev`. Commit the migration file with your code.
+3. Test the feature on `dev` in the browser.
+4. Open a pull request. After review and merge to git `main`, one person runs
+   `npm run db:promote`. Check first with `npx neon diff` if you want to see what will change.
+
+Rules for agents:
+
+- App tables live in the Postgres `public` schema. The `neon_auth` schema belongs to Neon Auth:
+  do not model it in Prisma, do not add foreign keys into it, do not write to it.
+- Never edit a migration that has already been committed; add a new one.
+- Need an isolated experiment? Branch from `dev`, not from `main`:
+  `npx neon checkout dev-my-experiment --create`, and `npx neon checkout dev` when done.
+- If a teammate's migration is new to you: `git pull`, then `npx prisma migrate dev`.
+- Pulled the repo and types are missing? `npx prisma generate` (also runs on `npm install`).
+
+## Auth and roles
+
+Neon Auth stores users and sessions; we never call `betterAuth()` or run auth migrations.
+
+- `lib/auth/server.ts`: the server instance (`auth.getSession()`, `auth.signIn.email()` …).
+- `lib/auth/client.ts`: the browser client, used only for Google sign-in.
+- `app/api/auth/[...path]/route.ts`: the proxy all auth requests go through.
+- `proxy.ts`: redirects signed-out visitors away from protected routes. Add new protected
+  prefixes to its `matcher`.
+
+Roles live in our own `Profile` table (`prisma/schema.prisma`), keyed by the Neon Auth user id:
+
+| Role | How an account gets it | Status |
+| --- | --- | --- |
+| `CITIZEN` | Chosen at sign-up, or in the account-setup step after a first Google sign-in | `ACTIVE` immediately |
+| `GOV_EMPLOYEE` | Chosen at sign-up or in the account-setup step, with a department | `PENDING` until an admin approves, then `ACTIVE` (or `REJECTED`) |
+| `ADMIN` | Never selectable. `npm run make-admin -- <email>` on an existing account | `ACTIVE` |
+
+An account has no role until it has a `Profile` row. Google sign-in creates the auth user only,
+so `/dashboard` shows an account-setup step (account type, department, phone) to any signed-in
+user without a profile. Nothing assigns a role automatically. `getSessionProfile()` returns
+`{ user, profile }` with `profile` possibly null; `requireProfile()` sends users without one
+back to that step.
+
+Security rules, not optional:
+
+- Read the role on the server with `requireProfile()` from `lib/profile.ts` in every page, Route
+  Handler and Server Action that touches protected data. Never trust a role sent by the browser.
+- A `GOV_EMPLOYEE` whose status is not `ACTIVE` has no employee permissions.
+- Government employees and admins must never be able to read a citizen's vault documents.
+- Admin-only code gates on `isActiveAdmin()` from `lib/roles.ts` (tested in `lib/roles.test.ts`).
+  Add new permission checks there, with a test, not inline.
+- Sign-up input is validated in `lib/validation.ts`; extend it there and add a test case.
+- The browser auth client (`authClient`) can throw instead of returning `{ error }`; wrap calls
+  with `attempt()` in `components/auth-form.tsx`.
+
+Email verification differs per branch, on purpose:
+
+- `main` (production) **requires** a verified email. Sign-up and log-in show a code step
+  (`VerifyEmail` in `components/auth-form.tsx`); the 6-digit code is emailed by Neon Auth.
+- `dev` has verification **off** so test accounts with made-up addresses work. To test the code
+  step on `dev`, switch it on, test with a real inbox, and switch it off again:
+  `npx neon neon-auth config email-password update --require-email-verification --send-verification-email-on-sign-up --send-verification-email-on-sign-in`
+  and the same command with `--no-` in front of each flag name.
+- Admin approval and `make-admin` trust the email address, so never turn verification off on `main`.
+
+Per-branch behaviour: accounts created on `dev` do not exist on `main`. The first production
+admin is created by signing up on the live site and running `make-admin` against `main` once
+(ask the repo owner; this is the only sanctioned manual write to production).
+
+Test accounts on `dev`: `citizen.test@`, `employee.test@` and `admin.test@citizendesk.test`. Their
+shared password is in the repo owner's `.env.local` as `TEST_ACCOUNT_PASSWORD`; create your own
+accounts if you do not have it.
+
+## UI and design
+
+`DESIGN.md` holds the palette and component rules. Short version for agents:
+
+- Use the token classes from `app/globals.css` (`bg-primary`, `text-ink`, `border-line`,
+  `text-secondary` …). No raw hex values in components, no new colours without updating
+  `DESIGN.md`.
+- Reuse the shared classes: `.btn .btn-primary .btn-secondary .btn-sm`, `.field-label
+  .field-input .field-hint`, `.panel`, `.timeline-card`.
+- One typeface: Public Sans. Sentence case everywhere. No emoji, no gradients other than the two
+  in `DESIGN.md`, no icon-in-a-coloured-square feature cards, no invented statistics.
+- Every form control has a visible label; errors say what is wrong and how to fix it; empty
+  states say what will appear there.
+- Design skills we use, in this order: `impeccable` (direction and craft), `taste-skill`
+  (app-screen rules; the dealt style is "editorial-greeting", saved in `.taste-skill/`),
+  `interfaces` (polish values). Review every change with `ponytail-review` before pushing.
+
+## Code conventions
+
+- Smallest change that fully solves the task. No new dependency for a few lines of code, no
+  abstractions or options nobody asked for.
+- Server Components by default; add `"use client"` only for interactivity.
+- Mutations are Server Actions that re-check the session and role themselves.
+- Pages that depend on the signed-in user export `instant = false` (see `app/dashboard/page.tsx`);
+  Cache Components will otherwise reject uncached data access.
+- New non-trivial logic gets one small test.
+
+## Git workflow
+
+- Never commit directly to git `main`. Branch as `feature/<short-name>`, open a pull request,
+  get one review.
+- Commit Prisma migration files together with the code that needs them.
+- Git branches and Neon branches are separate things: every git branch develops against Neon
+  `dev` unless you deliberately created a Neon experiment branch.
+
+## Before production goes live (not done yet)
+
+- Deploy on Railway with the `main` branch's variables and a production `NEON_AUTH_COOKIE_SECRET`.
+- Add the production URL as a trusted domain: `npx neon neon-auth domain add https://<domain>` targeting `main` (check `npx neon neon-auth domain add --help` for the branch flag).
+- Replace the shared Google OAuth credentials with our own, and configure custom SMTP for auth
+  emails (Neon's shared sender is for development only).
+- Mark `main` as a protected branch in the Neon console.
+- Run `npm run db:promote`, then create the first production admin.
