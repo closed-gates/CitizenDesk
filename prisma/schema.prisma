@@ -38,3 +38,91 @@ model Profile {
 
   @@index([role, status])
 }
+
+// ---------- Module 1: services and document checklists ----------
+
+model Service {
+  id              String                @id @default(cuid())
+  slug            String                @unique
+  name            String
+  category        String // identity, transport, tax, land, business, health, education, utilities, legal
+  summary         String
+  sourceUrl       String // official page the requirements come from
+  verifiedAt      DateTime? // null until someone checks the requirements against sourceUrl
+  // The checklist questionnaire: [{ key, label, options: [{ value, label }] }]. See models/checklist.ts.
+  questions       Json
+  requirements    DocumentRequirement[]
+  savedChecklists SavedChecklist[]
+}
+
+model DocumentRequirement {
+  id        String  @id @default(cuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  name      String // "National ID card"
+  detail    String? // "Original and one photocopy"
+  // When this document applies: { questionKey: [allowed answers] }. {} means always.
+  when      Json    @default("{}")
+  sortOrder Int     @default(0)
+
+  @@index([serviceId, sortOrder])
+}
+
+// A citizen's answers for one service, so the checklist can be rebuilt later.
+model SavedChecklist {
+  id        String   @id @default(cuid())
+  userId    String // neon_auth user id (no FK, see header)
+  serviceId String
+  service   Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  answers   Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, serviceId])
+}
+
+// ---------- Applications: a filled form, reviewed by a government employee ----------
+
+enum ApplicationStatus {
+  DRAFT // citizen still filling it in
+  SUBMITTED // waiting for the assigned employee
+  APPROVED
+  REJECTED // citizen reads the reason, edits and submits again
+}
+
+enum AfterApproval {
+  OFFICE_VISIT // the citizen picks a date to visit the office
+  READY_BY_DATE // no visit: the employee gives the date the documents should be ready
+}
+
+// One application per citizen per form (forms are defined in models/form-definitions.ts).
+// Holds personal data (NID numbers, addresses): only the citizen, the department's employees
+// and admins may read it.
+model Application {
+  id          String            @id @default(cuid())
+  userId      String // the citizen (neon_auth user id, no FK, see header)
+  formSlug    String
+  values      Json // { fieldKey: value }
+  status      ApplicationStatus @default(DRAFT)
+  department  String? // the reviewing department, set on submit
+  assignedTo  String? // employee userId; null when no employee of the department was available
+  submittedAt DateTime?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+
+  // When rejected: why, and what the citizen should do about it.
+  rejectionReason String?
+  nextSteps       String?
+
+  // When approved.
+  afterApproval AfterApproval?
+  readyBy       DateTime?      @db.Date
+  visitDate     DateTime?      @db.Date
+  approvalNote  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, formSlug])
+  @@index([department, status])
+  @@index([assignedTo, status])
+}

@@ -1,37 +1,22 @@
 // VIEW: the dashboard for every role. Renders what the controller hands it; no queries here.
 import { completeAccount, reviewEmployee } from "@/controllers/account";
-import { logOut } from "@/controllers/auth";
 import type { DashboardData } from "@/controllers/dashboard";
-import type { AdminOverview, Profile } from "@/models/profile";
+import type { Profile } from "@/models/profile";
 import { AccountTypeFields, PhoneField } from "./account-fields";
 import { AuthForm } from "./auth-form";
-import { Logo } from "./logo";
+import Link from "next/link";
+import { AppHeader, ROLE_LABEL } from "./app-header";
+import { StatusBadge } from "./status-badge";
 
-const ROLE_LABEL = { CITIZEN: "Citizen", GOV_EMPLOYEE: "Government employee", ADMIN: "Admin" } as const;
 const formatDate = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(date);
 
-export function DashboardView({ name, profile, admin }: DashboardData) {
+export function DashboardView({ name, profile, admin, savedChecklists, applications, toReview }: DashboardData) {
   const firstName = name.split(" ")[0];
 
   return (
     <div className="min-h-dvh">
-      <header className="border-b border-line-header bg-frame">
-        <div className="mx-auto flex h-14 max-w-[1132px] items-center justify-between gap-4 px-4">
-          <Logo className="text-brand" />
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-secondary sm:block">
-              {name}
-              {profile && ` · ${ROLE_LABEL[profile.role]}`}
-            </span>
-            <form action={logOut}>
-              <button type="submit" className="btn btn-secondary btn-sm">
-                Log out
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
+      <AppHeader name={name} role={profile?.role} current="/dashboard" />
 
       <main className="mx-auto max-w-[1132px] px-4 pt-10 pb-16">
         {!profile ? (
@@ -42,9 +27,9 @@ export function DashboardView({ name, profile, admin }: DashboardData) {
             {admin ? (
               <AdminDashboard overview={admin} />
             ) : profile.role === "GOV_EMPLOYEE" ? (
-              <EmployeeDashboard profile={profile} />
+              <EmployeeDashboard profile={profile} toReview={toReview} />
             ) : (
-              <CitizenDashboard profile={profile} />
+              <CitizenDashboard profile={profile} savedChecklists={savedChecklists} applications={applications} />
             )}
           </>
         )}
@@ -113,21 +98,83 @@ function AccountPanel({ profile, className }: { profile: Profile; className?: st
 
 /* ---------- citizen ---------- */
 
-function CitizenDashboard({ profile }: { profile: Profile }) {
+function CitizenDashboard({
+  profile,
+  savedChecklists,
+  applications,
+}: {
+  profile: Profile;
+  savedChecklists: DashboardData["savedChecklists"];
+  applications: DashboardData["applications"];
+}) {
+  const needsAction = applications.filter(
+    (a) => a.status === "REJECTED" || (a.afterApproval === "OFFICE_VISIT" && !a.visitDate),
+  ).length;
   return (
     <>
       <p className="mt-2 text-lg text-muted">
-        Nothing is waiting on you. Your applications and deadlines will collect here.
+        {needsAction === 0
+          ? "Nothing is waiting on you. Your applications and deadlines will collect here."
+          : needsAction === 1
+            ? "1 application needs something from you."
+            : `${needsAction} applications need something from you.`}
       </p>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <Panel title="Applications">
-          <Empty>No applications yet. When you start a service, each stage of it shows up here.</Empty>
+          {applications.length === 0 ? (
+            <Empty>
+              No applications yet.{" "}
+              <Link href="/forms" className="font-semibold text-primary underline underline-offset-4">
+                Fill in a form
+              </Link>{" "}
+              and follow its review here.
+            </Empty>
+          ) : (
+            <ul className="mt-2">
+              {applications.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-start justify-between gap-2 border-b border-line-item py-2.5 text-sm last:border-0"
+                >
+                  <Link
+                    href={`/forms/${a.formSlug}`}
+                    className="min-w-0 font-medium text-primary underline underline-offset-4"
+                  >
+                    {a.title}
+                  </Link>
+                  <StatusBadge status={a.status} />
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
         <Panel title="Renewal deadlines">
           <Empty>No deadlines tracked. Passport, licence and fitness renewals will be listed before they expire.</Empty>
         </Panel>
         <Panel title="Saved checklists">
-          <Empty>No checklists saved. Document checklists you build for a service are kept here.</Empty>
+          {savedChecklists.length === 0 ? (
+            <Empty>
+              No checklists saved.{" "}
+              <Link href="/checklist" className="font-semibold text-primary underline underline-offset-4">
+                Build one for a service
+              </Link>{" "}
+              and it is kept here.
+            </Empty>
+          ) : (
+            <ul className="mt-2">
+              {savedChecklists.map(({ service, updatedAt }) => (
+                <li key={service.slug} className="border-b border-line-item py-2.5 text-sm last:border-0">
+                  <Link
+                    href={`/checklist/${service.slug}`}
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    {service.name}
+                  </Link>
+                  <span className="block text-secondary">Saved {formatDate(updatedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
         <AccountPanel profile={profile} className="md:col-span-2" />
         <section className="rounded-2xl border border-line-protect bg-protect p-5">
@@ -155,7 +202,7 @@ function CitizenDashboard({ profile }: { profile: Profile }) {
 
 /* ---------- government employee ---------- */
 
-function EmployeeDashboard({ profile }: { profile: Profile }) {
+function EmployeeDashboard({ profile, toReview }: { profile: Profile; toReview: number | null }) {
   const approved = profile.status === "ACTIVE";
   const rejected = profile.status === "REJECTED";
   // Step state: done, current, or upcoming.
@@ -213,9 +260,22 @@ function EmployeeDashboard({ profile }: { profile: Profile }) {
         </ol>
       </section>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
         {approved && (
           <>
+            <Panel title="Applications to review">
+              {toReview ? (
+                <p className="mt-2 text-sm text-ink">
+                  <span className="text-2xl text-heading tabular-nums">{toReview}</span>{" "}
+                  {toReview === 1 ? "application is" : "applications are"} waiting for you.{" "}
+                  <Link href="/applications" className="font-semibold text-primary underline underline-offset-4">
+                    Open the queue
+                  </Link>
+                </p>
+              ) : (
+                <Empty>Nothing waiting. Applications for your department appear here when citizens submit them.</Empty>
+              )}
+            </Panel>
             <Panel title="Complaints routed to your office">
               <Empty>No complaints waiting for a reply.</Empty>
             </Panel>
@@ -227,7 +287,7 @@ function EmployeeDashboard({ profile }: { profile: Profile }) {
             </Panel>
           </>
         )}
-        <AccountPanel profile={profile} className="md:col-span-3" />
+        <AccountPanel profile={profile} className="md:col-span-2" />
       </div>
     </>
   );
@@ -235,8 +295,8 @@ function EmployeeDashboard({ profile }: { profile: Profile }) {
 
 /* ---------- admin ---------- */
 
-function AdminDashboard({ overview }: { overview: AdminOverview }) {
-  const { counts, pending, recent } = overview;
+function AdminDashboard({ overview }: { overview: NonNullable<DashboardData["admin"]> }) {
+  const { counts, pending, recent, applications } = overview;
   const figures = [
     ["Waiting for approval", pending.length],
     ["Citizens", counts.citizens],
@@ -309,6 +369,29 @@ function AdminDashboard({ overview }: { overview: AdminOverview }) {
               </li>
             ))}
           </ul>
+        </Panel>
+
+        <Panel title="Applications" className="md:col-span-12">
+          <dl className="mt-2 grid grid-cols-3 gap-4">
+            {(
+              [
+                ["Waiting for review", applications.waiting],
+                ["Approved", applications.approved],
+                ["Not approved", applications.rejected],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-secondary">{label}</dt>
+                <dd className="mt-1 text-2xl text-heading tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link
+            href="/applications"
+            className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4"
+          >
+            See all applications
+          </Link>
         </Panel>
       </div>
     </>
