@@ -13,7 +13,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "make-admin": "node scripts/make-admin.mjs",
-    "db:promote": "node scripts/promote-schema.mjs"
+    "db:promote": "node scripts/promote-schema.mjs",
+    "db:seed": "node scripts/seed-dev.mjs"
   },
   "dependencies": {
     "@neon/auth": "^0.8.2",

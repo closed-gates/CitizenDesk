@@ -1,9 +1,10 @@
-// Sign-up input rules. Kept free of imports so `npm test` can run it directly.
+// Sign-up input rules. Only import-free modules, so `npm test` can run it directly.
+import { DEPARTMENTS, type Department } from "./departments.ts";
 
 export const SIGNUP_ROLES = ["CITIZEN", "GOV_EMPLOYEE"] as const; // ADMIN is never self-selected
 export type SignupRole = (typeof SIGNUP_ROLES)[number];
 
-export type ProfileInput = { phone: string; role: SignupRole; department: string | null };
+export type ProfileInput = { phone: string; role: SignupRole; department: Department | null };
 export type SignupInput = ProfileInput & { name: string; email: string; password: string };
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -20,12 +21,12 @@ export function validateProfile(raw: Record<string, unknown>): Result<ProfileInp
   if (phone.replace(/\D/g, "").length < 7 || !/^\+?[\d\s()-]{7,20}$/.test(phone))
     return { ok: false, error: "Enter a valid phone number, for example 01712 345678." };
   if (!SIGNUP_ROLES.includes(role as SignupRole)) return { ok: false, error: "Choose an account type." };
-  if (role === "GOV_EMPLOYEE" && department.length < 2)
-    return { ok: false, error: "Enter the department or office you work for." };
+  if (role === "GOV_EMPLOYEE" && !DEPARTMENTS.includes(department as Department))
+    return { ok: false, error: "Choose the department you work for." };
 
   return {
     ok: true,
-    data: { phone, role: role as SignupRole, department: role === "GOV_EMPLOYEE" ? department : null },
+    data: { phone, role: role as SignupRole, department: role === "GOV_EMPLOYEE" ? (department as Department) : null },
   };
 }
 
