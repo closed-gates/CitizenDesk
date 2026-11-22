@@ -18,6 +18,7 @@ const formatDay = (date: Date) =>
   }).format(date);
 
 export function ApplicationReviewView({
+  uploads,
   viewer,
   form,
   application,
@@ -77,7 +78,7 @@ export function ApplicationReviewView({
           </section>
         )}
 
-        <ApplicationForm form={form} editable={false} values={application.values} />
+        <ApplicationForm form={form} editable={false} values={application.values} uploads={uploads} />
 
         {canDecide && <ReviewForm applicationId={application.id} />}
       </main>

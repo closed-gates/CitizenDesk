@@ -11,7 +11,9 @@ if (!email) {
   process.exit(1);
 }
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL_UNPOOLED?.replace("sslmode=require", "sslmode=verify-full") });
+const client = new pg.Client({
+  connectionString: process.env.DATABASE_URL_UNPOOLED?.replace("sslmode=require", "sslmode=verify-full"),
+});
 await client.connect();
 const { rowCount } = await client.query(
   `UPDATE "Profile" SET role = 'ADMIN', status = 'ACTIVE', "updatedAt" = now() WHERE email = $1`,

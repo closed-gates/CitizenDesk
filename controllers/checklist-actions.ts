@@ -2,21 +2,25 @@
 // CONTROLLER: builds and saves a document checklist. Every export is a public endpoint.
 
 import { revalidatePath } from "next/cache";
-import { buildChecklist, parseAnswers } from "@/models/checklist";
+import { applicableDocuments, checklistQuestions } from "@/models/application-form";
+import { parseAnswers } from "@/models/checklist";
+import { findForm } from "@/models/form-definitions";
 import { canSaveProgress } from "@/models/roles";
 import { findServiceBySlug, saveAnswers } from "@/models/service";
+import { toItems } from "./checklist";
 import { requireProfile } from "./session";
 import type { ChecklistState } from "./types";
 
 export async function checklistAction(_prev: ChecklistState, formData: FormData): Promise<ChecklistState> {
   const profile = await requireProfile();
-  const service = await findServiceBySlug(String(formData.get("service") ?? ""));
-  if (!service) return { error: "This service is no longer listed. Go back and pick another one." };
+  const slug = String(formData.get("service") ?? "");
+  const [service, form] = [await findServiceBySlug(slug), findForm(slug)];
+  if (!service || !form) return { error: "This service is no longer listed. Go back and pick another one." };
 
-  const parsed = parseAnswers(service.questions, Object.fromEntries(formData));
+  const parsed = parseAnswers(checklistQuestions(form), Object.fromEntries(formData));
   if (!parsed.ok) return { error: parsed.error };
 
-  const items = buildChecklist(service.requirements, parsed.data).map(({ id, name, detail }) => ({ id, name, detail }));
+  const items = toItems(applicableDocuments(form, parsed.data));
   if (formData.get("intent") !== "save") return { items };
 
   if (!canSaveProgress(profile)) return { items, error: "Only citizen accounts can save checklists." };

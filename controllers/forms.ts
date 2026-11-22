@@ -2,6 +2,7 @@
 // read the review and book a visit; other roles can open a form to see what it asks.
 import { notFound } from "next/navigation";
 import { findMyApplication, listMyApplications } from "@/models/application";
+import { documentsWithLinks } from "@/models/application-document";
 import { canCitizenEdit } from "@/models/application-workflow";
 import { FORMS, findForm } from "@/models/form-definitions";
 import { canSaveProgress } from "@/models/roles";
@@ -31,6 +32,8 @@ export async function loadForm(slug: string) {
     form,
     isCitizen,
     editable: isCitizen && (!application || canCitizenEdit(application.status)),
+    // Signed links to the citizen's own uploads; nobody else's application is ever loaded here.
+    uploads: application ? await documentsWithLinks(application.id) : [],
     application: application && {
       id: application.id,
       status: application.status,

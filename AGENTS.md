@@ -33,7 +33,7 @@ summary is in `PRODUCT.md`; the design system is in `DESIGN.md`.
 | Database | Neon (Lakebase Postgres), project `CitizenDesk` in org `CampusConnect` |
 | ORM | Prisma 7 (`prisma.config.ts`, client generated into `lib/generated/prisma`) |
 | Auth | Neon Auth (Managed Better Auth) through `@neon/auth` |
-| File storage | Neon Object Storage, private bucket `citizen-vault` (declared, not used by code yet) |
+| File storage | Neon Object Storage, private bucket `citizen-vault`: documents citizens upload with applications (`lib/storage.ts`, `models/application-document.ts`) |
 | Deployment | Railway (not set up yet) |
 
 Neon identifiers (safe to commit, they are not secrets):
@@ -130,7 +130,7 @@ into chat, issues or commits.
 | `npm test` | Unit tests (`node --test`, files named `*.test.ts` under `models/`) |
 | `npm run typecheck` / `npm run lint` | TypeScript and ESLint; both must pass before you push |
 | `npm run db:migrate -- --name <what_changed>` | Create and apply a migration on `dev` after editing `prisma/schema.prisma` |
-| `npm run db:seed` | Load the SAMPLE services and checklists into `dev` (refuses on any other branch). Safe to re-run |
+| `npm run db:seed` | Load the service listings into `dev` (refuses on any other branch). Safe to re-run |
 | `npm run make-admin -- <email>` | Promote an existing account to admin on the checked-out branch |
 | `npm run db:promote` | Apply committed migrations to `main` (schema only, no rows). Refuses to run unless you are on git `main` with nothing uncommitted under `prisma/` |
 | `npx neon env pull` | Refresh `.env.local` if credentials rotate |
@@ -219,7 +219,8 @@ feature, add its row here and its check in the controller in the same pull reque
 | --- | --- | --- | --- | --- |
 | Dashboard | Own saved checklists and own applications with their status | Count of applications waiting for them; complaints, proposals and wait-time panels (placeholders) | Registration progress only | User counts, employee approvals, application counts by status (counts only, no form answers) |
 | Document checklist (`/checklist`) | Build and save; saved answers are theirs alone | Build to preview, plus every requirement with its rule; cannot save | Build to preview only | Same as approved employee, plus how many citizens saved it (a count, never who) |
-| Application forms (`/forms`) | Fill in, save, submit, read the review, book or move the visit; only their own | Read the blank form; cannot fill in or submit | Same | Same |
+| Application forms (`/forms`) | Fill in, save, upload documents, submit, read the review, book or move the visit; only their own. Uploads are locked once submitted | Read the blank form and its document list; cannot fill in, upload or submit | Same | Same |
+| Uploaded documents | Their own, through 10-minute signed links on their form page | Their department's submitted applications, same links, read-only | None | Any submitted application, read-only |
 | Review queue (`/applications`) | 404 | Their own department only: applications assigned to them or to no one; approve or reject | 404 | Every submitted application, read-only (activity monitoring); cannot approve or reject |
 | One application (`/applications/[id]`) | 404 (they see it at `/forms/<slug>`) | Their department only; decision form only while it waits and is assigned to them or no one | 404 | Read-only |
 | Employee registrations | — | — | — | Approve or reject (dashboard) |
@@ -235,21 +236,44 @@ answers without one of those scopes.
 | Feature (PDF) | Status | Files |
 | --- | --- | --- |
 | Common: auth, roles, profiles | Done | `controllers/auth.ts`, `controllers/account.ts`, `models/profile.ts` |
-| Module 1, member 3: personalised document checklist | Done | `models/checklist.ts` (rules), `models/service.ts`, `controllers/checklist*.ts`, `views/checklist-*.tsx`, `views/service-list-view.tsx`, `app/checklist/` |
+| Module 1, member 3: personalised document checklist | Done, driven by the form's documents | `models/checklist.ts` (rules), `models/application-form.ts` (`checklistQuestions`, `applicableDocuments`), `models/service.ts`, `controllers/checklist*.ts`, `views/checklist-*.tsx`, `views/service-list-view.tsx`, `app/checklist/` |
+| Document uploads on applications | Done | `models/upload.ts` (file checks), `models/application-document.ts` (bucket), `lib/storage.ts`, upload actions in `controllers/form-actions.ts`, `views/document-uploads.tsx` |
 | Application forms and review (e-Passport, NID, driving licence) | Done | `models/form-definitions.ts` (fields), `models/application-form.ts` (draft rules), `models/application-workflow.ts` (review rules), `models/application.ts`, `controllers/forms.ts`, `controllers/form-actions.ts`, `controllers/applications.ts`, `controllers/application-actions.ts`, `views/application-*.tsx`, `views/review-form.tsx`, `views/visit-booking.tsx`, `app/forms/`, `app/applications/` |
 | Module 2, member 2: rescheduling appointments | Partial: citizens move their approved office visit | `views/visit-booking.tsx`, `bookVisit` in `models/application.ts` |
 | Module 1, member 4: personalised civic dashboard | Partial: saved checklists and applications listed | `views/dashboard-view.tsx` |
 
-How the checklist works: each `Service` stores its questionnaire as JSON (`questions`), and each
-`DocumentRequirement` has a `when` condition, e.g. `{ "applicationType": ["renewal"] }`. A
-requirement is listed when every key it names matches the citizen's answer; `{}` means always.
-The server builds the list (`checklistAction`), and saving stores only the answers in
-`SavedChecklist`, so a saved checklist always reflects the current requirements.
+**One list of documents per service.** Each form in `models/form-definitions.ts` has a `documents`
+list. A document has a `when` condition on the form's own answers (for example
+`{ reissueReason: ["Lost or stolen"] }`; none means always) and a `required` flag. Two features read
+that list, so they can never disagree:
 
-The services in `scripts/seed-dev.mjs` (NID, e-Passport, driving licence) are **sample data**,
-not checked against the official sources; `verifiedAt` stays null and the page says "Not yet
-verified". Production starts with no services. Before launch, real requirements must be entered
-and verified (the admin and employee tools for that are not built yet).
+- The **checklist** (`/checklist/<slug>`) asks only the form questions the documents depend on, with
+  the form's wording and options (`checklistQuestions`), and lists `applicableDocuments`.
+- The **form** shows the same documents for the current answers with an upload per document. Submit
+  is refused until every required one is uploaded, and uploads the final answers no longer need are
+  deleted, so the reviewer sees exactly the checklist.
+
+A test (`models/application-form.test.ts`) fails if a document's `when` names a field that is not a
+select, or an option that does not exist, so a typo cannot silently hide a document. To change what a
+service needs: edit its `documents` (with the source), and nothing else.
+
+Sources for the document lists (`documentsSource` on each form):
+
+- **e-Passport**: the List of Attachments on the official DIP application form, with case rules from
+  the Bangladesh High Commission London and Consulate General New York pages.
+- **NID**: the new voter registration FAQ on the official NID portal (services.nidw.gov.bd). The
+  portal marks most documents "if available" or "where applicable"; CitizenDesk requires the birth
+  certificate and proof of residence and leaves the rest optional.
+- **Driving licence**: UNB's guide only. BRTA's own list is behind the portal login and brta.gov.bd
+  fails its TLS check. Recheck it before launch.
+
+Uploads: PDF, JPG or PNG up to 5 MB, the type read from the file's bytes (`models/upload.ts`), stored
+in the private bucket under `applications/<application id>/`. Nobody receives the storage key: pages
+get signed links that expire after 10 minutes, generated only after the access check. Unsigned
+requests to the bucket are refused. Files are not encrypted by CitizenDesk beyond what the bucket
+does; the client-side encrypted vault (Module 2) is a separate feature.
+
+`Service` rows (`scripts/seed-dev.mjs`) only list the services; production starts with none.
 
 How an application moves (rules in `models/application-workflow.ts`):
 

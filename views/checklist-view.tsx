@@ -4,13 +4,11 @@ import type { ChecklistData } from "@/controllers/checklist";
 import { AppHeader } from "./app-header";
 import { ChecklistForm } from "./checklist-form";
 
-const formatDate = (date: Date) =>
-  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(date);
-
 export function ChecklistView({
   viewer,
   service,
-  hasForm,
+  documentsSource,
+  questions,
   canSave,
   savedAnswers,
   savedItems,
@@ -26,34 +24,26 @@ export function ChecklistView({
         </Link>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{service.name}</h1>
         <p className="mt-2 max-w-[65ch] text-lg text-muted">{service.summary}</p>
-        <p className="mt-3 text-sm text-secondary">
-          Source:{" "}
+        <p className="mt-3 max-w-[75ch] text-sm text-secondary">
+          Documents follow{" "}
           <a
-            href={service.sourceUrl}
+            href={documentsSource.url}
             target="_blank"
             rel="noreferrer"
             className="font-medium text-primary underline underline-offset-4"
           >
-            {new URL(service.sourceUrl).hostname}
+            {documentsSource.label}
           </a>
-          {" · "}
-          {service.verifiedAt ? (
-            <span className="text-verified">Last verified {formatDate(service.verifiedAt)}</span>
-          ) : (
-            <span>Not yet verified against the official source</span>
-          )}
+          .{!documentsSource.official && " This is not an official government source; check the official portal too."}
         </p>
-
-        {hasForm && (
-          <p className="mt-3">
-            <Link
-              href={`/forms/${service.slug}`}
-              className="text-sm font-semibold text-primary underline underline-offset-4"
-            >
-              Fill in the application form →
-            </Link>
-          </p>
-        )}
+        <p className="mt-3">
+          <Link
+            href={`/forms/${service.slug}`}
+            className="text-sm font-semibold text-primary underline underline-offset-4"
+          >
+            Fill in the application form and upload these documents →
+          </Link>
+        </p>
         {!canSave && (
           <p className="mt-6 rounded-xl bg-notice px-4 py-3 text-sm text-notice-ink">
             You are previewing this checklist as a citizen would see it. Only citizen accounts can save checklists.
@@ -63,7 +53,7 @@ export function ChecklistView({
         <ChecklistForm
           serviceSlug={service.slug}
           canSave={canSave}
-          questions={service.questions}
+          questions={questions}
           savedAnswers={savedAnswers}
           initial={savedItems ? { items: savedItems, saved: true } : null}
         />
@@ -79,7 +69,7 @@ function RulesPanel({ rules, savedCount }: { rules: NonNullable<ChecklistData["r
   return (
     <section className="panel mt-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">All requirements and when they apply</h2>
+        <h2 className="text-lg font-semibold">All documents and when they apply</h2>
         {savedCount !== null && (
           <p className="text-sm text-secondary">
             Saved by <span className="font-semibold text-ink tabular-nums">{savedCount}</span>{" "}
@@ -88,7 +78,7 @@ function RulesPanel({ rules, savedCount }: { rules: NonNullable<ChecklistData["r
         )}
       </div>
       <p className="mt-1 text-sm text-secondary">
-        Changes to these requirements will be proposed by department staff and approved by an admin.
+        These come from the application form, so citizens upload exactly this list when they apply.
       </p>
       <table className="mt-4 w-full text-left text-sm">
         <thead>
@@ -108,7 +98,10 @@ function RulesPanel({ rules, savedCount }: { rules: NonNullable<ChecklistData["r
                 <span className="font-medium text-ink">{rule.name}</span>
                 {rule.detail && <span className="block text-secondary">{rule.detail}</span>}
               </td>
-              <td className="py-2.5 text-item">{rule.appliesWhen}</td>
+              <td className="py-2.5 text-item">
+                {rule.appliesWhen}
+                {!rule.required && <span className="block text-secondary">Optional</span>}
+              </td>
             </tr>
           ))}
         </tbody>

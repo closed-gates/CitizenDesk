@@ -4,11 +4,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { bookVisit, saveMyValues, submitApplication } from "@/models/application";
-import { cleanDraft } from "@/models/application-form";
-import { todayInDhaka, validateVisitDate } from "@/models/application-workflow";
+import { bookVisit, ensureMyApplication, saveMyValues, submitApplication } from "@/models/application";
+import { listDocuments, removeDocument, removeDocumentsExcept, storeDocument } from "@/models/application-document";
+import { applicableDocuments, cleanDraft, missingDocuments } from "@/models/application-form";
+import { canCitizenEdit, todayInDhaka, validateVisitDate } from "@/models/application-workflow";
 import { findForm } from "@/models/form-definitions";
 import { canSaveProgress } from "@/models/roles";
+import { checkUpload, cleanFileName } from "@/models/upload";
 import { requireProfile } from "./session";
 import type { DraftState } from "./types";
 
@@ -28,6 +30,19 @@ export async function saveDraftAction(_prev: DraftState, formData: FormData): Pr
   if (formData.get("intent") !== "submit") return { missing, savedAt };
 
   if (missing.length) return { missing, savedAt, error: "Fill in every required field before you submit." };
+
+  // Every required document that applies to these answers must be uploaded; uploads for documents
+  // the answers no longer need are removed, so the reviewer sees exactly the checklist.
+  const application = await ensureMyApplication(profile.userId, form.slug);
+  const uploaded = (await listDocuments(application.id)).map((d) => d.documentKey);
+  const missingDocs = missingDocuments(form, values, uploaded);
+  if (missingDocs.length)
+    return { savedAt, error: `Upload these documents before you submit: ${missingDocs.join(", ")}.` };
+  await removeDocumentsExcept(
+    application.id,
+    applicableDocuments(form, values).map((d) => d.key),
+  );
+
   if (!(await submitApplication(profile.userId, form.slug, form.department)))
     return { error: "This application has already been submitted." };
   revalidatePath("/dashboard");
@@ -43,5 +58,45 @@ export async function bookVisitAction(_prev: DraftState, formData: FormData): Pr
     return { error: "This application is not waiting for a visit date." };
   revalidatePath(`/forms/${String(formData.get("form") ?? "")}`);
   revalidatePath("/dashboard");
+  return { savedAt: new Date().toISOString() };
+}
+
+// Finds the citizen's editable application and the document being changed, or says why not.
+async function documentTarget(formData: FormData) {
+  const profile = await requireProfile();
+  if (!canSaveProgress(profile)) return { error: "Only citizen accounts can upload documents." } as const;
+  const form = findForm(String(formData.get("form") ?? ""));
+  const document = form?.documents.find((d) => d.key === formData.get("document"));
+  if (!form || !document) return { error: "This document is not part of the form." } as const;
+  const application = await ensureMyApplication(profile.userId, form.slug);
+  if (!canCitizenEdit(application.status))
+    return { error: "This application has been submitted and its documents can no longer be changed." } as const;
+  return { form, document, application };
+}
+
+export async function uploadDocumentAction(_prev: DraftState, formData: FormData): Promise<DraftState> {
+  const target = await documentTarget(formData);
+  if ("error" in target) return { error: target.error };
+
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { error: "Choose a file to upload." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const checked = checkUpload(bytes);
+  if (!checked.ok) return { error: checked.error };
+
+  await storeDocument(target.application.id, target.document.key, {
+    bytes,
+    ...checked.data,
+    fileName: cleanFileName(file.name),
+  });
+  revalidatePath(`/forms/${target.form.slug}`);
+  return { savedAt: new Date().toISOString() };
+}
+
+export async function removeDocumentAction(_prev: DraftState, formData: FormData): Promise<DraftState> {
+  const target = await documentTarget(formData);
+  if ("error" in target) return { error: target.error };
+  await removeDocument(target.application.id, target.document.key);
+  revalidatePath(`/forms/${target.form.slug}`);
   return { savedAt: new Date().toISOString() };
 }

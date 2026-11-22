@@ -19,7 +19,7 @@ const formatDay = (date: Date) =>
     timeZone: "UTC",
   }).format(date);
 
-export function ApplicationFormView({ viewer, form, isCitizen, editable, application }: FormPageData) {
+export function ApplicationFormView({ viewer, form, isCitizen, editable, application, uploads }: FormPageData) {
   return (
     <div className="min-h-dvh">
       <div className="print:hidden">
@@ -100,6 +100,7 @@ export function ApplicationFormView({ viewer, form, isCitizen, editable, applica
           form={form}
           editable={editable}
           values={application?.values ?? {}}
+          uploads={uploads}
           resubmit={application?.status === "REJECTED"}
         />
       </main>

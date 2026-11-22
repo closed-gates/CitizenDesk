@@ -6,7 +6,9 @@
 import { startTransition, useActionState, useState } from "react";
 import { saveDraftAction } from "@/controllers/form-actions";
 import type { DraftState } from "@/controllers/types";
+import type { UploadedDocument } from "@/models/application-document";
 import type { DraftValues, Field, FormDefinition } from "@/models/application-form";
+import { DocumentUploads } from "./document-uploads";
 
 // Display only: the server's isShown() decides what is saved.
 const shown = (item: { showWhen?: Record<string, string[]> }, values: DraftValues) =>
@@ -19,11 +21,13 @@ export function ApplicationForm({
   form,
   editable,
   values: initial,
+  uploads,
   resubmit = false,
 }: {
   form: FormDefinition;
   editable: boolean;
   values: DraftValues;
+  uploads: UploadedDocument[];
   resubmit?: boolean; // after a rejection
 }) {
   const [values, setValues] = useState<DraftValues>(initial);
@@ -44,40 +48,64 @@ export function ApplicationForm({
   }
 
   return (
-    <form onChange={track} onSubmit={submit} className="mt-8 space-y-4">
-      <input type="hidden" name="form" value={form.slug} />
-      <fieldset disabled={!editable} className="space-y-4">
-        {form.sections.map((section) => (
-          // Hidden sections are disabled too, so their old values are not sent.
-          <fieldset
-            key={section.title}
-            hidden={!shown(section, values)}
-            disabled={!shown(section, values)}
-            className="panel p-5 sm:p-6"
-          >
-            <legend className="sr-only">{section.title}</legend>
-            <h2 className="text-lg font-semibold" aria-hidden="true">
-              {section.title}
-            </h2>
-            {section.note && <p className="mt-1 text-sm text-secondary">{section.note}</p>}
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {section.fields.map((field) => (
-                <FieldInput key={field.key} field={field} value={initial[field.key]} hidden={!shown(field, values)} />
-              ))}
-            </div>
-          </fieldset>
-        ))}
-      </fieldset>
+    <div className="mt-8 space-y-4">
+      <form id="application-form" onChange={track} onSubmit={submit} className="space-y-4">
+        <input type="hidden" name="form" value={form.slug} />
+        <fieldset disabled={!editable} className="space-y-4">
+          {form.sections.map((section) => (
+            // Hidden sections are disabled too, so their old values are not sent.
+            <fieldset
+              key={section.title}
+              hidden={!shown(section, values)}
+              disabled={!shown(section, values)}
+              className="panel p-5 sm:p-6"
+            >
+              <legend className="sr-only">{section.title}</legend>
+              <h2 className="text-lg font-semibold" aria-hidden="true">
+                {section.title}
+              </h2>
+              {section.note && <p className="mt-1 text-sm text-secondary">{section.note}</p>}
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {section.fields.map((field) => (
+                  <FieldInput key={field.key} field={field} value={initial[field.key]} hidden={!shown(field, values)} />
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </fieldset>
+      </form>
+
+      <DocumentUploads
+        formSlug={form.slug}
+        documents={form.documents}
+        values={values}
+        uploads={uploads}
+        editable={editable}
+      />
 
       <div className="panel sticky bottom-4 space-y-3 p-4 print:hidden">
         {editable && <Result state={state} />}
         <div className="flex flex-wrap items-center gap-2.5">
           {editable && (
             <>
-              <button type="submit" name="intent" value="submit" disabled={pending} className="btn btn-primary">
+              <button
+                type="submit"
+                form="application-form"
+                name="intent"
+                value="submit"
+                disabled={pending}
+                className="btn btn-primary"
+              >
                 {pending ? "Working…" : resubmit ? "Submit again for review" : "Submit for review"}
               </button>
-              <button type="submit" name="intent" value="save" disabled={pending} className="btn btn-secondary">
+              <button
+                type="submit"
+                form="application-form"
+                name="intent"
+                value="save"
+                disabled={pending}
+                className="btn btn-secondary"
+              >
                 Save draft
               </button>
             </>
@@ -87,7 +115,7 @@ export function ApplicationForm({
           </button>
         </div>
       </div>
-    </form>
+    </div>
   );
 }
 
