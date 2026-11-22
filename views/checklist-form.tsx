@@ -2,7 +2,7 @@
 // VIEW: the questionnaire. The server builds the checklist (controllers/checklist-actions.ts);
 // this only collects answers and shows the result.
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { checklistAction } from "@/controllers/checklist-actions";
 import type { ChecklistState } from "@/controllers/types";
 import type { Answers, Question } from "@/models/checklist";
@@ -21,6 +21,17 @@ export function ChecklistForm({
   initial: ChecklistState;
 }) {
   const [state, formAction, pending] = useActionState(checklistAction, initial);
+  const [answers, setAnswers] = useState<Answers>(savedAnswers ?? {});
+  // Display only: a follow-up question (re-issue reason) shows once its earlier answer matches.
+  // The server ignores answers to questions that are not asked (parseAnswers).
+  const asked = (q: Question) =>
+    !q.showWhen || Object.entries(q.showWhen).every(([k, allowed]) => allowed.includes(answers[k]));
+
+  function track(event: React.FormEvent<HTMLFormElement>) {
+    const next: Answers = {};
+    for (const [key, value] of new FormData(event.currentTarget)) if (typeof value === "string") next[key] = value;
+    setAnswers(next);
+  }
 
   // Submitted by hand so the chosen answers stay selected, and so we know which button was used.
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -31,11 +42,11 @@ export function ChecklistForm({
 
   return (
     <div className="mt-8 grid items-start gap-4 lg:grid-cols-12">
-      <form onSubmit={submit} className="panel space-y-6 p-5 sm:p-6 lg:col-span-5">
+      <form onChange={track} onSubmit={submit} className="panel space-y-6 p-5 sm:p-6 lg:col-span-5">
         <input type="hidden" name="service" value={serviceSlug} />
         <h2 className="text-lg font-semibold">About your application</h2>
         {questions.map((question) => (
-          <fieldset key={question.key}>
+          <fieldset key={question.key} hidden={!asked(question)} disabled={!asked(question)}>
             <legend className="field-label">{question.label}</legend>
             <div className="mt-2 grid gap-2">
               {question.options.map((option) => (
@@ -83,7 +94,9 @@ export function ChecklistForm({
         {state?.items ? (
           <div className="panel p-5 sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-semibold">Bring these {state.items.length} documents</h2>
+              <h2 className="text-lg font-semibold">
+                {state.items.length === 1 ? "You need 1 document" : `You need ${state.items.length} documents`}
+              </h2>
               {state.saved && <p className="text-sm font-medium text-verified">Saved to your dashboard</p>}
             </div>
             <ol className="mt-3">
@@ -98,7 +111,10 @@ export function ChecklistForm({
                     </svg>
                   </span>
                   <div>
-                    <p className="font-medium text-ink">{item.name}</p>
+                    <p className="font-medium text-ink">
+                      {item.name}
+                      {!item.required && <span className="font-normal text-secondary"> (optional)</span>}
+                    </p>
                     {item.detail && <p className="text-sm text-secondary">{item.detail}</p>}
                   </div>
                 </li>
@@ -108,7 +124,7 @@ export function ChecklistForm({
         ) : (
           <div className="rounded-2xl border border-dashed border-line-step p-6 text-secondary">
             Answer the questions and choose <span className="font-semibold text-label">Show my checklist</span>. Your
-            list of documents appears here.
+            list of documents appears here. You upload the same documents when you fill in the application form.
           </div>
         )}
       </section>

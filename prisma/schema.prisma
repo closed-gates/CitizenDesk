@@ -40,32 +40,18 @@ model Profile {
 }
 
 // ---------- Module 1: services and document checklists ----------
+// A service's checklist questions and documents are defined on its application form
+// (models/form-definitions.ts, matched by slug), so the checklist and the upload step agree.
 
 model Service {
-  id              String                @id @default(cuid())
-  slug            String                @unique
+  id              String           @id @default(cuid())
+  slug            String           @unique
   name            String
   category        String // identity, transport, tax, land, business, health, education, utilities, legal
   summary         String
-  sourceUrl       String // official page the requirements come from
-  verifiedAt      DateTime? // null until someone checks the requirements against sourceUrl
-  // The checklist questionnaire: [{ key, label, options: [{ value, label }] }]. See models/checklist.ts.
-  questions       Json
-  requirements    DocumentRequirement[]
+  sourceUrl       String // the official page for the service
+  verifiedAt      DateTime? // null until someone checks the listing against sourceUrl
   savedChecklists SavedChecklist[]
-}
-
-model DocumentRequirement {
-  id        String  @id @default(cuid())
-  serviceId String
-  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  name      String // "National ID card"
-  detail    String? // "Original and one photocopy"
-  // When this document applies: { questionKey: [allowed answers] }. {} means always.
-  when      Json    @default("{}")
-  sortOrder Int     @default(0)
-
-  @@index([serviceId, sortOrder])
 }
 
 // A citizen's answers for one service, so the checklist can be rebuilt later.
@@ -119,10 +105,29 @@ model Application {
   visitDate     DateTime?      @db.Date
   approvalNote  String?
 
+  documents ApplicationDocument[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([userId, formSlug])
   @@index([department, status])
   @@index([assignedTo, status])
+}
+
+// A file a citizen uploaded for one of the form's documents (DocumentRule.key). The bytes live in
+// the private Neon Object Storage bucket "citizen-vault" under storageKey; nobody gets the key, only
+// short-lived signed links handed out after an access check (models/application-document.ts).
+model ApplicationDocument {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  documentKey   String
+  fileName      String // as uploaded, cleaned; for display only
+  contentType   String // detected from the file's bytes
+  size          Int
+  storageKey    String      @unique
+  uploadedAt    DateTime    @default(now())
+
+  @@unique([applicationId, documentKey]) // one file per document; uploading again replaces it
 }

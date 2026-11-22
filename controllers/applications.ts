@@ -10,6 +10,7 @@ import {
   listReviewedBy,
   profilesByUserId,
 } from "@/models/application";
+import { documentsWithLinks } from "@/models/application-document";
 import { findForm } from "@/models/form-definitions";
 import { canReviewApplications, isActiveAdmin } from "@/models/roles";
 import { requireProfile } from "./session";
@@ -76,6 +77,8 @@ export async function loadApplicationReview(id: string) {
     viewer: { name: profile.name, role: profile.role },
     form,
     application,
+    // Only reached after the reviewer or admin check above.
+    uploads: await documentsWithLinks(application.id),
     citizen: { name: citizen?.name ?? "Unknown citizen", email: citizen?.email ?? "—", phone: citizen?.phone ?? "—" },
     reviewerName: application.reviewedBy ? (people.get(application.reviewedBy)?.name ?? null) : null,
     canDecide:

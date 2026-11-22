@@ -1,6 +1,6 @@
 // MODEL: rules for filling in an application form and saving it as a draft.
 // No runtime imports except the import-free checklist rules, so `npm test` can run it directly.
-import { appliesTo, type Condition } from "./checklist.ts";
+import { appliesTo, type Condition, type Question } from "./checklist.ts";
 import type { Department } from "./departments.ts";
 
 export type Field = {
@@ -13,6 +13,9 @@ export type Field = {
   showWhen?: Condition; // e.g. { maritalStatus: ["Married"] }: shown and kept only then
 };
 export type Section = { title: string; note?: string; showWhen?: Condition; fields: Field[] };
+// A document the citizen uploads with the form. It applies when its condition matches the form
+// answers ({} or absent: always). Required ones must be uploaded before the form can be submitted.
+export type DocumentRule = { key: string; name: string; detail: string; required: boolean; when?: Condition };
 export type FormDefinition = {
   slug: string;
   title: string;
@@ -20,6 +23,9 @@ export type FormDefinition = {
   department: Department; // reviews submitted applications
   source: { url: string; label: string; official: boolean; checkedOn: string };
   sections: Section[];
+  documents: DocumentRule[];
+  // Where the document list comes from; shown on the checklist and the form.
+  documentsSource: { url: string; label: string; official: boolean };
 };
 export type DraftValues = Record<string, string>;
 
@@ -62,4 +68,36 @@ export function cleanDraft(form: FormDefinition, raw: Record<string, unknown>) {
     }
   }
   return { values, missing, invalid };
+}
+
+// The documents that apply to these answers, in the form's order. The checklist and the upload
+// step both use this, so they can never disagree.
+export const applicableDocuments = (form: FormDefinition, values: DraftValues) =>
+  form.documents.filter((document) => !document.when || appliesTo(document.when, values));
+
+// Names of required documents that apply but have not been uploaded.
+export const missingDocuments = (form: FormDefinition, values: DraftValues, uploadedKeys: string[]) =>
+  applicableDocuments(form, values)
+    .filter((document) => document.required && !uploadedKeys.includes(document.key))
+    .map((document) => document.name);
+
+// The checklist asks only the form questions the documents depend on (plus the questions those
+// depend on to be shown), with the form's own wording and options.
+export function checklistQuestions(form: FormDefinition): Question[] {
+  const fields = form.sections.flatMap((section) => section.fields);
+  const needed = new Set(form.documents.flatMap((document) => Object.keys(document.when ?? {})));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const field of fields)
+      if (needed.has(field.key))
+        for (const key of Object.keys(field.showWhen ?? {})) if (!needed.has(key)) grew = needed.add(key) !== null;
+  }
+  return fields
+    .filter((field) => needed.has(field.key) && field.type === "select")
+    .map((field) => ({
+      key: field.key,
+      label: field.label,
+      options: (field.options ?? []).map((option) => ({ value: option, label: option })),
+      showWhen: field.showWhen,
+    }));
 }

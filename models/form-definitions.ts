@@ -43,6 +43,76 @@ export const FORMS: FormDefinition[] = [
       official: true,
       checkedOn: "2026-11-22",
     },
+    documentsSource: {
+      url: "https://www.epassport.gov.bd/api/v1/registrations/download-offline-form",
+      label:
+        "the List of Attachments on the official e-Passport application form, with case rules from the Bangladesh High Commission London and Consulate General New York pages",
+      official: true,
+    },
+    documents: [
+      {
+        key: "nid",
+        name: "National ID card",
+        detail: "Clear scan or photo of both sides",
+        required: true,
+        when: { applicationFor: ["Myself"] },
+      },
+      {
+        key: "birthCertificate",
+        name: "Online birth registration certificate",
+        detail: "The 17-digit, English version. Needed for applicants under 18",
+        required: true,
+        when: { applicationFor: ["My child (minor)"] },
+      },
+      {
+        key: "parentsNid",
+        name: "Parents' National ID cards",
+        detail: "Both parents, in one file. The parents' details on the form must match them",
+        required: true,
+        when: { applicationFor: ["My child (minor)"] },
+      },
+      {
+        key: "previousPassport",
+        name: "Previous passport",
+        detail: "The data page",
+        required: true,
+        when: { applicationType: ["Re-issue"] },
+      },
+      {
+        key: "gdCopy",
+        name: "Police general diary (G.D.) copy",
+        detail: "The report of the lost or stolen passport. Bring the original to the office",
+        required: true,
+        when: { reissueReason: ["Lost or stolen"] },
+      },
+      {
+        key: "marriageCertificate",
+        name: "Marriage certificate",
+        detail: "Registered marriage certificate, to record your spouse's name",
+        required: true,
+        when: { maritalStatus: ["Married"] },
+      },
+      {
+        key: "divorceOrDeathCertificate",
+        name: "Divorce certificate or spouse's death certificate",
+        detail: "Only if your marital status changed since your last passport",
+        required: false,
+        when: { maritalStatus: ["Divorced", "Widowed"] },
+      },
+      {
+        key: "goNoc",
+        name: "Government order (GO) or no-objection certificate (NOC)",
+        detail: "From your employer, as named in the Official and diplomatic passports section",
+        required: true,
+        when: { passportType: ["Official", "Diplomatic"] },
+      },
+      {
+        key: "policeClearance",
+        name: "Pre-police clearance certificate",
+        detail: "Only if you already have one",
+        required: false,
+      },
+    ],
     sections: [
       {
         title: "Application",
@@ -283,6 +353,46 @@ export const FORMS: FormDefinition[] = [
       official: false,
       checkedOn: "2026-11-22",
     },
+    documentsSource: {
+      url: "https://services.nidw.gov.bd/nid-pub/faq?tab=faq-register",
+      label: "the new voter registration FAQ on the official NID portal (Bangladesh Election Commission)",
+      official: true,
+    },
+    documents: [
+      {
+        key: "birthCertificate",
+        name: "Birth registration certificate",
+        detail: "Proof of your age and name",
+        required: true,
+      },
+      {
+        key: "proofOfResidence",
+        name: "Utility bill, house rent receipt or holding tax receipt",
+        detail: "Proof that you live in the voter area you chose",
+        required: true,
+      },
+      { key: "ssc", name: "SSC or equivalent certificate", detail: "If you have one", required: false },
+      {
+        key: "passportDlTin",
+        name: "Passport, driving licence or TIN certificate",
+        detail: "If you have one",
+        required: false,
+      },
+      { key: "parentsNid", name: "Parents' National ID cards", detail: "Where they have one", required: false },
+      {
+        key: "spouseNid",
+        name: "Spouse's National ID card",
+        detail: "Where your spouse has one",
+        required: false,
+        when: { maritalStatus: ["Married"] },
+      },
+      {
+        key: "citizenshipCertificate",
+        name: "Citizenship certificate",
+        detail: "Where applicable, from your union parishad or ward",
+        required: false,
+      },
+    ],
     sections: [
       {
         title: "Personal information",
@@ -389,6 +499,41 @@ export const FORMS: FormDefinition[] = [
       official: false,
       checkedOn: "2026-11-22",
     },
+    documentsSource: {
+      url: "https://unb.com.bd/category/lifestyle/how-to-get-brta-smart-card-driving-license/121955",
+      label: "UNB's guide to the BRTA Service Portal (BRTA's own document list is behind the portal login)",
+      official: false,
+    },
+    documents: [
+      {
+        key: "photo",
+        name: "Passport-size photo",
+        detail: "300 × 300 pixels, under 150 KB on the BRTA portal",
+        required: true,
+      },
+      {
+        key: "medicalCertificate",
+        name: "Medical certificate",
+        detail: "On the BRTA form, signed by a registered doctor",
+        required: true,
+      },
+      { key: "nid", name: "National ID card", detail: "Both sides", required: true },
+      { key: "education", name: "Educational certificate", detail: "At least class 8 pass", required: true },
+      {
+        key: "utilityBill",
+        name: "Utility bill for your present address",
+        detail: "Gas, electricity or water, because your address differs from your NID",
+        required: true,
+        when: { presentSameAsNid: ["No"] },
+      },
+      {
+        key: "policeReport",
+        name: "Police verification report",
+        detail: "Only if BRTA asks for one",
+        required: false,
+        when: { licenceType: ["Professional"] },
+      },
+    ],
     sections: [
       {
         title: "Portal registration",

@@ -160,3 +160,13 @@ export async function countApplicationsByStatus() {
   const count = (status: ApplicationStatus) => rows.find((row) => row.status === status)?._count ?? 0;
   return { waiting: count("SUBMITTED"), approved: count("APPROVED"), rejected: count("REJECTED") };
 }
+
+// The citizen's application for a form, created as an empty draft if it does not exist yet (the
+// first upload can come before the first save).
+export async function ensureMyApplication(userId: string, formSlug: string) {
+  return prisma.application.upsert({
+    where: { userId_formSlug: { userId, formSlug } },
+    update: {},
+    create: { userId, formSlug, values: {} },
+  });
+}

@@ -1,6 +1,7 @@
-// MODEL: services, their document requirements, and citizens' saved checklists.
+// MODEL: services and citizens' saved checklists. A service's questions and documents are on
+// its application form (models/form-definitions.ts).
 import { prisma } from "@/lib/db";
-import type { Answers, Condition, Question } from "./checklist";
+import type { Answers } from "./checklist";
 
 export const listServices = () =>
   prisma.service.findMany({
@@ -8,22 +9,7 @@ export const listServices = () =>
     select: { slug: true, name: true, category: true, summary: true },
   });
 
-export async function findServiceBySlug(slug: string) {
-  const service = await prisma.service.findUnique({
-    where: { slug },
-    include: { requirements: { orderBy: { sortOrder: "asc" } } },
-  });
-  if (!service) return null;
-  // The JSON columns are written only by the seed script and (later) admins; their shape is
-  // documented in prisma/schema.prisma.
-  return {
-    ...service,
-    questions: service.questions as Question[],
-    requirements: service.requirements.map((r) => ({ ...r, when: r.when as Condition })),
-  };
-}
-
-export type ServiceWithRules = NonNullable<Awaited<ReturnType<typeof findServiceBySlug>>>;
+export const findServiceBySlug = (slug: string) => prisma.service.findUnique({ where: { slug } });
 
 export async function getSavedAnswers(userId: string, serviceId: string) {
   const saved = await prisma.savedChecklist.findUnique({ where: { userId_serviceId: { userId, serviceId } } });
