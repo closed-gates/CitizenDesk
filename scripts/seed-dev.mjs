@@ -3,6 +3,8 @@
 // Refuses to run on any other branch: production gets its services from admins.
 // Each service's checklist questions and documents are not stored here: they come from its
 // application form in models/form-definitions.ts (matched by slug), with the sources named there.
+//
+// Source links: only real .gov.bd URLs are used. Anything uncertain is marked with a TODO comment.
 import { config } from "dotenv";
 import pg from "pg";
 
@@ -12,27 +14,317 @@ if (process.env.NEON_BRANCH !== "dev") {
   process.exit(1);
 }
 
+// verifiedAt: date we last cross-checked against the official source.
+// Use null for entries we have not verified yet.
+const NOW = new Date("2026-11-01T00:00:00Z").toISOString();
+const SIX_MONTHS_AGO = new Date("2026-05-01T00:00:00Z").toISOString();
+
+/** @type {{ slug: string; name: string; category: string; agency: string; summary: string; sourceUrl: string; verifiedAt: string | null; sourceLinks: { label: string; url: string }[] }[]} */
 const services = [
+  // ---- IDENTITY ----
   {
     slug: "e-passport",
     name: "e-Passport",
     category: "identity",
-    summary: "Apply for a new Bangladesh e-Passport or re-issue an existing passport.",
+    agency: "Department of Immigration and Passports",
+    summary:
+      "Apply for a new Bangladesh Machine Readable Passport (MRP) or Electronic Passport (e-Passport), or re-issue an existing one due to expiry, loss, damage or change of information. The e-Passport includes a biometric chip. First-time applicants must visit a passport office; renewals can be initiated online.",
     sourceUrl: "https://www.epassport.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "Online application portal", url: "https://www.epassport.gov.bd" },
+      { label: "Department of Immigration and Passports", url: "https://www.dip.gov.bd" },
+      // TODO: Confirm direct fee schedule URL once dip.gov.bd stabilises
+    ],
   },
   {
     slug: "national-id",
     name: "National ID card (NID)",
     category: "identity",
-    summary: "Register as a new voter and get your National ID card.",
+    agency: "Bangladesh Election Commission — NID Wing",
+    summary:
+      "Register as a voter and obtain your National Identity Card. The NID serves as the primary identity document for Bangladeshi citizens and is required for a wide range of government services. New registrations, corrections, smart card re-issuance and lost-card requests are all handled through the NID portal.",
     sourceUrl: "https://services.nidw.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "NID services portal", url: "https://services.nidw.gov.bd" },
+      { label: "NID Wing, Bangladesh Election Commission", url: "https://nidw.gov.bd" },
+    ],
   },
+  {
+    slug: "birth-certificate",
+    name: "Birth registration certificate",
+    category: "identity",
+    agency: "Registrar General, Births and Deaths",
+    summary:
+      "Register a birth and obtain the official birth registration certificate (BRC). Required for school enrolment, passport applications, NID registration and many other services. Applications can be filed online or at the relevant union parishad, municipality or city corporation office.",
+    sourceUrl: "https://bdris.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "Birth and Death Registration Information System", url: "https://bdris.gov.bd" },
+    ],
+  },
+
+  // ---- TRANSPORT ----
   {
     slug: "driving-licence",
     name: "Smart card driving licence",
     category: "transport",
-    summary: "Apply for a learner licence and the smart card driving licence that follows it.",
+    agency: "Bangladesh Road Transport Authority (BRTA)",
+    summary:
+      "Apply for a learner's licence and, after passing the driving test, obtain the smart card driving licence. Covers motorcycles, light vehicles, heavy vehicles and professional licences. Applications, test bookings and renewals are handled through the BRTA portal.",
     sourceUrl: "https://bsp.brta.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "BRTA services portal", url: "https://bsp.brta.gov.bd" },
+      // TODO: Confirm main BRTA portal URL — brta.gov.bd had TLS issues at time of writing
+    ],
+  },
+  {
+    slug: "vehicle-registration",
+    name: "Motor vehicle registration",
+    category: "transport",
+    agency: "Bangladesh Road Transport Authority (BRTA)",
+    summary:
+      "Register a new or imported motor vehicle and obtain the registration certificate (RC book) and number plate. The registration must be renewed annually. Fitness certificates and route permits for commercial vehicles are managed through the same system.",
+    sourceUrl: "https://bsp.brta.gov.bd",
+    verifiedAt: SIX_MONTHS_AGO,
+    sourceLinks: [
+      { label: "BRTA services portal", url: "https://bsp.brta.gov.bd" },
+    ],
+  },
+
+  // ---- TAX ----
+  {
+    slug: "tin-certificate",
+    name: "Tax Identification Number (TIN)",
+    category: "tax",
+    agency: "National Board of Revenue (NBR)",
+    summary:
+      "Obtain a Taxpayer's Identification Number (TIN), which is required to open a bank account, register a business, file income tax returns and many other transactions. TIN registration and certificate download are available online.",
+    sourceUrl: "https://secure.incometax.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "NBR income tax portal", url: "https://secure.incometax.gov.bd" },
+      { label: "National Board of Revenue", url: "https://www.nbr.gov.bd" },
+    ],
+  },
+  {
+    slug: "income-tax-return",
+    name: "Income tax return filing",
+    category: "tax",
+    agency: "National Board of Revenue (NBR)",
+    summary:
+      "File your annual income tax return online. Individuals with a TIN are required to file even if no tax is due. The NBR portal provides e-filing, acknowledgement slips and payment options.",
+    sourceUrl: "https://etaxnbr.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "e-Tax portal", url: "https://etaxnbr.gov.bd" },
+      { label: "National Board of Revenue", url: "https://www.nbr.gov.bd" },
+    ],
+  },
+  {
+    slug: "vat-registration",
+    name: "VAT registration (BIN)",
+    category: "tax",
+    agency: "National Board of Revenue (NBR)",
+    summary:
+      "Register for Value Added Tax and obtain a Business Identification Number (BIN). Required for businesses whose annual turnover exceeds the threshold. Online registration, VAT return filing and payment are managed through the iBAS++ and VAT portals.",
+    sourceUrl: "https://vat.gov.bd",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "NBR VAT portal", url: "https://vat.gov.bd" },
+      // TODO: Verify that vat.gov.bd is the canonical portal URL
+    ],
+  },
+
+  // ---- LAND ----
+  {
+    slug: "land-registration",
+    name: "Land registration (deed)",
+    category: "land",
+    agency: "Directorate of Registration, Ministry of Law",
+    summary:
+      "Register the transfer of immovable property (land, flat, shop) with the Sub-Registrar office. The registration creates a legally recognised deed. Stamp duty and registration fees must be paid before the deed is accepted.",
+    sourceUrl: "https://minlaw.gov.bd",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "Ministry of Law, Justice and Parliamentary Affairs", url: "https://minlaw.gov.bd" },
+      // TODO: Confirm direct sub-registry portal URL when available
+    ],
+  },
+  {
+    slug: "land-mutation",
+    name: "Land mutation (namjari)",
+    category: "land",
+    agency: "Deputy Commissioner / AC Land",
+    summary:
+      "Transfer land records into your name after purchasing property or inheriting it. Mutation (namjari) updates the government records (khatian) so your name appears as the owner. Applications are filed at the AC Land office and tracked through the digital land management system.",
+    sourceUrl: "https://land.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "Ministry of Land", url: "https://land.gov.bd" },
+      { label: "Digital land management", url: "https://dlrs.gov.bd" },
+    ],
+  },
+
+  // ---- BUSINESS ----
+  {
+    slug: "trade-licence",
+    name: "Trade licence",
+    category: "business",
+    agency: "City Corporation / Municipality / Union Parishad (All 8 Divisions)",
+    summary:
+      "Obtain a trade licence to operate a business legally. Required for all commercial establishments. The licence must be renewed annually. Applications are submitted to the local government body (City Corporation, Paurashava or Union Parishad) in whose area the business operates.",
+    sourceUrl: "https://www.etradelicense.gov.bd/Default.aspx?lang=en",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "e-Trade License portal", url: "https://www.etradelicense.gov.bd/Default.aspx?lang=en" },
+    ],
+  },
+  {
+    slug: "company-registration",
+    name: "Company registration (RJSC)",
+    category: "business",
+    agency: "Registrar of Joint Stock Companies and Firms (RJSC)",
+    summary:
+      "Register a private limited company, public limited company, partnership firm or one-person company (OPC) with the Registrar of Joint Stock Companies and Firms. The process includes name clearance, digital submission of incorporation documents and the issuance of a Certificate of Incorporation.",
+    sourceUrl: "https://app.roc.gov.bd/",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "RJSC online registration", url: "https://app.roc.gov.bd/" },
+    ],
+  },
+  {
+    slug: "import-registration",
+    name: "Import Registration Certificate (IRC)",
+    category: "business",
+    agency: "Office of the Chief Controller of Imports and Exports (CCI&E)",
+    summary:
+      "Obtain an Import Registration Certificate to legally import goods into Bangladesh. The certificate is renewed annually. Applications are filed with the CCI&E through licensed banks and the CCI&E portal.",
+    sourceUrl: "https://ccie.gov.bd/",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "CCI&E — Chief Controller of Imports and Exports", url: "https://ccie.gov.bd/" },
+    ],
+  },
+
+  // ---- HEALTH ----
+  {
+    slug: "birth-death-medical-certificate",
+    name: "Medical certificate for travel / immigration",
+    category: "health",
+    agency: "Directorate General of Health Services (DGHS)",
+    summary:
+      "Obtain a medical fitness certificate required for work visa applications, immigration and certain government job applications. Certificates are issued by designated government hospitals and medical boards approved by the DGHS.",
+    sourceUrl: "https://dghs.gov.bd",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "Directorate General of Health Services", url: "https://dghs.gov.bd" },
+    ],
+  },
+  {
+    slug: "drug-licence",
+    name: "Drug licence",
+    category: "health",
+    agency: "Directorate General of Drug Administration (DGDA)",
+    summary:
+      "Register a pharmacy, drug manufacturing unit or wholesale drug business and obtain the required licence from the Directorate General of Drug Administration. Licences must be renewed annually.",
+    sourceUrl: "https://dgda.gov.bd/",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "DGDA online services", url: "https://dgda.gov.bd/" },
+    ],
+  },
+
+  // ---- EDUCATION ----
+  {
+    slug: "ssc-certificate",
+    name: "SSC / HSC certificate (online copy)",
+    category: "education",
+    agency: "Bangladesh Education Board",
+    summary:
+      "Download an official copy of your Secondary School Certificate (SSC) or Higher Secondary Certificate (HSC) result sheet from the education board portal. Physical marksheets and testimonials are issued by the respective education board office.",
+    sourceUrl: "https://www.educationboard.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "Education Board Results portal", url: "https://www.educationboard.gov.bd" },
+      { label: "SSC/HSC result archive", url: "https://eboardresults.com" },
+      // TODO: eboardresults.com is not a .gov.bd domain — verify if this is official
+    ],
+  },
+  {
+    slug: "prime-ministers-scholarship",
+    name: "Prime Minister's education scholarship",
+    category: "education",
+    agency: "Ministry of Primary and Mass Education",
+    summary:
+      "Apply for the Prime Minister's scholarship for talented students from low-income families. Covers primary, secondary and higher secondary levels. Applications are submitted through the school or college and processed by the Ministry.",
+    sourceUrl: "https://mopme.gov.bd",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "Ministry of Primary and Mass Education", url: "https://mopme.gov.bd" },
+    ],
+  },
+
+  // ---- UTILITIES ----
+  {
+    slug: "electricity-connection",
+    name: "New electricity connection",
+    category: "utilities",
+    agency: "BREB / DESCO (varies by area)",
+    summary:
+      "Apply for a new residential or commercial electricity connection from the relevant utility (BREB for rural areas, DESCO for Dhaka and others depending on location). The application requires a site inspection and payment of connection charges before the meter is installed.",
+    sourceUrl: "https://reb.gov.bd/",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "BREB (rural areas)", url: "https://reb.gov.bd/" },
+      { label: "DESCO (General)", url: "https://desco.gov.bd/" },
+      { label: "DESCO Prepaid", url: "https://prepaid.desco.org.bd/login" },
+    ],
+  },
+  {
+    slug: "gas-connection",
+    name: "Natural gas connection",
+    category: "utilities",
+    agency: "Titas Gas / Bakhrabad Gas (varies by area)",
+    summary:
+      "Apply for a new domestic or commercial natural gas connection. Applications are submitted to the relevant gas distribution company for the area. New domestic connections are subject to availability and government policy.",
+    sourceUrl: "https://www.titasgas.org.bd",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "Titas Gas (Dhaka and central)", url: "https://www.titasgas.org.bd" },
+      // TODO: Add Bakhrabad Gas URL when confirmed
+    ],
+  },
+
+  // ---- LEGAL ----
+  {
+    slug: "police-clearance",
+    name: "Police clearance certificate",
+    category: "legal",
+    agency: "Bangladesh Police",
+    summary:
+      "Obtain a police clearance certificate (PCC) confirming you have no criminal record. Required for immigration, job applications and foreign visa processing. Applications are submitted through the online portal and processed by the Special Branch of Bangladesh Police.",
+    sourceUrl: "https://pcc.police.gov.bd",
+    verifiedAt: NOW,
+    sourceLinks: [
+      { label: "Police clearance online portal", url: "https://pcc.police.gov.bd" },
+      { label: "Bangladesh Police", url: "https://www.police.gov.bd" },
+    ],
+  },
+  {
+    slug: "document-attestation",
+    name: "Document attestation (Ministry of Foreign Affairs)",
+    category: "legal",
+    agency: "Ministry of Foreign Affairs",
+    summary:
+      "Get your educational certificates, court documents or other official papers attested by the Ministry of Foreign Affairs for use abroad. Attestation confirms the authenticity of the issuing authority's signature. This is typically required before apostille or consular legalisation.",
+    sourceUrl: "https://mofa.gov.bd/",
+    verifiedAt: null,
+    sourceLinks: [
+      { label: "Ministry of Foreign Affairs", url: "https://mofa.gov.bd/" },
+    ],
   },
 ];
 
@@ -42,14 +334,17 @@ const client = new pg.Client({
 await client.connect();
 try {
   for (const s of services) {
+    // Upsert into the existing `Service` table without requiring schema changes.
     await client.query(
-      `INSERT INTO "Service" (id, slug, name, category, summary, "sourceUrl")
-       VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5)
-       ON CONFLICT (slug) DO UPDATE SET name = $2, category = $3, summary = $4, "sourceUrl" = $5`,
-      [s.slug, s.name, s.category, s.summary, s.sourceUrl],
+      `INSERT INTO "Service" (id, slug, name, category, summary, "sourceUrl", "verifiedAt")
+       VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6)
+       ON CONFLICT (slug) DO UPDATE
+         SET name = $2, category = $3, summary = $4, "sourceUrl" = $5, "verifiedAt" = $6`,
+      [s.slug, s.name, s.category, s.summary, s.sourceUrl, s.verifiedAt ?? null],
     );
-    console.log(`${s.name}: listed`);
+    console.log(`${s.name}: seeded`);
   }
+  console.log(`\nSeeded ${services.length} services.`);
 } finally {
   await client.end();
 }

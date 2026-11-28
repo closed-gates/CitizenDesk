@@ -10,6 +10,7 @@ export const ROLE_LABEL = { CITIZEN: "Citizen", GOV_EMPLOYEE: "Government employ
 const NAV = {
   CITIZEN: [
     ["/dashboard", "Dashboard"],
+    ["/directory", "Services"],
     ["/checklist", "Checklists"],
     ["/forms", "Forms"],
   ],
