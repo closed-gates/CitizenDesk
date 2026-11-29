@@ -1,3 +1,5 @@
+import { DEPARTMENTS } from "@/controllers/options";
+
 // Fields shared by the sign-up form and the account-setup step shown after a first Google sign-in.
 
 // Admin is deliberately absent: admins are promoted in the database (see AGENTS.md).
@@ -45,7 +47,12 @@ export function AccountTypeFields() {
           <label htmlFor="department" className="field-label">
             Department or office
           </label>
-          <input id="department" name="department" autoComplete="organization" className="field-input" />
+          <select id="department" name="department" defaultValue="" className="field-input">
+            <option value="">Choose your department…</option>
+            {DEPARTMENTS.map((department) => (
+              <option key={department}>{department}</option>
+            ))}
+          </select>
         </div>
       </div>
     </>

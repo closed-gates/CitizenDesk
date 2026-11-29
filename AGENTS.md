@@ -33,7 +33,7 @@ summary is in `PRODUCT.md`; the design system is in `DESIGN.md`.
 | Database | Neon (Lakebase Postgres), project `CitizenDesk` in org `CampusConnect` |
 | ORM | Prisma 7 (`prisma.config.ts`, client generated into `lib/generated/prisma`) |
 | Auth | Neon Auth (Managed Better Auth) through `@neon/auth` |
-| File storage | Neon Object Storage, private bucket `citizen-vault` (declared, not used by code yet) |
+| File storage | Neon Object Storage, private bucket `citizen-vault`: documents citizens upload with applications (`lib/storage.ts`, `models/application-document.ts`) |
 | Deployment | Railway (not set up yet) |
 
 Neon identifiers (safe to commit, they are not secrets):
@@ -130,6 +130,7 @@ into chat, issues or commits.
 | `npm test` | Unit tests (`node --test`, files named `*.test.ts` under `models/`) |
 | `npm run typecheck` / `npm run lint` | TypeScript and ESLint; both must pass before you push |
 | `npm run db:migrate -- --name <what_changed>` | Create and apply a migration on `dev` after editing `prisma/schema.prisma` |
+| `npm run db:seed` | Load the service listings into `dev` (refuses on any other branch). Safe to re-run |
 | `npm run make-admin -- <email>` | Promote an existing account to admin on the checked-out branch |
 | `npm run db:promote` | Apply committed migrations to `main` (schema only, no rows). Refuses to run unless you are on git `main` with nothing uncommitted under `prisma/` |
 | `npx neon env pull` | Refresh `.env.local` if credentials rotate |
@@ -206,6 +207,100 @@ admin is created by signing up on the live site and running `make-admin` against
 Test accounts on `dev`: `citizen.test@`, `employee.test@` and `admin.test@citizendesk.test`. Their
 shared password is in the repo owner's `.env.local` as `TEST_ACCOUNT_PASSWORD`; create your own
 accounts if you do not have it.
+
+## Access rules (who may see and do what)
+
+Every rule below is enforced **on the server**, in the controller, with the helpers in
+`models/roles.ts` (tested in `models/roles.test.ts`). Hiding a button is never the protection.
+Pages a role may not open return 404, so they do not reveal that the data exists. When you add a
+feature, add its row here and its check in the controller in the same pull request.
+
+| Area | Citizen | Government employee, approved | Government employee, pending or rejected | Admin |
+| --- | --- | --- | --- | --- |
+| Dashboard | Own saved checklists and own applications with their status | Count of applications waiting for them; complaints, proposals and wait-time panels (placeholders) | Registration progress only | User counts, employee approvals, application counts by status (counts only, no form answers) |
+| Document checklist (`/checklist`) | Build and save; saved answers are theirs alone | Build to preview, plus every requirement with its rule; cannot save | Build to preview only | Same as approved employee, plus how many citizens saved it (a count, never who) |
+| Application forms (`/forms`) | Fill in, save, upload documents, submit, read the review, book or move the visit; only their own. Uploads are locked once submitted | Read the blank form and its document list; cannot fill in, upload or submit | Same | Same |
+| Uploaded documents | Their own, through 10-minute signed links on their form page | Their department's submitted applications, same links, read-only | None | Any submitted application, read-only |
+| Review queue (`/applications`) | 404 | Their own department only: applications assigned to them or to no one; approve or reject | 404 | Every submitted application, read-only (activity monitoring); cannot approve or reject |
+| One application (`/applications/[id]`) | 404 (they see it at `/forms/<slug>`) | Their department only; decision form only while it waits and is assigned to them or no one | 404 | Read-only |
+| Employee registrations | — | — | — | Approve or reject (dashboard) |
+
+Role helpers: `canSaveProgress` (citizens), `canReviewServiceRules` (approved employees and
+admins), `canReviewApplications` (approved employees with a department), `isActiveAdmin`.
+Application data is personal (NID numbers, addresses): every query in `models/application.ts` is
+scoped to the owning citizen or to the reviewing department. Never add a query that returns form
+answers without one of those scopes.
+
+## Features built so far
+
+| Feature (PDF) | Status | Files |
+| --- | --- | --- |
+| Common: auth, roles, profiles | Done | `controllers/auth.ts`, `controllers/account.ts`, `models/profile.ts` |
+| Module 1, member 3: personalised document checklist | Done, driven by the form's documents | `models/checklist.ts` (rules), `models/application-form.ts` (`checklistQuestions`, `applicableDocuments`), `models/service.ts`, `controllers/checklist*.ts`, `views/checklist-*.tsx`, `views/service-list-view.tsx`, `app/checklist/` |
+| Document uploads on applications | Done | `models/upload.ts` (file checks), `models/application-document.ts` (bucket), `lib/storage.ts`, upload actions in `controllers/form-actions.ts`, `views/document-uploads.tsx` |
+| Application forms and review (e-Passport, NID, driving licence) | Done | `models/form-definitions.ts` (fields), `models/application-form.ts` (draft rules), `models/application-workflow.ts` (review rules), `models/application.ts`, `controllers/forms.ts`, `controllers/form-actions.ts`, `controllers/applications.ts`, `controllers/application-actions.ts`, `views/application-*.tsx`, `views/review-form.tsx`, `views/visit-booking.tsx`, `app/forms/`, `app/applications/` |
+| Module 2, member 2: rescheduling appointments | Partial: citizens move their approved office visit | `views/visit-booking.tsx`, `bookVisit` in `models/application.ts` |
+| Module 1, member 4: personalised civic dashboard | Partial: saved checklists and applications listed | `views/dashboard-view.tsx` |
+
+**One list of documents per service.** Each form in `models/form-definitions.ts` has a `documents`
+list. A document has a `when` condition on the form's own answers (for example
+`{ reissueReason: ["Lost or stolen"] }`; none means always) and a `required` flag. Two features read
+that list, so they can never disagree:
+
+- The **checklist** (`/checklist/<slug>`) asks only the form questions the documents depend on, with
+  the form's wording and options (`checklistQuestions`), and lists `applicableDocuments`.
+- The **form** shows the same documents for the current answers with an upload per document. Submit
+  is refused until every required one is uploaded, and uploads the final answers no longer need are
+  deleted, so the reviewer sees exactly the checklist.
+
+A test (`models/application-form.test.ts`) fails if a document's `when` names a field that is not a
+select, or an option that does not exist, so a typo cannot silently hide a document. To change what a
+service needs: edit its `documents` (with the source), and nothing else.
+
+Sources for the document lists (`documentsSource` on each form):
+
+- **e-Passport**: the List of Attachments on the official DIP application form, with case rules from
+  the Bangladesh High Commission London and Consulate General New York pages.
+- **NID**: the new voter registration FAQ on the official NID portal (services.nidw.gov.bd). The
+  portal marks most documents "if available" or "where applicable"; CitizenDesk requires the birth
+  certificate and proof of residence and leaves the rest optional.
+- **Driving licence**: UNB's guide only. BRTA's own list is behind the portal login and brta.gov.bd
+  fails its TLS check. Recheck it before launch.
+
+Uploads: PDF, JPG or PNG up to 5 MB, the type read from the file's bytes (`models/upload.ts`), stored
+in the private bucket under `applications/<application id>/`. Nobody receives the storage key: pages
+get signed links that expire after 10 minutes, generated only after the access check. Unsigned
+requests to the bucket are refused. Files are not encrypted by CitizenDesk beyond what the bucket
+does; the client-side encrypted vault (Module 2) is a separate feature.
+
+`Service` rows (`scripts/seed-dev.mjs`) only list the services; production starts with none.
+
+How an application moves (rules in `models/application-workflow.ts`):
+
+1. The citizen fills in the form and saves drafts. **Submit for review** needs every required field.
+2. On submit it goes to the **department** named on the form (`models/departments.ts`), assigned to
+   the approved employee of that department with the fewest applications waiting. If the
+   department has no approved employee yet, it waits unassigned and any of its employees can take it.
+3. The employee reads the filled form and decides:
+   - **Approve**, and either "the citizen visits the office" (the citizen then picks a Sunday to
+     Thursday date, tomorrow to 60 days ahead, and can move it) or "no visit needed" (the employee
+     gives the estimated date the documents will be ready).
+   - **Do not approve**, with two required messages: why (at least 20 characters) and what the
+     citizen should do. The citizen sees both, corrects the form and submits again.
+4. Notifications (email, SMS) are not built yet: the citizen sees status on the form and dashboard.
+
+Form fields and where they come from (`source` on each form):
+
+- **e-Passport**: the official Department of Immigration and Passports application form
+  (offline PDF from epassport.gov.bd), field by field. Option lists (pages, duration, delivery,
+  re-issue reason) come from published guides because the PDF shows them as unlabelled boxes.
+- **NID**: the official registration Form-2 could not be reached. Fields follow a UNB guide; name,
+  birth, parent and spouse fields also match the official NID Form-6 from services.nidw.gov.bd.
+- **Driving licence**: the BRTA portal is behind login and brta.gov.bd failed TLS. Fields follow
+  a UNB guide plus the official BSP registration page. Option lists are unconfirmed.
+
+Employees pick their department from `models/departments.ts` at sign-up. Add a department there
+(and set it on the form) when adding a service.
 
 ## UI and design
 

@@ -23,7 +23,9 @@ test("nobody can sign up as admin", () => {
 
 test("government employees must name a department", () => {
   assert.equal(validateSignup({ ...base, role: "GOV_EMPLOYEE" }).ok, false);
-  assert.ok(validateSignup({ ...base, role: "GOV_EMPLOYEE", department: "Passport Office" }).ok);
+  assert.ok(
+    validateSignup({ ...base, role: "GOV_EMPLOYEE", department: "Department of Immigration and Passports" }).ok,
+  );
 });
 
 test("rejects short passwords and bad phones", () => {
@@ -32,7 +34,11 @@ test("rejects short passwords and bad phones", () => {
 });
 
 test("account setup keeps the chosen role and never accepts admin", () => {
-  const r = validateProfile({ phone: "01712 345678", role: "GOV_EMPLOYEE", department: "Passport Office" });
+  const r = validateProfile({
+    phone: "01712 345678",
+    role: "GOV_EMPLOYEE",
+    department: "Department of Immigration and Passports",
+  });
   assert.ok(r.ok);
   assert.equal(r.data.role, "GOV_EMPLOYEE");
   assert.equal(validateProfile({ phone: "01712 345678", role: "ADMIN" }).ok, false);

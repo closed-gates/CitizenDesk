@@ -5,5 +5,15 @@ type RoleAndStatus = { role: string; status: string };
 // The only gate for admin-only pages and actions. A pending or rejected account is never an admin.
 export const isActiveAdmin = (profile: RoleAndStatus) => profile.role === "ADMIN" && profile.status === "ACTIVE";
 
-// Citizens save their own estimates; employees and admins preview calculations.
+// Saved checklists and form drafts are a citizen's personal progress. Staff can open the same
+// pages to see what citizens see, but nothing is saved for them.
 export const canSaveProgress = (profile: RoleAndStatus) => profile.role === "CITIZEN";
+
+// Approved government employees and admins also see every requirement and the rule behind it,
+// so they can check what a service asks of citizens. Pending or rejected employees do not.
+export const canReviewServiceRules = (profile: RoleAndStatus) =>
+  profile.status === "ACTIVE" && (profile.role === "GOV_EMPLOYEE" || profile.role === "ADMIN");
+
+// Reviewing applications: an approved government employee, only for their own department.
+export const canReviewApplications = (profile: RoleAndStatus & { department: string | null }) =>
+  profile.role === "GOV_EMPLOYEE" && profile.status === "ACTIVE" && profile.department !== null;
