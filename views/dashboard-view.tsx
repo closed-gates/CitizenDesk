@@ -1,3 +1,4 @@
+import Link from "next/link";
 // VIEW: the dashboard for every role. Renders what the controller hands it; no queries here.
 import { completeAccount, reviewEmployee } from "@/controllers/account";
 import { logOut } from "@/controllers/auth";
@@ -20,6 +21,7 @@ export function DashboardView({ name, profile, admin }: DashboardData) {
         <div className="mx-auto flex h-14 max-w-[1132px] items-center justify-between gap-4 px-4">
           <Logo className="text-brand" />
           <div className="flex items-center gap-3">
+            {profile && <Link href="/fees" className="btn btn-secondary btn-sm">Fee calculator</Link>}
             <span className="hidden text-sm text-secondary sm:block">
               {name}
               {profile && ` · ${ROLE_LABEL[profile.role]}`}

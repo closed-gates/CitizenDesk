@@ -38,3 +38,33 @@ model Profile {
 
   @@index([role, status])
 }
+
+model FeeSchedule {
+  slug           String @id
+  name           String
+  currency       String @default("USD")
+  baseCents      Int
+  expressCents   Int
+  standardMin    Int
+  standardMax    Int
+  expressMin     Int
+  expressMax     Int
+  lateShortCents Int
+  lateLongCents  Int
+  youthPercent   Int @default(50)
+  youthUnder     Int @default(18)
+  seniorFrom     Int @default(65)
+  sample         Boolean @default(true)
+}
+
+model FeeEstimate {
+  id          String @id @default(cuid())
+  userId      String
+  serviceSlug String
+  input       Json
+  result      Json
+  totalCents  Int
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
