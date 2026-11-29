@@ -12,7 +12,7 @@ export function FeeCalculatorForm({ schedules }: { schedules: FeeSchedule[] }) {
   const estimate = state?.estimate;
   const result = showResult && !pending && !!estimate;
   const money = (amount: number, currency = schedule.currency) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount / 100);
+    new Intl.NumberFormat("en-BD", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).format(amount / 100);
   const date = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "Asia/Dhaka" }).format(new Date(value + "T00:00:00Z"));
 
   function submit(event: React.FormEvent<HTMLFormElement>) {

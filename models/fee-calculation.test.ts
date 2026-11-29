@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calculateFee, parseFeeInput, workingDate, type FeeSchedule } from "./fee-calculation.ts";
 const schedule: FeeSchedule = {
-  slug: "national-id", name: "National ID renewal", currency: "USD", sample: true,
+  slug: "national-id", name: "National ID renewal", currency: "BDT", sample: true,
   baseCents: 3500, expressCents: 2200, standardMin: 7, standardMax: 10, expressMin: 2, expressMax: 3,
   lateShortCents: 800, lateLongCents: 1500, youthPercent: 50, youthUnder: 18, seniorFrom: 65,
 };

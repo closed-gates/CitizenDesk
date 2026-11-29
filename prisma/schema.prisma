@@ -42,7 +42,7 @@ model Profile {
 model FeeSchedule {
   slug           String @id
   name           String
-  currency       String @default("USD")
+  currency       String @default("BDT")
   baseCents      Int
   expressCents   Int
   standardMin    Int
