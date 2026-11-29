@@ -35,9 +35,9 @@ export function DirectorySearchView({ viewer, query, category, results, total, c
   const categoryLabel = categories.find((c) => c.slug === category)?.label;
 
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/directory" />
-      <main className="mx-auto max-w-[1132px] px-4 pt-10 pb-16">
+      <main className="page-main">
         <Link href="/directory" className="inline-flex items-center gap-1 text-sm text-secondary hover:text-ink">
           ← Back to directory
         </Link>

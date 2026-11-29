@@ -1,0 +1,1 @@
+ALTER TABLE "FeeSchedule" ALTER COLUMN "currency" SET DEFAULT 'BDT';

@@ -27,7 +27,7 @@ export function ApplicationReviewView({
   canDecide,
 }: ApplicationReviewData) {
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <div className="print:hidden">
         <AppHeader name={viewer.name} role={viewer.role} current="/applications" />
       </div>

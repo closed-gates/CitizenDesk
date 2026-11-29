@@ -19,7 +19,7 @@ export function AccountTypeFields() {
           {ACCOUNT_TYPES.map(([value, title, description]) => (
             <label
               key={value}
-              className="flex cursor-pointer gap-3 rounded-[14px] border border-line-choice bg-white px-3.5 py-3 transition-colors duration-150 has-checked:border-selected has-checked:bg-selected-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+              className="flex cursor-pointer gap-3 rounded-[14px] border border-line-choice bg-frame px-3.5 py-3 transition-colors duration-150 has-checked:border-selected has-checked:bg-selected-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
             >
               <input
                 type="radio"

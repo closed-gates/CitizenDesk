@@ -16,9 +16,9 @@ export function ChecklistView({
   savedCount,
 }: ChecklistData) {
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/checklist" />
-      <main className="mx-auto max-w-[1132px] px-4 pt-8 pb-16">
+      <main className="page-main">
         <Link href="/checklist" className="text-sm font-semibold text-primary underline underline-offset-4">
           ← All services
         </Link>
