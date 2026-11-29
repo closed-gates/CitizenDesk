@@ -52,7 +52,7 @@ export function ChecklistForm({
               {question.options.map((option) => (
                 <label
                   key={option.value}
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-line-choice bg-white px-3.5 py-2.5 transition-colors duration-150 has-checked:border-selected has-checked:bg-selected-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-line-choice bg-frame px-3.5 py-2.5 transition-colors duration-150 has-checked:border-selected has-checked:bg-selected-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
                 >
                   <input
                     type="radio"

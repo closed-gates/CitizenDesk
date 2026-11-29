@@ -5,5 +5,12 @@ import { auth } from "@/lib/auth/server";
 export default auth.middleware({ loginUrl: "/login" });
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/checklist/:path*", "/forms/:path*", "/applications/:path*", "/directory/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/checklist/:path*",
+    "/forms/:path*",
+    "/applications/:path*",
+    "/directory/:path*",
+    "/walkthrough/:path*",
+  ],
 };

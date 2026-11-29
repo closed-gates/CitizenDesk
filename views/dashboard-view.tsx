@@ -11,14 +11,22 @@ import { StatusBadge } from "./status-badge";
 const formatDate = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(date);
 
-export function DashboardView({ name, profile, admin, savedChecklists, applications, toReview }: DashboardData) {
+export function DashboardView({
+  name,
+  profile,
+  admin,
+  savedChecklists,
+  savedWalkthroughs,
+  applications,
+  toReview,
+}: DashboardData) {
   const firstName = name.split(" ")[0];
 
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <AppHeader name={name} role={profile?.role} current="/dashboard" />
 
-      <main className="mx-auto max-w-[1132px] px-4 pt-10 pb-16">
+      <main className="page-main">
         {!profile ? (
           <AccountSetup />
         ) : (
@@ -29,7 +37,12 @@ export function DashboardView({ name, profile, admin, savedChecklists, applicati
             ) : profile.role === "GOV_EMPLOYEE" ? (
               <EmployeeDashboard profile={profile} toReview={toReview} />
             ) : (
-              <CitizenDashboard profile={profile} savedChecklists={savedChecklists} applications={applications} />
+              <CitizenDashboard
+                profile={profile}
+                savedChecklists={savedChecklists}
+                savedWalkthroughs={savedWalkthroughs}
+                applications={applications}
+              />
             )}
           </>
         )}
@@ -101,10 +114,12 @@ function AccountPanel({ profile, className }: { profile: Profile; className?: st
 function CitizenDashboard({
   profile,
   savedChecklists,
+  savedWalkthroughs,
   applications,
 }: {
   profile: Profile;
   savedChecklists: DashboardData["savedChecklists"];
+  savedWalkthroughs: DashboardData["savedWalkthroughs"];
   applications: DashboardData["applications"];
 }) {
   const needsAction = applications.filter(
@@ -150,6 +165,33 @@ function CitizenDashboard({
         </Panel>
         <Panel title="Renewal deadlines">
           <Empty>No deadlines tracked. Passport, licence and fitness renewals will be listed before they expire.</Empty>
+        </Panel>
+        <Panel title="Walkthrough progress">
+          {savedWalkthroughs.length === 0 ? (
+            <Empty>
+              No guides started.{" "}
+              <Link href="/walkthrough" className="font-semibold text-primary underline underline-offset-4">
+                Open a step-by-step walkthrough
+              </Link>{" "}
+              and tick steps as you go.
+            </Empty>
+          ) : (
+            <ul className="mt-2">
+              {savedWalkthroughs.map(({ service, updatedAt, completedCount, total }) => (
+                <li key={service.slug} className="border-b border-line-item py-2.5 text-sm last:border-0">
+                  <Link
+                    href={`/walkthrough/${service.slug}`}
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    {service.name}
+                  </Link>
+                  <span className="block text-secondary">
+                    {completedCount} of {total} steps · Updated {formatDate(updatedAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
         <Panel title="Saved checklists">
           {savedChecklists.length === 0 ? (

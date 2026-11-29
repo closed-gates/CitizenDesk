@@ -49,7 +49,7 @@ export function VisitBooking({
       </div>
       <p
         role="alert"
-        className={state?.error ? "mt-3 rounded-lg bg-white px-3 py-2 text-sm font-medium text-danger" : "sr-only"}
+        className={state?.error ? "mt-3 rounded-lg bg-frame px-3 py-2 text-sm font-medium text-danger" : "sr-only"}
       >
         {state?.error}
       </p>

@@ -144,7 +144,7 @@ function DocumentRow({
               type="file"
               required
               accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-              className="max-w-full text-sm text-item file:mr-3 file:rounded-lg file:border file:border-line-choice file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-label"
+              className="max-w-full text-sm text-item file:mr-3 file:rounded-lg file:border file:border-line-choice file:bg-frame file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-label"
             />
             <button type="submit" disabled={uploading || removing} className="btn btn-secondary btn-sm">
               {uploading ? "Uploading…" : upload ? "Replace" : "Upload"}

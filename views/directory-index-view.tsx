@@ -62,94 +62,96 @@ export function DirectoryIndexView({ viewer, categories }: DirectoryIndexData) {
   }
 
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/directory" />
-      <main className="mx-auto max-w-[1132px] px-4 pt-12 pb-16">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Government service directory</h1>
-        <p className="mt-2 max-w-[60ch] text-lg text-muted">
-          Search or browse all government services available to you as a citizen.
-        </p>
+      <main className="page-main">
+        <section className="directory-hero px-6 py-10 md:px-12 md:py-14">
+          <span className="page-eyebrow">Verified government guides</span>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">Government service directory</h1>
+          <p className="page-lead">Search or browse all government services available to you as a citizen.</p>
 
-        {/* Search bar */}
-        <div className="relative mt-8 max-w-2xl">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit(query);
-            }}
-            role="search"
-          >
-            <label htmlFor="dir-search" className="sr-only">
-              Search services
-            </label>
-            <div className="relative flex items-center">
-              <span className="pointer-events-none absolute left-4 text-secondary" aria-hidden>
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="1.75" />
-                  <path d="M13 13l3.5 3.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-                </svg>
-              </span>
-              <input
-                ref={inputRef}
-                id="dir-search"
-                type="search"
-                role="combobox"
-                autoComplete="off"
-                placeholder='Search: "renew passport", "ড্রাইভিং লাইসেন্স"…'
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  fetchSuggestions(e.target.value);
-                  setFocused(-1);
-                }}
-                onKeyDown={handleKey}
-                onFocus={() => {
-                  if (suggestions.length > 0) setOpen(true);
-                }}
-                onBlur={() => setTimeout(() => setOpen(false), 150)}
-                aria-autocomplete="list"
-                aria-controls="dir-suggestions"
-                aria-expanded={open}
-                className="field-input h-14 rounded-2xl pl-11 pr-28 text-base"
-              />
-              <button type="submit" className="btn btn-primary btn-sm absolute right-2" aria-label="Search">
-                Search
-              </button>
-            </div>
-          </form>
-
-          {/* Autocomplete dropdown */}
-          {open && (
-            <ul
-              id="dir-suggestions"
-              role="listbox"
-              aria-label="Suggested services"
-              className="panel absolute left-0 right-0 z-20 mt-1 overflow-hidden py-1"
+          {/* Search bar */}
+          <div className="relative mt-8 max-w-2xl">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit(query);
+              }}
+              role="search"
             >
-              {suggestions.map((s, i) => (
-                <li key={s.slug} role="option" aria-selected={focused === i}>
-                  <Link
-                    href={`/directory/${s.slug}`}
-                    className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-100 ${
-                      focused === i ? "bg-accent-surface" : "hover:bg-hover"
-                    }`}
-                  >
-                    <span className="font-medium text-heading">{s.name}</span>
-                    <span className="ml-auto shrink-0 capitalize text-secondary">{s.category}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {loading && (
-            <p className="mt-1.5 text-xs text-secondary" aria-live="polite">
-              Searching…
-            </p>
-          )}
-        </div>
+              <label htmlFor="dir-search" className="sr-only">
+                Search services
+              </label>
+              <div className="relative flex items-center">
+                <span className="pointer-events-none absolute left-4 text-secondary" aria-hidden>
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="1.75" />
+                    <path d="M13 13l3.5 3.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <input
+                  ref={inputRef}
+                  id="dir-search"
+                  type="search"
+                  role="combobox"
+                  autoComplete="off"
+                  placeholder='Search: "renew passport", "ড্রাইভিং লাইসেন্স"…'
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    fetchSuggestions(e.target.value);
+                    setFocused(-1);
+                  }}
+                  onKeyDown={handleKey}
+                  onFocus={() => {
+                    if (suggestions.length > 0) setOpen(true);
+                  }}
+                  onBlur={() => setTimeout(() => setOpen(false), 150)}
+                  aria-autocomplete="list"
+                  aria-controls="dir-suggestions"
+                  aria-expanded={open}
+                  className="field-input mt-0 h-14 rounded-2xl border-line-input bg-white pl-11 pr-28 text-base shadow-card"
+                />
+                <button type="submit" className="btn btn-primary btn-sm absolute right-2" aria-label="Search">
+                  Search
+                </button>
+              </div>
+            </form>
+
+            {/* Autocomplete dropdown */}
+            {open && (
+              <ul
+                id="dir-suggestions"
+                role="listbox"
+                aria-label="Suggested services"
+                className="panel absolute right-0 left-0 z-20 mt-1 overflow-hidden py-1"
+              >
+                {suggestions.map((s, i) => (
+                  <li key={s.slug} role="option" aria-selected={focused === i}>
+                    <Link
+                      href={`/directory/${s.slug}`}
+                      className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-100 ${
+                        focused === i ? "bg-accent-surface" : "hover:bg-hover"
+                      }`}
+                    >
+                      <span className="font-medium text-heading">{s.name}</span>
+                      <span className="ml-auto shrink-0 text-secondary capitalize">{s.category}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {loading && (
+              <p className="mt-1.5 text-xs text-secondary" aria-live="polite">
+                Searching…
+              </p>
+            )}
+          </div>
+        </section>
 
         {/* Category grid */}
         <section className="mt-12">
+          <span className="page-eyebrow">Browse services</span>
           <h2 className="text-xl font-semibold text-heading">Browse by category</h2>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {categories.map((cat) => (

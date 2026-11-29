@@ -11,10 +11,12 @@ token class (right-hand column) in components, never the raw hex.
 - **Auth pages (`/login`, `/signup`):** one frame (`bg-frame`, 28px radius, frame shadow) holding
   the form on the left and the timeline card on the right. The timeline card carries the four
   questions CitizenDesk answers. Inner radius = outer radius − padding (28 − 12 = 16).
-- **Dashboard:** no sidebar until there is more than one destination. A 56px top bar (mark, name
-  and role, log out) over a centred 1100px column. The greeting is the `h1`; the grey line under
-  it states the one fact that matters for that role. Panels (`.panel`) sit on a 3- or 12-column
-  grid with a 16px gutter.
+- **Signed-in pages:** `.page-shell` + sticky translucent header + `.page-main` (centred 1132px
+  column). Use `.page-eyebrow` and `.page-lead` for section intros; `.directory-hero` for the
+  directory landing band. Choice options use `.choice-card` or the same border/surface tokens.
+- **Dashboard:** no sidebar until there is more than one destination. The greeting is the `h1`;
+  the line under it states the one fact that matters for that role. Panels (`.panel`) sit on a
+  3- or 12-column grid with a 16px gutter.
 - **Timeline card** (`.timeline-card`): `linear-gradient(110deg, #115D3E, #1A7B53)`. Used for
   progress through stages (registration review now; application stages later). Done step
   `bg-step-done`, current step white, upcoming step `bg-white/[0.13]`.
@@ -44,10 +46,10 @@ token class (right-hand column) in components, never the raw hex.
 | Primary action hover | `#0F5D3C` | `primary-hover` |
 | Brand green | `#16744B` | `brand` |
 | Selected state | `#168253` | `selected` |
-| Accent green | `#178053` | |
+| Accent green | `#178053` | `accent` |
 | Verified green | `#188056` | `verified` |
-| Information green | `#158155` | |
-| Discount green | `#158253` | |
+| Information green | `#158155` | `info` |
+| Discount green | `#158253` | `discount` |
 | Focus green | `#239463` | `focus` |
 | Timeline dark | `#115D3E` | `timeline-dark` |
 | Timeline light | `#1A7B53` | `timeline-light` |
@@ -59,14 +61,14 @@ token class (right-hand column) in components, never the raw hex.
 |---|---|---|
 | Main body text | `#173B2E` | `ink` |
 | Primary headings | `#123B2B` | `heading` |
-| Brand text | `#143D2D` | |
-| Total text | `#163F2E` | |
+| Brand text | `#143D2D` | `brand-ink` |
+| Total text | `#163F2E` | `total-ink` |
 | Strong informational text | `#27533F` | `strong` |
 | Field labels | `#294F3E` | `label` |
 | Item labels | `#315544` | `item` |
-| Icon/navigation text | `#315645` | |
-| Choice text | `#345545` | |
-| Supporting dark text | `#264C3B` | |
+| Icon/navigation text | `#315645` | `nav` |
+| Choice text | `#345545` | `choice` |
+| Supporting dark text | `#264C3B` | `support` |
 | Notice text | `#456758` | `notice-ink` |
 | Secondary action text | `#557568` | `secondary` |
 
@@ -75,13 +77,13 @@ token class (right-hand column) in components, never the raw hex.
 | Usage | Value | Token class |
 |---|---|---|
 | Intro text | `#668074` | `muted` |
-| Choice description | `#758C80` | |
-| Supporting copy | `#758D81` | |
-| Input suffix | `#7C9287` | |
-| Item description | `#8A9D94` | |
-| Fine print | `#8AA095` | |
+| Choice description | `#758C80` | `choice-desc` |
+| Supporting copy | `#758D81` | `support-copy` |
+| Input suffix | `#7C9287` | `suffix` |
+| Item description | `#8A9D94` | `item-desc` |
+| Fine print | `#8AA095` | `fine` |
 | Inactive step | `#91A69B` | `inactive` |
-| Disabled radio | `#B2C5BB` | |
+| Disabled radio | `#B2C5BB` | `disabled` |
 | Timeline eyebrow | `#B9D9CA` | `timeline-eyebrow` |
 | Timeline detail | `#CCE1D7` | `timeline-detail` |
 
@@ -98,12 +100,12 @@ token class (right-hand column) in components, never the raw hex.
 | Protection note background | `#F7FBF8` | `protect` |
 | Icon hover background | `#EDF5F0` | `hover` |
 | Exemption/accent background | `#E4F2EA` | `accent-surface` |
-| Success ring | `#E8F5ED` | |
+| Success ring | `#E8F5ED` | `success-ring` |
 | Shield background | `#DFF0E6` | `shield` |
-| Ambient green | `#C2E1D0` | (text selection) |
-| Ambient border | `#D2E7DB` | |
-| Background gradient start | `#EFF6F2` | |
-| Background gradient end | `#DCEBE3` | |
+| Ambient green | `#C2E1D0` | `ambient` (text selection) |
+| Ambient border | `#D2E7DB` | `ambient-border` |
+| Background gradient start | `#EFF6F2` | `page-start` |
+| Background gradient end | `#DCEBE3` | `page-end` |
 
 ## Borders and dividers
 
@@ -114,8 +116,8 @@ token class (right-hand column) in components, never the raw hex.
 | Card border | `#DCE8E1` | `line` |
 | Input border | `#D5E3DB` | `line-input` |
 | Choice border | `#D6E4DC` | `line-choice` |
-| Language control border | `#D8E7DF` | |
-| Step divider | `#D9E6DF` | |
+| Language control border | `#D8E7DF` | `line-lang` |
+| Step divider | `#D9E6DF` | `line-step-soft` |
 | Protection border | `#D9EADF` | `line-protect` |
 | Step circle border | `#CFDED6` | `line-step` |
 | Light item divider | `#EDF2EF` | `line-item` |
