@@ -49,3 +49,37 @@ export function calculateFee(schedule: FeeSchedule, input: FeeInput, today: stri
     days, readyFrom: workingDate(today, days[0]), readyBy: workingDate(today, days[1]),
   };
 }
+
+export type FeeSelection = Omit<FeeInput, "service"> & { services: string[] };
+
+export function parseFeeSelection(value: unknown): FeeSelection | null {
+  if (!value || typeof value !== "object") return null;
+  const input = value as Record<string, unknown>;
+  if (!Array.isArray(input.services) || input.services.length === 0) return null;
+  const entries = input.services.map(service => parseFeeInput({ ...input, service }));
+  if (entries.some(entry => !entry)) return null;
+  return {
+    services: [...new Set(entries.map(entry => entry!.service))],
+    speed: entries[0]!.speed, age: entries[0]!.age, penalty: entries[0]!.penalty,
+  };
+}
+
+export function calculateCombinedFees(schedules: FeeSchedule[], input: FeeSelection, today: string) {
+  const selected = [...new Set(input.services)].map(slug => schedules.find(schedule => schedule.slug === slug));
+  if (!selected.length || selected.some(schedule => !schedule)) return null;
+  const currency = selected[0]!.currency;
+  if (selected.some(schedule => schedule!.currency !== currency)) return null;
+  const estimates = selected.map(schedule =>
+    calculateFee(schedule!, { ...input, service: schedule!.slug }, today));
+  const days = [
+    Math.max(...estimates.map(estimate => estimate.days[0])),
+    Math.max(...estimates.map(estimate => estimate.days[1])),
+  ];
+  return {
+    estimates, currency, speed: input.speed,
+    baseTotal: selected.reduce((sum, schedule) => sum + schedule!.baseCents, 0),
+    total: estimates.reduce((sum, estimate) => sum + estimate.total, 0),
+    sample: estimates.some(estimate => estimate.sample),
+    days, readyFrom: workingDate(today, days[0]), readyBy: workingDate(today, days[1]),
+  };
+}
