@@ -12,5 +12,14 @@ try {
   await pool.query(`UPDATE "FeeSchedule" SET "currency" = 'BDT'
     WHERE "sample" = true AND "currency" = 'USD'
       AND "slug" IN ('national-id', 'e-passport')`);
-  console.log("Demo fee schedules available on dev in BDT.");
+  // Every directory service gets a demo schedule. Additional services reuse the design's
+  // sample amounts; these values do not represent official fees or exemptions.
+  await pool.query(`INSERT INTO "FeeSchedule"
+    ("slug", "name", "currency", "baseCents", "expressCents",
+     "standardMin", "standardMax", "expressMin", "expressMax",
+     "lateShortCents", "lateLongCents", "sample")
+    SELECT "slug", "name", 'BDT', 3500, 2200, 7, 10, 2, 3, 800, 1500, true
+    FROM "Service"
+    ON CONFLICT ("slug") DO NOTHING`);
+  console.log("Demo BDT fee schedules available for all directory services on dev.");
 } finally { await pool.end(); }

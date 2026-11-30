@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { calculateFeeAction } from "@/controllers/fee-actions";
-import type { FeeSchedule } from "@/models/fee-calculation";
+import type { FeeServiceOption } from "@/models/fees";
 
-export function FeeCalculatorForm({ schedules }: { schedules: FeeSchedule[] }) {
+export function FeeCalculatorForm({ schedules }: { schedules: FeeServiceOption[] }) {
   const [state, action, pending] = useActionState(calculateFeeAction, null);
   const [showResult, setShowResult] = useState(false);
-  const [slug, setSlug] = useState(schedules[0].slug);
+  const [slug, setSlug] = useState(schedules.find(item => item.slug === "national-id")?.slug ?? schedules[0].slug);
+  const categories = [...new Set(schedules.map(item => item.category))];
   const schedule = schedules.find((item) => item.slug === slug)!;
   const estimate = state?.estimate;
   const result = showResult && !pending && !!estimate;
@@ -36,7 +37,13 @@ export function FeeCalculatorForm({ schedules }: { schedules: FeeSchedule[] }) {
         <div>
           <label htmlFor="fee-service" className="field-label">What do you need?</label>
           <select id="fee-service" name="service" value={slug} onChange={(event) => setSlug(event.target.value)} className="field-input">
-            {schedules.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+            {categories.map(category => (
+              <optgroup key={category} label={category.charAt(0).toUpperCase() + category.slice(1)}>
+                {schedules.filter(item => item.category === category).map(item => (
+                  <option key={item.slug} value={item.slug}>{item.name}</option>
+                ))}
+              </optgroup>
+            ))}
           </select>
         </div>
         <fieldset>
@@ -62,7 +69,7 @@ export function FeeCalculatorForm({ schedules }: { schedules: FeeSchedule[] }) {
           </div>
         </div>
         <p className="rounded-xl bg-notice p-4 text-sm text-notice-ink">Applicants under {schedule.youthUnder} receive a {schedule.youthPercent}% base-fee discount. Ages {schedule.seniorFrom} and over are exempt from the base fee.</p>
-        {schedule.sample && <p className="text-sm text-secondary">Demo schedule using sample rates from the design. Confirm official fees before applying.</p>}
+        {schedule.sample && <p className="text-sm text-secondary">Demo schedule using sample fees and timelines. Confirm official rates, exemptions, and processing times before applying.</p>}
         <p role="alert" className="text-sm text-danger">{state?.error}</p>
         <button disabled={pending} className="btn btn-primary w-full">{pending ? "Calculating…" : "Calculate my fee →"}</button>
       </form>
