@@ -46,7 +46,9 @@ export function AppHeader({
       <div className="mx-auto flex max-w-[1132px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2.5 sm:h-14 sm:flex-nowrap sm:py-0">
         {/* On phones the nav wraps onto its own row under the logo and log-out button. */}
         <div className="contents sm:flex sm:min-w-0 sm:items-center sm:gap-6">
-          <Logo className="shrink-0 text-brand-ink" />
+          <Link href="/dashboard" aria-label="CitizenDesk dashboard" className="shrink-0">
+            <Logo className="text-brand-ink" />
+          </Link>
           {role && (
             <nav
               aria-label="Main"
