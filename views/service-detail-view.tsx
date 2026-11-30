@@ -4,11 +4,11 @@ import type { ServiceDetailData } from "@/controllers/directory";
 import { AppHeader } from "./app-header";
 import { VerificationBadge } from "./verification-badge";
 
-export function ServiceDetailView({ viewer, service, related }: ServiceDetailData) {
+export function ServiceDetailView({ viewer, service, related, hasWalkthrough }: ServiceDetailData) {
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/directory" />
-      <main className="mx-auto max-w-[1132px] px-4 pt-10 pb-16">
+      <main className="page-main">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-secondary">
           <Link href="/directory" className="hover:text-ink">
@@ -41,6 +41,16 @@ export function ServiceDetailView({ viewer, service, related }: ServiceDetailDat
             <section className="panel mt-6 p-6">
               <h2 className="text-base font-semibold text-heading">About this service</h2>
               <p className="mt-2 text-sm leading-relaxed text-notice-ink">{service.summary}</p>
+              {hasWalkthrough && (
+                <p className="mt-4">
+                  <Link
+                    href={`/walkthrough/${service.slug}`}
+                    className="text-sm font-semibold text-primary underline underline-offset-4"
+                  >
+                    Open the step-by-step walkthrough →
+                  </Link>
+                </p>
+              )}
             </section>
 
             {/* Official sources */}

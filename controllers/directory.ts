@@ -11,6 +11,7 @@ import {
   suggestServices,
 } from "@/models/directory";
 import { normaliseQuery } from "@/models/directory-search";
+import { findWalkthrough } from "@/models/walkthrough-definitions";
 import { requireProfile } from "./session";
 
 // Directory index: category cards with counts.
@@ -72,6 +73,7 @@ export async function loadServiceDetail(slug: string) {
     viewer: { name: profile.name, role: profile.role },
     service,
     related,
+    hasWalkthrough: findWalkthrough(slug) !== null,
   };
 }
 

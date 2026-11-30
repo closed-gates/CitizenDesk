@@ -6,9 +6,9 @@ import { StatusBadge } from "./status-badge";
 
 export function FormListView({ viewer, forms }: FormListData) {
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/forms" />
-      <main className="mx-auto max-w-[1132px] px-4 pt-10 pb-16">
+      <main className="page-main">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Application forms</h1>
         <p className="mt-2 max-w-[62ch] text-lg text-muted">
           Fill in your application and submit it. An employee of the department checks it and tells you what happens

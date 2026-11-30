@@ -44,14 +44,15 @@ model Profile {
 // (models/form-definitions.ts, matched by slug), so the checklist and the upload step agree.
 
 model Service {
-  id              String           @id @default(cuid())
-  slug            String           @unique
-  name            String
-  category        String // identity, transport, tax, land, business, health, education, utilities, legal
-  summary         String
-  sourceUrl       String // the official page for the service
-  verifiedAt      DateTime? // null until someone checks the listing against sourceUrl
-  savedChecklists SavedChecklist[]
+  id                    String                 @id @default(cuid())
+  slug                  String                 @unique
+  name                  String
+  category              String // identity, transport, tax, land, business, health, education, utilities, legal
+  summary               String
+  sourceUrl             String // the official page for the service
+  verifiedAt            DateTime? // null until someone checks the listing against sourceUrl
+  savedChecklists       SavedChecklist[]
+  walkthroughProgresses WalkthroughProgress[]
 }
 
 // A citizen's answers for one service, so the checklist can be rebuilt later.
@@ -62,6 +63,19 @@ model SavedChecklist {
   service   Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   answers   Json
   updatedAt DateTime @updatedAt
+
+  @@unique([userId, serviceId])
+}
+
+// A citizen's completed steps for one service walkthrough (Module 1, member 2).
+// completedStepKeys is a JSON string array of WalkthroughStep.key values.
+model WalkthroughProgress {
+  id                 String   @id @default(cuid())
+  userId             String // neon_auth user id (no FK, see header)
+  serviceId          String
+  service            Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  completedStepKeys  Json
+  updatedAt          DateTime @updatedAt
 
   @@unique([userId, serviceId])
 }
@@ -132,10 +146,12 @@ model ApplicationDocument {
   @@unique([applicationId, documentKey]) // one file per document; uploading again replaces it
 }
 
+// ---------- Module 1: fee and timeline calculator (owned by another member) ----------
+
 model FeeSchedule {
-  slug           String @id
+  slug           String  @id
   name           String
-  currency       String @default("BDT")
+  currency       String  @default("BDT")
   baseCents      Int
   expressCents   Int
   standardMin    Int
@@ -144,14 +160,14 @@ model FeeSchedule {
   expressMax     Int
   lateShortCents Int
   lateLongCents  Int
-  youthPercent   Int @default(50)
-  youthUnder     Int @default(18)
-  seniorFrom     Int @default(65)
+  youthPercent   Int     @default(50)
+  youthUnder     Int     @default(18)
+  seniorFrom     Int     @default(65)
   sample         Boolean @default(true)
 }
 
 model FeeEstimate {
-  id          String @id @default(cuid())
+  id          String   @id @default(cuid())
   userId      String
   serviceSlug String
   input       Json

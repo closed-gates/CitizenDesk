@@ -13,9 +13,9 @@ const linkClass = "font-medium text-primary underline underline-offset-4";
 
 export function ApplicationListView({ viewer, mode, queue, reviewed, all }: ApplicationListData) {
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/applications" />
-      <main className="mx-auto max-w-[1132px] px-4 pt-10 pb-16">
+      <main className="page-main">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Applications</h1>
         {mode === "employee" ? (
           <>

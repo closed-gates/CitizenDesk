@@ -7,7 +7,7 @@ import { reviewApplicationAction } from "@/controllers/application-actions";
 import type { DraftState } from "@/controllers/types";
 
 const choiceClass =
-  "flex cursor-pointer gap-3 rounded-xl border border-line-choice bg-white px-3.5 py-3 transition-colors duration-150 has-checked:border-selected has-checked:bg-selected-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
+  "flex cursor-pointer gap-3 rounded-xl border border-line-choice bg-frame px-3.5 py-3 transition-colors duration-150 has-checked:border-selected has-checked:bg-selected-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
 
 export function ReviewForm({ applicationId }: { applicationId: string }) {
   const [state, action, pending] = useActionState<DraftState, FormData>(reviewApplicationAction, null);

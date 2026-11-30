@@ -21,7 +21,7 @@ const formatDay = (date: Date) =>
 
 export function ApplicationFormView({ viewer, form, isCitizen, editable, application, uploads }: FormPageData) {
   return (
-    <div className="min-h-dvh">
+    <div className="page-shell">
       <div className="print:hidden">
         <AppHeader name={viewer.name} role={viewer.role} current="/forms" />
       </div>

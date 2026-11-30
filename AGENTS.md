@@ -218,6 +218,7 @@ feature, add its row here and its check in the controller in the same pull reque
 | Area | Citizen | Government employee, approved | Government employee, pending or rejected | Admin |
 | --- | --- | --- | --- | --- |
 | Dashboard | Own saved checklists and own applications with their status | Count of applications waiting for them; complaints, proposals and wait-time panels (placeholders) | Registration progress only | User counts, employee approvals, application counts by status (counts only, no form answers) |
+| Step-by-step walkthroughs (`/walkthrough`) | Open a guide, tick completed steps; progress saved to their account | Preview the guide; cannot save progress | Preview only | Preview only |
 | Document checklist (`/checklist`) | Build and save; saved answers are theirs alone | Build to preview, plus every requirement with its rule; cannot save | Build to preview only | Same as approved employee, plus how many citizens saved it (a count, never who) |
 | Application forms (`/forms`) | Fill in, save, upload documents, submit, read the review, book or move the visit; only their own. Uploads are locked once submitted | Read the blank form and its document list; cannot fill in, upload or submit | Same | Same |
 | Uploaded documents | Their own, through 10-minute signed links on their form page | Their department's submitted applications, same links, read-only | None | Any submitted application, read-only |
@@ -236,6 +237,7 @@ answers without one of those scopes.
 | Feature (PDF) | Status | Files |
 | --- | --- | --- |
 | Common: auth, roles, profiles | Done | `controllers/auth.ts`, `controllers/account.ts`, `models/profile.ts` |
+| Module 1, member 2: step-by-step walkthroughs | Done for e-Passport renewal; progress checkboxes persisted | `models/walkthrough-definitions.ts`, `models/walkthrough.ts`, `models/walkthrough-progress.ts`, `controllers/walkthrough*.ts`, `views/walkthrough-*.tsx`, `app/walkthrough/` |
 | Module 1, member 3: personalised document checklist | Done, driven by the form's documents | `models/checklist.ts` (rules), `models/application-form.ts` (`checklistQuestions`, `applicableDocuments`), `models/service.ts`, `controllers/checklist*.ts`, `views/checklist-*.tsx`, `views/service-list-view.tsx`, `app/checklist/` |
 | Document uploads on applications | Done | `models/upload.ts` (file checks), `models/application-document.ts` (bucket), `lib/storage.ts`, upload actions in `controllers/form-actions.ts`, `views/document-uploads.tsx` |
 | Application forms and review (e-Passport, NID, driving licence) | Done | `models/form-definitions.ts` (fields), `models/application-form.ts` (draft rules), `models/application-workflow.ts` (review rules), `models/application.ts`, `controllers/forms.ts`, `controllers/form-actions.ts`, `controllers/applications.ts`, `controllers/application-actions.ts`, `views/application-*.tsx`, `views/review-form.tsx`, `views/visit-booking.tsx`, `app/forms/`, `app/applications/` |

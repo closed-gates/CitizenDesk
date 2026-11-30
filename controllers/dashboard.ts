@@ -8,17 +8,34 @@ import { findForm } from "@/models/form-definitions";
 import { getAdminOverview } from "@/models/profile";
 import { canReviewApplications, canSaveProgress, isActiveAdmin } from "@/models/roles";
 import { listSavedChecklists } from "@/models/service";
+import { parseCompletedKeys } from "@/models/walkthrough";
+import { findWalkthrough } from "@/models/walkthrough-definitions";
+import { listSavedWalkthroughs } from "@/models/walkthrough-progress";
 import { getSessionProfile } from "./session";
 
 export async function loadDashboard() {
   const { user, profile } = await getSessionProfile();
   const citizen = profile !== null && canSaveProgress(profile);
   const admin = profile !== null && isActiveAdmin(profile);
+  const walkthroughs = citizen ? await listSavedWalkthroughs(user.id) : [];
   return {
     name: user.name,
     profile, // null: the view shows the account-setup step
     admin: admin ? { ...(await getAdminOverview()), applications: await countApplicationsByStatus() } : null,
     savedChecklists: citizen ? await listSavedChecklists(user.id) : [],
+    savedWalkthroughs: walkthroughs.flatMap(({ service, completedStepKeys, updatedAt }) => {
+      const guide = findWalkthrough(service.slug);
+      if (!guide) return [];
+      const completed = parseCompletedKeys(completedStepKeys, guide.steps);
+      return [
+        {
+          service,
+          updatedAt,
+          completedCount: completed.length,
+          total: guide.steps.length,
+        },
+      ];
+    }),
     applications: citizen
       ? (await listMyApplications(user.id)).map((a) => ({ ...a, title: findForm(a.formSlug)?.title ?? a.formSlug }))
       : [],
