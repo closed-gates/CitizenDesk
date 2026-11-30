@@ -18,3 +18,8 @@ test("only citizens save progress; only approved staff review service rules", ()
   assert.deepEqual([citizen, employee, pending, admin].map(canSaveProgress), [true, false, false, false]);
   assert.deepEqual([citizen, employee, pending, admin].map(canReviewServiceRules), [false, true, false, true]);
 });
+test("only citizens save fee estimates", () => {
+  assert.equal(canSaveProgress({ role: "CITIZEN", status: "ACTIVE" }), true);
+  assert.equal(canSaveProgress({ role: "ADMIN", status: "ACTIVE" }), false);
+  assert.equal(canSaveProgress({ role: "GOV_EMPLOYEE", status: "PENDING" }), false);
+});

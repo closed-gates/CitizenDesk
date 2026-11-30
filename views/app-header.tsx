@@ -13,18 +13,21 @@ const NAV = {
     ["/directory", "Services"],
     ["/walkthrough", "Guides"],
     ["/checklist", "Checklists"],
+    ["/fees", "Fee calculator"],
     ["/forms", "Forms"],
   ],
   GOV_EMPLOYEE: [
     ["/dashboard", "Dashboard"],
     ["/walkthrough", "Guides"],
     ["/checklist", "Checklists"],
+    ["/fees", "Fee calculator"],
     ["/applications", "Applications"],
   ],
   ADMIN: [
     ["/dashboard", "Dashboard"],
     ["/walkthrough", "Guides"],
     ["/checklist", "Checklists"],
+    ["/fees", "Fee calculator"],
     ["/applications", "Applications"],
   ],
 } as const;

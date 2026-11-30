@@ -351,3 +351,11 @@ Employees pick their department from `models/departments.ts` at sign-up. Add a d
   emails (Neon's shared sender is for development only).
 - Mark `main` as a protected branch in the Neon console.
 - Run `npm run db:promote`, then create the first production admin.
+
+## Module 1, member 4: fee and timeline calculator
+
+The calculator is at /fees, with GET /api/fees/options and POST /api/fees/estimate.
+Citizens calculate and save their own estimates. Government employees and admins preview
+calculations without saving. Rates live in FeeSchedule; citizen snapshots live in FeeEstimate.
+Only models/ accesses these tables. Demo schedules are loaded only on dev with
+node scripts/seed-fees-dev.mjs and are labelled as sample rates in the interface.
