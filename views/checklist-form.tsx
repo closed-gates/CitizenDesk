@@ -77,6 +77,7 @@ export function ChecklistForm({
   const activeCheckedKeys = checkedKeys.filter((key) => validIds.has(key));
   const hasUnsavedChanges =
     canSave && Boolean(state?.items) && !sameSet(activeCheckedKeys, lastSavedCheckedKeys);
+  const showSaveButton = !hasSavedChecklist || hasUnsavedChanges || !state?.saved;
 
   // Warn on browser tab close / reload when there are unsaved checklist changes.
   useEffect(() => {
@@ -237,11 +238,10 @@ export function ChecklistForm({
                         className="sr-only"
                       />
                       <span
-                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
-                          isChecked
-                            ? "border-selected bg-selected text-white"
-                            : "border-line-choice bg-frame text-transparent"
-                        }`}
+                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${isChecked
+                          ? "border-selected bg-selected text-white"
+                          : "border-line-choice bg-frame text-transparent"
+                          }`}
                         aria-hidden="true"
                       >
                         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2">
@@ -302,16 +302,18 @@ export function ChecklistForm({
                         Delete checklist
                       </button>
                     ))}
-                  <button
-                    type="submit"
-                    form="checklist-form"
-                    name="intent"
-                    value="save"
-                    disabled={pending}
-                    className="btn btn-primary btn-sm"
-                  >
-                    {pending ? "Saving…" : "Save progress"}
-                  </button>
+                  {showSaveButton && (
+                    <button
+                      type="submit"
+                      form="checklist-form"
+                      name="intent"
+                      value="save"
+                      disabled={pending}
+                      className="btn btn-primary btn-sm"
+                    >
+                      {pending ? "Saving…" : "Save progress"}
+                    </button>
+                  )}
                 </div>
               </div>
             )}
