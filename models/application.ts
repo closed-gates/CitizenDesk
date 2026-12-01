@@ -2,7 +2,7 @@
 // the citizen who owns it, or to the reviewing department.
 import { prisma } from "@/lib/db";
 import type { ApplicationStatus } from "@/lib/generated/prisma/client";
-import type { DraftValues } from "./application-form";
+import type { DraftValues, FormDefinition } from "./application-form";
 import { canCitizenEdit, pickAssignee, type Review } from "./application-workflow";
 
 const EDITABLE: ApplicationStatus[] = ["DRAFT", "REJECTED"];
@@ -42,7 +42,8 @@ export async function saveMyValues(userId: string, formSlug: string, values: Dra
 
 // Submits for review and assigns the least busy approved employee of the department. The
 // previous review, if any, is cleared. Returns false when the application is not editable.
-export async function submitApplication(userId: string, formSlug: string, department: string) {
+export async function submitApplication(userId: string, form: FormDefinition) {
+  const { slug: formSlug, department } = form;
   const [employees, open] = await Promise.all([
     prisma.profile.findMany({
       where: { role: "GOV_EMPLOYEE", status: "ACTIVE", department },
@@ -59,6 +60,7 @@ export async function submitApplication(userId: string, formSlug: string, depart
     where: { userId, formSlug, status: { in: EDITABLE } },
     data: {
       status: "SUBMITTED",
+      submittedForm: form,
       department,
       assignedTo,
       submittedAt: new Date(),

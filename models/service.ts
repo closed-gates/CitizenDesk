@@ -1,15 +1,16 @@
 // MODEL: services and citizens' saved checklists. A service's questions and documents are on
-// its application form (models/form-definitions.ts).
+// its database-backed application form.
 import { prisma } from "@/lib/db";
 import type { Answers } from "./checklist";
 
 export const listServices = () =>
   prisma.service.findMany({
+    where: { archived: false, form: { isNot: null } },
     orderBy: [{ category: "asc" }, { name: "asc" }],
     select: { slug: true, name: true, category: true, summary: true },
   });
 
-export const findServiceBySlug = (slug: string) => prisma.service.findUnique({ where: { slug } });
+export const findServiceBySlug = (slug: string) => prisma.service.findUnique({ where: { slug, archived: false, form: { isNot: null } } });
 
 export async function getSavedAnswers(userId: string, serviceId: string) {
   const saved = await prisma.savedChecklist.findUnique({ where: { userId_serviceId: { userId, serviceId } } });
@@ -25,7 +26,7 @@ export const saveAnswers = (userId: string, serviceId: string, answers: Answers)
 
 export const listSavedChecklists = (userId: string) =>
   prisma.savedChecklist.findMany({
-    where: { userId },
+    where: { userId, service: { archived: false } },
     orderBy: { updatedAt: "desc" },
     select: { updatedAt: true, service: { select: { slug: true, name: true } } },
   });

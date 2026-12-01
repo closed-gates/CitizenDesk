@@ -1,11 +1,9 @@
 // Load the service listings into the Neon `dev` branch for testing.
 //   npm run db:seed
 // Refuses to run on any other branch: production gets its services from admins.
-// Each service's checklist questions and documents are not stored here: they come from its
-// application form in models/form-definitions.ts (matched by slug), with the sources named there.
-//
-// Source links: only real .gov.bd URLs are used. Anything uncertain is marked with a TODO comment.
 import { config } from "dotenv";
+import { FORMS } from "../models/form-definitions.ts";
+import { catalogTemplates } from "../models/catalog-templates.ts";
 import pg from "pg";
 
 config({ path: ".env.local", quiet: true });
@@ -211,19 +209,6 @@ const services = [
 
   // ---- HEALTH ----
   {
-    slug: "birth-death-medical-certificate",
-    name: "Medical certificate for travel / immigration",
-    category: "health",
-    agency: "Directorate General of Health Services (DGHS)",
-    summary:
-      "Obtain a medical fitness certificate required for work visa applications, immigration and certain government job applications. Certificates are issued by designated government hospitals and medical boards approved by the DGHS.",
-    sourceUrl: "https://dghs.gov.bd",
-    verifiedAt: null,
-    sourceLinks: [
-      { label: "Directorate General of Health Services", url: "https://dghs.gov.bd" },
-    ],
-  },
-  {
     slug: "drug-licence",
     name: "Drug licence",
     category: "health",
@@ -333,18 +318,35 @@ const client = new pg.Client({
 });
 await client.connect();
 try {
+  await client.query("BEGIN");
+  const templates = new Map([...FORMS, ...catalogTemplates].map(form => [form.slug, form]));
   for (const s of services) {
-    // Upsert into the existing `Service` table without requiring schema changes.
+    const form = templates.get(s.slug);
+    if (!form) throw Error("Missing form for " + s.slug);
+    const { slug, department, ...definition } = form;
     await client.query(
-      `INSERT INTO "Service" (id, slug, name, category, summary, "sourceUrl", "verifiedAt")
-       VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6)
-       ON CONFLICT (slug) DO UPDATE
-         SET name = $2, category = $3, summary = $4, "sourceUrl" = $5, "verifiedAt" = $6`,
-      [s.slug, s.name, s.category, s.summary, s.sourceUrl, s.verifiedAt ?? null],
+      `INSERT INTO "Service" (id, slug, name, category, summary, "sourceUrl", "verifiedAt", agency, "sourceLinks")
+       VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (slug) DO NOTHING`,
+      [slug, s.name, s.category, s.summary, s.sourceUrl, s.verifiedAt, s.agency, JSON.stringify(s.sourceLinks)],
     );
-    console.log(`${s.name}: seeded`);
+    const inserted = await client.query(
+      `INSERT INTO "ServiceForm" (slug, department, definition) VALUES ($1, $2, $3)
+       ON CONFLICT (slug) DO NOTHING`, [slug, department, JSON.stringify(definition)],
+    );
+    if (inserted.rowCount) await client.query(
+      `UPDATE "Service" SET agency = $2, "sourceLinks" = $3 WHERE slug = $1 AND agency = ''`,
+      [slug, s.agency, JSON.stringify(s.sourceLinks)],
+    );
   }
-  console.log(`\nSeeded ${services.length} services.`);
+  // Withdraw the legacy listing without erasing citizens' saved references.
+  await client.query(`UPDATE "Service" SET archived = true WHERE slug = 'birth-death-medical-certificate'
+    AND NOT EXISTS (SELECT 1 FROM "ServiceForm" WHERE slug = "Service".slug)`);
+  await client.query("COMMIT");
+  console.log(`Checked ${services.length} service and form pairs.`);
+} catch (error) {
+  await client.query("ROLLBACK");
+  throw error;
 } finally {
   await client.end();
 }

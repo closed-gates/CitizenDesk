@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { applicableDocuments, checklistQuestions } from "@/models/application-form";
 import { parseAnswers } from "@/models/checklist";
-import { findForm } from "@/models/form-definitions";
+import { findForm } from "@/models/service-form";
 import { canSaveProgress } from "@/models/roles";
 import { findServiceBySlug, saveAnswers } from "@/models/service";
 import { toItems } from "./checklist";
@@ -14,7 +14,7 @@ import type { ChecklistState } from "./types";
 export async function checklistAction(_prev: ChecklistState, formData: FormData): Promise<ChecklistState> {
   const profile = await requireProfile();
   const slug = String(formData.get("service") ?? "");
-  const [service, form] = [await findServiceBySlug(slug), findForm(slug)];
+  const [service, form] = await Promise.all([findServiceBySlug(slug), findForm(slug)]);
   if (!service || !form) return { error: "This service is no longer listed. Go back and pick another one." };
 
   const parsed = parseAnswers(checklistQuestions(form), Object.fromEntries(formData));

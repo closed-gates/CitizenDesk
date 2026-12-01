@@ -4,7 +4,7 @@
 //   approved employee  how many applications wait for them; nothing about other departments
 //   admin              platform counts, never another person's form answers
 import { countApplicationsByStatus, listMyApplications, listQueue } from "@/models/application";
-import { findForm } from "@/models/form-definitions";
+import { listForms } from "@/models/service-form";
 import { getAdminOverview } from "@/models/profile";
 import { canReviewApplications, canSaveProgress, isActiveAdmin } from "@/models/roles";
 import { listSavedChecklists } from "@/models/service";
@@ -17,6 +17,7 @@ export async function loadDashboard() {
   const { user, profile } = await getSessionProfile();
   const citizen = profile !== null && canSaveProgress(profile);
   const admin = profile !== null && isActiveAdmin(profile);
+  const titles = new Map((citizen ? await listForms(true) : []).map(f => [f.slug, f.title]));
   const walkthroughs = citizen ? await listSavedWalkthroughs(user.id) : [];
   return {
     name: user.name,
@@ -37,7 +38,7 @@ export async function loadDashboard() {
       ];
     }),
     applications: citizen
-      ? (await listMyApplications(user.id)).map((a) => ({ ...a, title: findForm(a.formSlug)?.title ?? a.formSlug }))
+      ? (await listMyApplications(user.id)).map((a) => ({ ...a, title: titles.get(a.formSlug) ?? a.formSlug }))
       : [],
     toReview: profile && canReviewApplications(profile) ? (await listQueue(user.id, profile.department!)).length : null,
   };

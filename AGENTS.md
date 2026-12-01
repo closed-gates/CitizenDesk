@@ -23,10 +23,19 @@ summary is in `PRODUCT.md`; the design system is in `DESIGN.md`.
   `main`. Never run `neon checkout main` for development.
 - Before any database command, check which branch you are on: `NEON_BRANCH` in `.env.local`
   must say `dev`.
-- Anything that is kept in the database or is pulled from the database, it has to be changed(edit,add,delete) by
-  any of the three types of users within the working site so that it is visible what is
-  changed. We cant just put a new table or row inside the database if we do not keep the
-  ability to input/delete it within the site.
+## Database data must be manageable inside the site
+
+**Every database-backed feature must provide visible controls to create, edit and delete the records it owns.**
+Admins maintain platform data and services across departments. An approved government employee can create,
+edit and remove records only within their own department. Recheck the session, role and department in every
+management action and scope the database write to that department. Citizens retain control of their own private
+data. The privacy and review restrictions below apply to every management screen.
+
+Each published service has one linked `ServiceForm`, a department available at employee sign-up, and a
+checklist derived from that form's document rules. Staff manage the service description, agency sources,
+form questions and conditional uploads together under **Forms → Manage services and forms**. Removing
+a listing withdraws its form and checklist while preserving citizens' prior submissions. A migration,
+seed script, CLI command or manually entered row alone does not satisfy the in-site management requirement.
 
 ## Stack
 
@@ -225,6 +234,7 @@ feature, add its row here and its check in the controller in the same pull reque
 | Step-by-step walkthroughs (`/walkthrough`) | Open a guide, tick completed steps; progress saved to their account                                                                 | Preview the guide; cannot save progress                                                           | Preview only                             | Preview only                                                                                 |
 | Document checklist (`/checklist`)          | Build and save; saved answers are theirs alone                                                                                      | Build to preview, plus every requirement with its rule; cannot save                               | Build to preview only                    | Same as approved employee, plus how many citizens saved it (a count, never who)              |
 | Application forms (`/forms`)               | Fill in, save, upload documents, submit, read the review, book or move the visit; only their own. Uploads are locked once submitted | Read the blank form and its document list; cannot fill in, upload or submit                       | Same                                     | Same                                                                                         |
+| Service and form management (`/forms/manage`) | 404 | Create, edit and withdraw own department services, forms and requirements | 404 | Manage services, forms and requirements across departments |
 | Uploaded documents                         | Their own, through 10-minute signed links on their form page                                                                        | Their department's submitted applications, same links, read-only                                  | None                                     | Any submitted application, read-only                                                         |
 | Review queue (`/applications`)             | 404                                                                                                                                 | Their own department only: applications assigned to them or to no one; approve or reject          | 404                                      | Every submitted application, read-only (activity monitoring); cannot approve or reject       |
 | One application (`/applications/[id]`)     | 404 (they see it at `/forms/<slug>`)                                                                                                | Their department only; decision form only while it waits and is assigned to them or no one        | 404                                      | Read-only                                                                                    |
@@ -244,11 +254,11 @@ answers without one of those scopes.
 | Module 1, member 2: step-by-step walkthroughs                   | Done for e-Passport renewal; progress checkboxes persisted | `models/walkthrough-definitions.ts`, `models/walkthrough.ts`, `models/walkthrough-progress.ts`, `controllers/walkthrough*.ts`, `views/walkthrough-*.tsx`, `app/walkthrough/`                                                                                                                                                                                                                              |
 | Module 1, member 3: personalised document checklist             | Done, driven by the form's documents                       | `models/checklist.ts` (rules), `models/application-form.ts` (`checklistQuestions`, `applicableDocuments`), `models/service.ts`, `controllers/checklist*.ts`, `views/checklist-*.tsx`, `views/service-list-view.tsx`, `app/checklist/`                                                                                                                                                                     |
 | Document uploads on applications                                | Done                                                       | `models/upload.ts` (file checks), `models/application-document.ts` (bucket), `lib/storage.ts`, upload actions in `controllers/form-actions.ts`, `views/document-uploads.tsx`                                                                                                                                                                                                                              |
-| Application forms and review (e-Passport, NID, driving licence) | Done                                                       | `models/form-definitions.ts` (fields), `models/application-form.ts` (draft rules), `models/application-workflow.ts` (review rules), `models/application.ts`, `controllers/forms.ts`, `controllers/form-actions.ts`, `controllers/applications.ts`, `controllers/application-actions.ts`, `views/application-*.tsx`, `views/review-form.tsx`, `views/visit-booking.tsx`, `app/forms/`, `app/applications/` |
+| Database-backed service forms and application review | Done                                                       | `models/service-form.ts` (published forms), `models/application-form.ts` (draft rules), `models/application-workflow.ts` (review rules), `models/application.ts`, `controllers/forms.ts`, `controllers/form-actions.ts`, `controllers/applications.ts`, `controllers/application-actions.ts`, `views/application-*.tsx`, `views/review-form.tsx`, `views/visit-booking.tsx`, `app/forms/`, `app/applications/` |
 | Module 2, member 2: rescheduling appointments                   | Partial: citizens move their approved office visit         | `views/visit-booking.tsx`, `bookVisit` in `models/application.ts`                                                                                                                                                                                                                                                                                                                                         |
 | Module 1, member 4: personalised civic dashboard                | Partial: saved checklists and applications listed          | `views/dashboard-view.tsx`                                                                                                                                                                                                                                                                                                                                                                                |
 
-**One list of documents per service.** Each form in `models/form-definitions.ts` has a `documents`
+**One list of documents per service.** Each published `ServiceForm` row has a `documents`
 list. A document has a `when` condition on the form's own answers (for example
 `{ reissueReason: ["Lost or stolen"] }`; none means always) and a `required` flag. Two features read
 that list, so they can never disagree:
@@ -261,7 +271,7 @@ that list, so they can never disagree:
 
 A test (`models/application-form.test.ts`) fails if a document's `when` names a field that is not a
 select, or an option that does not exist, so a typo cannot silently hide a document. To change what a
-service needs: edit its `documents` (with the source), and nothing else.
+service needs, edit its checklist requirements and source in the staff form editor.
 
 Sources for the document lists (`documentsSource` on each form):
 
@@ -279,7 +289,7 @@ get signed links that expire after 10 minutes, generated only after the access c
 requests to the bucket are refused. Files are not encrypted by CitizenDesk beyond what the bucket
 does; the client-side encrypted vault (Module 2) is a separate feature.
 
-`Service` rows (`scripts/seed-dev.mjs`) only list the services; production starts with none.
+`scripts/seed-dev.mjs` creates missing service/form pairs on dev. Staff edits and withdrawals survive reseeding. Production starts empty.
 
 How an application moves (rules in `models/application-workflow.ts`):
 
@@ -300,10 +310,11 @@ Form fields and where they come from (`source` on each form):
 - **e-Passport**: the official Department of Immigration and Passports application form
   (offline PDF from epassport.gov.bd), field by field. Option lists (pages, duration, delivery,
   re-issue reason) come from published guides because the PDF shows them as unlabelled boxes.
-- **NID**: the official registration Form-2 could not be reached. Fields follow a UNB guide; name,
-  birth, parent and spouse fields also match the official NID Form-6 from services.nidw.gov.bd.
-- **Driving licence**: the BRTA portal is behind login and brta.gov.bd failed TLS. Fields follow
-  a UNB guide plus the official BSP registration page. Option lists are unconfirmed.
+- **NID** links to the Election Commission's Form 2. **Driving licence** links to BRTA's application forms.
+  The original CitizenDesk fields for both were adapted from published guides.
+- Other forms identify their agency, application scope and official source in the Forms tab.
+  For multi-page paper forms, the checklist can ask for the completed official document. Online-only
+  agency forms link to the issuing portal. CitizenDesk review takes place within this site.
 
 Employees pick their department from `models/departments.ts` at sign-up. Add a department there
 (and set it on the form) when adding a service.
@@ -326,6 +337,8 @@ Employees pick their department from `models/departments.ts` at sign-up. Add a d
   `interfaces` (polish values). Review every change with `ponytail-review` before pushing.
 
 ## Code conventions
+
+Use Ponytail before writing code. Use Impeccable and Taste when designing frontend screens.
 
 - Smallest change that fully solves the task. No new dependency for a few lines of code, no
   abstractions or options nobody asked for.

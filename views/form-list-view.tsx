@@ -4,7 +4,7 @@ import type { FormListData } from "@/controllers/forms";
 import { AppHeader } from "./app-header";
 import { StatusBadge } from "./status-badge";
 
-export function FormListView({ viewer, forms }: FormListData) {
+export function FormListView({ viewer, forms, canManage }: FormListData) {
   return (
     <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/forms" />
@@ -15,6 +15,8 @@ export function FormListView({ viewer, forms }: FormListData) {
           next.
         </p>
 
+        {canManage && <Link className="btn btn-secondary mt-4" href="/forms/manage">Manage services and forms</Link>}
+        {!forms.length && <p className="mt-6">Published service forms will appear here.</p>}
         <ul className="mt-8 grid gap-4 md:grid-cols-3">
           {forms.map((form) => (
             <li key={form.slug}>

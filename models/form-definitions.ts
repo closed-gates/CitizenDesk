@@ -347,11 +347,10 @@ export const FORMS: FormDefinition[] = [
     summary:
       "New voter and NID registration. Fill it in and submit it; the NID wing reviews it and tells you what comes next.",
     source: {
-      url: "https://unb.com.bd/category/Bangladesh/smart-nid-card-in-bangladesh-online-application-process-documents-needed-fees/101916",
-      label:
-        "UNB guide to the online NID application. Name, birth, parent and spouse fields also match the official NID Form-6 (services.nidw.gov.bd); the official Form-2 could not be reached",
-      official: false,
-      checkedOn: "2026-11-22",
+      url: "https://ecs.gov.bd/page/voter-registration-related-forms",
+      label: "Election Commission voter registration Form 2",
+      official: true,
+      checkedOn: "2026-12-01",
     },
     documentsSource: {
       url: "https://services.nidw.gov.bd/nid-pub/faq?tab=faq-register",
@@ -494,10 +493,10 @@ export const FORMS: FormDefinition[] = [
     summary:
       "One application for the learner licence and the smart card licence. BRTA reviews it and tells you what comes next.",
     source: {
-      url: "https://unb.com.bd/category/lifestyle/how-to-get-brta-smart-card-driving-license/121955",
-      label: "UNB guide to the BRTA Service Portal application, with registration fields from bsp.brta.gov.bd",
-      official: false,
-      checkedOn: "2026-11-22",
+      url: "https://brta.gov.bd/pages/static-pages/6922e13b933eb65569e2b01b",
+      label: "BRTA driving licence applications (Forms 1 and 4a)",
+      official: true,
+      checkedOn: "2026-12-01",
     },
     documentsSource: {
       url: "https://unb.com.bd/category/lifestyle/how-to-get-brta-smart-card-driving-license/121955",
@@ -649,5 +648,3 @@ export const FORMS: FormDefinition[] = [
     ],
   },
 ];
-
-export const findForm = (slug: string) => FORMS.find((form) => form.slug === slug) ?? null;

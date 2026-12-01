@@ -98,3 +98,16 @@ test("every document rule names a real select question and real options", () => 
     assert.equal(new Set(f.documents.map((d) => d.key)).size, f.documents.length, `${f.slug}: duplicate document keys`);
   }
 });
+
+test("checklist follow-up questions inherit the form section's visibility", () => {
+  const conditional: FormDefinition = {
+    ...form,
+    sections: [
+      { title: "Start", fields: [{ key: "mode", label: "Application type", type: "select", options: ["New", "Renew"] }] },
+      { ...form.sections[0], showWhen: { mode: ["Renew"] } },
+    ],
+  };
+  const questions = checklistQuestions(conditional);
+  assert.deepEqual(questions.map(q => q.key), ["mode", "marital"]);
+  assert.deepEqual(questions[1].showWhen, { mode: ["Renew"] });
+});

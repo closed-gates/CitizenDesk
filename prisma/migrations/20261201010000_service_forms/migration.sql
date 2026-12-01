@@ -1,0 +1,10 @@
+ALTER TABLE "Service"
+  ADD COLUMN "archived" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN "agency" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "sourceLinks" JSONB NOT NULL DEFAULT '[]';
+
+CREATE TABLE "ServiceForm" (
+  "slug" TEXT PRIMARY KEY REFERENCES "Service"("slug") ON UPDATE CASCADE ON DELETE CASCADE,
+  "department" TEXT NOT NULL,
+  "definition" JSONB NOT NULL
+);

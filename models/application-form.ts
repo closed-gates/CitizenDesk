@@ -21,6 +21,7 @@ export type FormDefinition = {
   title: string;
   summary: string;
   department: Department; // reviews submitted applications
+  agencyLookup?: boolean; // The issuing agency returns the result directly.
   source: { url: string; label: string; official: boolean; checkedOn: string };
   sections: Section[];
   documents: DocumentRule[];
@@ -84,7 +85,13 @@ export const missingDocuments = (form: FormDefinition, values: DraftValues, uplo
 // The checklist asks only the form questions the documents depend on (plus the questions those
 // depend on to be shown), with the form's own wording and options.
 export function checklistQuestions(form: FormDefinition): Question[] {
-  const fields = form.sections.flatMap((section) => section.fields);
+  const fields = form.sections.flatMap(section => section.fields.map(field => {
+    if (!section.showWhen) return field;
+    const showWhen = { ...section.showWhen };
+    for (const [key, choices] of Object.entries(field.showWhen ?? {}))
+      showWhen[key] = showWhen[key] ? choices.filter(choice => showWhen[key].includes(choice)) : choices;
+    return { ...field, showWhen };
+  }));
   const needed = new Set(form.documents.flatMap((document) => Object.keys(document.when ?? {})));
   for (let grew = true; grew;) {
     grew = false;

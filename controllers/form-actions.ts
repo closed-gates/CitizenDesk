@@ -8,7 +8,7 @@ import { bookVisit, ensureMyApplication, saveMyValues, submitApplication } from 
 import { listDocuments, removeDocument, removeDocumentsExcept, storeDocument } from "@/models/application-document";
 import { applicableDocuments, cleanDraft, missingDocuments } from "@/models/application-form";
 import { canCitizenEdit, todayInDhaka, validateVisitDate } from "@/models/application-workflow";
-import { findForm } from "@/models/form-definitions";
+import { findForm } from "@/models/service-form";
 import { canSaveProgress } from "@/models/roles";
 import { checkUpload, cleanFileName } from "@/models/upload";
 import { requireProfile } from "./session";
@@ -18,8 +18,9 @@ export async function saveDraftAction(_prev: DraftState, formData: FormData): Pr
   const profile = await requireProfile();
   if (!canSaveProgress(profile)) return { error: "Only citizen accounts can fill in application forms." };
 
-  const form = findForm(String(formData.get("form") ?? ""));
+  const form = await findForm(String(formData.get("form") ?? ""));
   if (!form) return { error: "This form is no longer available." };
+  if (form.agencyLookup) return { error: "Use the official agency lookup to retrieve your result." };
 
   const { values, missing, invalid } = cleanDraft(form, Object.fromEntries(formData));
   if (invalid.length) return { error: `Check the format of: ${invalid.join(", ")}.` };
@@ -43,7 +44,7 @@ export async function saveDraftAction(_prev: DraftState, formData: FormData): Pr
     applicableDocuments(form, values).map((d) => d.key),
   );
 
-  if (!(await submitApplication(profile.userId, form.slug, form.department)))
+  if (!(await submitApplication(profile.userId, form)))
     return { error: "This application has already been submitted." };
   revalidatePath("/dashboard");
   redirect(`/forms/${form.slug}`);
@@ -65,9 +66,9 @@ export async function bookVisitAction(_prev: DraftState, formData: FormData): Pr
 async function documentTarget(formData: FormData) {
   const profile = await requireProfile();
   if (!canSaveProgress(profile)) return { error: "Only citizen accounts can upload documents." } as const;
-  const form = findForm(String(formData.get("form") ?? ""));
+  const form = await findForm(String(formData.get("form") ?? ""));
   const document = form?.documents.find((d) => d.key === formData.get("document"));
-  if (!form || !document) return { error: "This document is not part of the form." } as const;
+  if (!form || form.agencyLookup || !document) return { error: "This document is not part of the form." } as const;
   const application = await ensureMyApplication(profile.userId, form.slug);
   if (!canCitizenEdit(application.status))
     return { error: "This application has been submitted and its documents can no longer be changed." } as const;
