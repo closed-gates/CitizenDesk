@@ -23,18 +23,22 @@ summary is in `PRODUCT.md`; the design system is in `DESIGN.md`.
   `main`. Never run `neon checkout main` for development.
 - Before any database command, check which branch you are on: `NEON_BRANCH` in `.env.local`
   must say `dev`.
+- Anything that is kept in the database or is pulled from the database, it has to be changed(edit,add,delete) by
+  any of the three types of users within the working site so that it is visible what is
+  changed. We cant just put a new table or row inside the database if we do not keep the
+  ability to input/delete it within the site.
 
 ## Stack
 
-| Layer | Choice |
-| --- | --- |
-| Framework | Next.js 16 (App Router, Turbopack, Cache Components on), React 19, TypeScript |
-| Styling | Tailwind CSS v4, tokens in `app/globals.css` |
-| Database | Neon (Lakebase Postgres), project `CitizenDesk` in org `CampusConnect` |
-| ORM | Prisma 7 (`prisma.config.ts`, client generated into `lib/generated/prisma`) |
-| Auth | Neon Auth (Managed Better Auth) through `@neon/auth` |
+| Layer        | Choice                                                                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework    | Next.js 16 (App Router, Turbopack, Cache Components on), React 19, TypeScript                                                                         |
+| Styling      | Tailwind CSS v4, tokens in `app/globals.css`                                                                                                          |
+| Database     | Neon (Lakebase Postgres), project `CitizenDesk` in org `CampusConnect`                                                                                |
+| ORM          | Prisma 7 (`prisma.config.ts`, client generated into `lib/generated/prisma`)                                                                           |
+| Auth         | Neon Auth (Managed Better Auth) through `@neon/auth`                                                                                                  |
 | File storage | Neon Object Storage, private bucket `citizen-vault`: documents citizens upload with applications (`lib/storage.ts`, `models/application-document.ts`) |
-| Deployment | Railway (not set up yet) |
+| Deployment   | Railway (not set up yet)                                                                                                                              |
 
 Neon identifiers (safe to commit, they are not secrets):
 
@@ -59,20 +63,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Every feature is split into a model, a view and a controller. Folders, top to bottom of a request:
 
-| Folder | Layer | Holds | May import |
-| --- | --- | --- | --- |
-| `app/` | Routes | One thin file per URL: metadata, then "ask a controller, render a view". No logic, no markup beyond that | `controllers/`, `views/` |
-| `controllers/` | Controller | Server Actions (form submissions and other writes) and page loaders. Reads the session, checks the role, validates input, calls models, redirects | `models/`, `lib/auth/server` |
-| `models/` | Model | All database queries (Prisma) and all business rules: validation, permission checks, status rules | `lib/db`, other models |
-| `views/` | View | React components. Render the props they are given and wire forms to controller actions | `controllers/` (actions and types), types from `models/`, other views |
-| `lib/` | Infrastructure | The Prisma client, the Neon Auth server and browser clients, generated code. No feature logic | nothing above it |
+| Folder         | Layer          | Holds                                                                                                                                             | May import                                                            |
+| -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `app/`         | Routes         | One thin file per URL: metadata, then "ask a controller, render a view". No logic, no markup beyond that                                          | `controllers/`, `views/`                                              |
+| `controllers/` | Controller     | Server Actions (form submissions and other writes) and page loaders. Reads the session, checks the role, validates input, calls models, redirects | `models/`, `lib/auth/server`                                          |
+| `models/`      | Model          | All database queries (Prisma) and all business rules: validation, permission checks, status rules                                                 | `lib/db`, other models                                                |
+| `views/`       | View           | React components. Render the props they are given and wire forms to controller actions                                                            | `controllers/` (actions and types), types from `models/`, other views |
+| `lib/`         | Infrastructure | The Prisma client, the Neon Auth server and browser clients, generated code. No feature logic                                                     | nothing above it                                                      |
 
 Rules, enforced by `npm run lint` (`no-restricted-imports` in `eslint.config.mjs`):
 
 - **Only `models/` touches the database.** No `prisma` import anywhere else. A new query is a new
   exported function in the matching model file, for example `models/profile.ts`.
 - **Views never fetch.** No session reads, no queries, no `async` data loading in `views/`. A view
-  gets everything through props from a controller loader, and may import model *types* only.
+  gets everything through props from a controller loader, and may import model _types_ only.
 - **Controllers never render.** They return plain data (`loadDashboard()`) or a `FormState`
   (`controllers/types.ts`), or redirect. No JSX, no imports from `views/`.
 - **Models know nothing above them.** No imports from `controllers/`, `views/` or `app/`, no
@@ -124,16 +128,16 @@ into chat, issues or commits.
 
 ## Everyday commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Dev server on port 3000, against the checked-out Neon branch (`dev`) |
-| `npm test` | Unit tests (`node --test`, files named `*.test.ts` under `models/`) |
-| `npm run typecheck` / `npm run lint` | TypeScript and ESLint; both must pass before you push |
-| `npm run db:migrate -- --name <what_changed>` | Create and apply a migration on `dev` after editing `prisma/schema.prisma` |
-| `npm run db:seed` | Load the service listings into `dev` (refuses on any other branch). Safe to re-run |
-| `npm run make-admin -- <email>` | Promote an existing account to admin on the checked-out branch |
-| `npm run db:promote` | Apply committed migrations to `main` (schema only, no rows). Refuses to run unless you are on git `main` with nothing uncommitted under `prisma/` |
-| `npx neon env pull` | Refresh `.env.local` if credentials rotate |
+| Command                                       | What it does                                                                                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                 | Dev server on port 3000, against the checked-out Neon branch (`dev`)                                                                              |
+| `npm test`                                    | Unit tests (`node --test`, files named `*.test.ts` under `models/`)                                                                               |
+| `npm run typecheck` / `npm run lint`          | TypeScript and ESLint; both must pass before you push                                                                                             |
+| `npm run db:migrate -- --name <what_changed>` | Create and apply a migration on `dev` after editing `prisma/schema.prisma`                                                                        |
+| `npm run db:seed`                             | Load the service listings into `dev` (refuses on any other branch). Safe to re-run                                                                |
+| `npm run make-admin -- <email>`               | Promote an existing account to admin on the checked-out branch                                                                                    |
+| `npm run db:promote`                          | Apply committed migrations to `main` (schema only, no rows). Refuses to run unless you are on git `main` with nothing uncommitted under `prisma/` |
+| `npx neon env pull`                           | Refresh `.env.local` if credentials rotate                                                                                                        |
 
 ## Database workflow
 
@@ -166,11 +170,11 @@ Neon Auth stores users and sessions; we never call `betterAuth()` or run auth mi
 
 Roles live in our own `Profile` table (`prisma/schema.prisma`), keyed by the Neon Auth user id:
 
-| Role | How an account gets it | Status |
-| --- | --- | --- |
-| `CITIZEN` | Chosen at sign-up, or in the account-setup step after a first Google sign-in | `ACTIVE` immediately |
-| `GOV_EMPLOYEE` | Chosen at sign-up or in the account-setup step, with a department | `PENDING` until an admin approves, then `ACTIVE` (or `REJECTED`) |
-| `ADMIN` | Never selectable. `npm run make-admin -- <email>` on an existing account | `ACTIVE` |
+| Role           | How an account gets it                                                       | Status                                                           |
+| -------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `CITIZEN`      | Chosen at sign-up, or in the account-setup step after a first Google sign-in | `ACTIVE` immediately                                             |
+| `GOV_EMPLOYEE` | Chosen at sign-up or in the account-setup step, with a department            | `PENDING` until an admin approves, then `ACTIVE` (or `REJECTED`) |
+| `ADMIN`        | Never selectable. `npm run make-admin -- <email>` on an existing account     | `ACTIVE`                                                         |
 
 An account has no role until it has a `Profile` row. Google sign-in creates the auth user only,
 so `/dashboard` shows an account-setup step (account type, department, phone) to any signed-in
@@ -215,16 +219,16 @@ Every rule below is enforced **on the server**, in the controller, with the help
 Pages a role may not open return 404, so they do not reveal that the data exists. When you add a
 feature, add its row here and its check in the controller in the same pull request.
 
-| Area | Citizen | Government employee, approved | Government employee, pending or rejected | Admin |
-| --- | --- | --- | --- | --- |
-| Dashboard | Own saved checklists and own applications with their status | Count of applications waiting for them; complaints, proposals and wait-time panels (placeholders) | Registration progress only | User counts, employee approvals, application counts by status (counts only, no form answers) |
-| Step-by-step walkthroughs (`/walkthrough`) | Open a guide, tick completed steps; progress saved to their account | Preview the guide; cannot save progress | Preview only | Preview only |
-| Document checklist (`/checklist`) | Build and save; saved answers are theirs alone | Build to preview, plus every requirement with its rule; cannot save | Build to preview only | Same as approved employee, plus how many citizens saved it (a count, never who) |
-| Application forms (`/forms`) | Fill in, save, upload documents, submit, read the review, book or move the visit; only their own. Uploads are locked once submitted | Read the blank form and its document list; cannot fill in, upload or submit | Same | Same |
-| Uploaded documents | Their own, through 10-minute signed links on their form page | Their department's submitted applications, same links, read-only | None | Any submitted application, read-only |
-| Review queue (`/applications`) | 404 | Their own department only: applications assigned to them or to no one; approve or reject | 404 | Every submitted application, read-only (activity monitoring); cannot approve or reject |
-| One application (`/applications/[id]`) | 404 (they see it at `/forms/<slug>`) | Their department only; decision form only while it waits and is assigned to them or no one | 404 | Read-only |
-| Employee registrations | — | — | — | Approve or reject (dashboard) |
+| Area                                       | Citizen                                                                                                                             | Government employee, approved                                                                     | Government employee, pending or rejected | Admin                                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Dashboard                                  | Own saved checklists and own applications with their status                                                                         | Count of applications waiting for them; complaints, proposals and wait-time panels (placeholders) | Registration progress only               | User counts, employee approvals, application counts by status (counts only, no form answers) |
+| Step-by-step walkthroughs (`/walkthrough`) | Open a guide, tick completed steps; progress saved to their account                                                                 | Preview the guide; cannot save progress                                                           | Preview only                             | Preview only                                                                                 |
+| Document checklist (`/checklist`)          | Build and save; saved answers are theirs alone                                                                                      | Build to preview, plus every requirement with its rule; cannot save                               | Build to preview only                    | Same as approved employee, plus how many citizens saved it (a count, never who)              |
+| Application forms (`/forms`)               | Fill in, save, upload documents, submit, read the review, book or move the visit; only their own. Uploads are locked once submitted | Read the blank form and its document list; cannot fill in, upload or submit                       | Same                                     | Same                                                                                         |
+| Uploaded documents                         | Their own, through 10-minute signed links on their form page                                                                        | Their department's submitted applications, same links, read-only                                  | None                                     | Any submitted application, read-only                                                         |
+| Review queue (`/applications`)             | 404                                                                                                                                 | Their own department only: applications assigned to them or to no one; approve or reject          | 404                                      | Every submitted application, read-only (activity monitoring); cannot approve or reject       |
+| One application (`/applications/[id]`)     | 404 (they see it at `/forms/<slug>`)                                                                                                | Their department only; decision form only while it waits and is assigned to them or no one        | 404                                      | Read-only                                                                                    |
+| Employee registrations                     | —                                                                                                                                   | —                                                                                                 | —                                        | Approve or reject (dashboard)                                                                |
 
 Role helpers: `canSaveProgress` (citizens), `canReviewServiceRules` (approved employees and
 admins), `canReviewApplications` (approved employees with a department), `isActiveAdmin`.
@@ -234,15 +238,15 @@ answers without one of those scopes.
 
 ## Features built so far
 
-| Feature (PDF) | Status | Files |
-| --- | --- | --- |
-| Common: auth, roles, profiles | Done | `controllers/auth.ts`, `controllers/account.ts`, `models/profile.ts` |
-| Module 1, member 2: step-by-step walkthroughs | Done for e-Passport renewal; progress checkboxes persisted | `models/walkthrough-definitions.ts`, `models/walkthrough.ts`, `models/walkthrough-progress.ts`, `controllers/walkthrough*.ts`, `views/walkthrough-*.tsx`, `app/walkthrough/` |
-| Module 1, member 3: personalised document checklist | Done, driven by the form's documents | `models/checklist.ts` (rules), `models/application-form.ts` (`checklistQuestions`, `applicableDocuments`), `models/service.ts`, `controllers/checklist*.ts`, `views/checklist-*.tsx`, `views/service-list-view.tsx`, `app/checklist/` |
-| Document uploads on applications | Done | `models/upload.ts` (file checks), `models/application-document.ts` (bucket), `lib/storage.ts`, upload actions in `controllers/form-actions.ts`, `views/document-uploads.tsx` |
-| Application forms and review (e-Passport, NID, driving licence) | Done | `models/form-definitions.ts` (fields), `models/application-form.ts` (draft rules), `models/application-workflow.ts` (review rules), `models/application.ts`, `controllers/forms.ts`, `controllers/form-actions.ts`, `controllers/applications.ts`, `controllers/application-actions.ts`, `views/application-*.tsx`, `views/review-form.tsx`, `views/visit-booking.tsx`, `app/forms/`, `app/applications/` |
-| Module 2, member 2: rescheduling appointments | Partial: citizens move their approved office visit | `views/visit-booking.tsx`, `bookVisit` in `models/application.ts` |
-| Module 1, member 4: personalised civic dashboard | Partial: saved checklists and applications listed | `views/dashboard-view.tsx` |
+| Feature (PDF)                                                   | Status                                                     | Files                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Common: auth, roles, profiles                                   | Done                                                       | `controllers/auth.ts`, `controllers/account.ts`, `models/profile.ts`                                                                                                                                                                                                                                                                                                                                      |
+| Module 1, member 2: step-by-step walkthroughs                   | Done for e-Passport renewal; progress checkboxes persisted | `models/walkthrough-definitions.ts`, `models/walkthrough.ts`, `models/walkthrough-progress.ts`, `controllers/walkthrough*.ts`, `views/walkthrough-*.tsx`, `app/walkthrough/`                                                                                                                                                                                                                              |
+| Module 1, member 3: personalised document checklist             | Done, driven by the form's documents                       | `models/checklist.ts` (rules), `models/application-form.ts` (`checklistQuestions`, `applicableDocuments`), `models/service.ts`, `controllers/checklist*.ts`, `views/checklist-*.tsx`, `views/service-list-view.tsx`, `app/checklist/`                                                                                                                                                                     |
+| Document uploads on applications                                | Done                                                       | `models/upload.ts` (file checks), `models/application-document.ts` (bucket), `lib/storage.ts`, upload actions in `controllers/form-actions.ts`, `views/document-uploads.tsx`                                                                                                                                                                                                                              |
+| Application forms and review (e-Passport, NID, driving licence) | Done                                                       | `models/form-definitions.ts` (fields), `models/application-form.ts` (draft rules), `models/application-workflow.ts` (review rules), `models/application.ts`, `controllers/forms.ts`, `controllers/form-actions.ts`, `controllers/applications.ts`, `controllers/application-actions.ts`, `views/application-*.tsx`, `views/review-form.tsx`, `views/visit-booking.tsx`, `app/forms/`, `app/applications/` |
+| Module 2, member 2: rescheduling appointments                   | Partial: citizens move their approved office visit         | `views/visit-booking.tsx`, `bookVisit` in `models/application.ts`                                                                                                                                                                                                                                                                                                                                         |
+| Module 1, member 4: personalised civic dashboard                | Partial: saved checklists and applications listed          | `views/dashboard-view.tsx`                                                                                                                                                                                                                                                                                                                                                                                |
 
 **One list of documents per service.** Each form in `models/form-definitions.ts` has a `documents`
 list. A document has a `when` condition on the form's own answers (for example
@@ -312,7 +316,7 @@ Employees pick their department from `models/departments.ts` at sign-up. Add a d
   `text-secondary` …). No raw hex values in components, no new colours without updating
   `DESIGN.md`.
 - Reuse the shared classes: `.btn .btn-primary .btn-secondary .btn-sm`, `.field-label
-  .field-input .field-hint`, `.panel`, `.timeline-card`.
+.field-input .field-hint`, `.panel`, `.timeline-card`.
 - One typeface: Public Sans. Sentence case everywhere. No emoji, no gradients other than the two
   in `DESIGN.md`, no icon-in-a-coloured-square feature cards, no invented statistics.
 - Every form control has a visible label; errors say what is wrong and how to fix it; empty
