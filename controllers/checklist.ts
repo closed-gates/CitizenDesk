@@ -9,7 +9,7 @@
 import { notFound } from "next/navigation";
 import { applicableDocuments, checklistQuestions } from "@/models/application-form";
 import { describeCondition } from "@/models/checklist";
-import { findForm } from "@/models/form-definitions";
+import { findForm } from "@/models/service-form";
 import { canReviewServiceRules, canSaveProgress, isActiveAdmin } from "@/models/roles";
 import { countSavedChecklists, findServiceBySlug, getSavedAnswers, listServices } from "@/models/service";
 import { requireProfile } from "./session";
@@ -23,13 +23,13 @@ export async function loadServiceList() {
   return {
     viewer: { name: profile.name, role: profile.role },
     // Only services with an application form have a checklist.
-    services: services.filter((service) => findForm(service.slug)),
+    services,
   };
 }
 
 export async function loadChecklist(slug: string) {
   const profile = await requireProfile();
-  const [service, form] = [await findServiceBySlug(slug), findForm(slug)];
+  const [service, form] = await Promise.all([findServiceBySlug(slug), findForm(slug)]);
   if (!service || !form) notFound();
 
   const questions = checklistQuestions(form);

@@ -19,7 +19,7 @@ const formatDay = (date: Date) =>
     timeZone: "UTC",
   }).format(date);
 
-export function ApplicationFormView({ viewer, form, isCitizen, editable, application, uploads }: FormPageData) {
+export function ApplicationFormView({ viewer, form, isCitizen, editable, published, application, uploads }: FormPageData) {
   return (
     <div className="page-shell">
       <div className="print:hidden">
@@ -35,7 +35,7 @@ export function ApplicationFormView({ viewer, form, isCitizen, editable, applica
         </div>
         <p className="mt-2 max-w-[65ch] text-lg text-muted">{form.summary}</p>
         <p className="mt-3 text-sm text-secondary">
-          {form.source.official ? "Fields follow the " : "The official form could not be reached. Fields follow the "}
+          Form source:{" "}
           <a
             href={form.source.url}
             target="_blank"
@@ -44,9 +44,10 @@ export function ApplicationFormView({ viewer, form, isCitizen, editable, applica
           >
             {form.source.label}
           </a>
-          , checked {formatDate(new Date(form.source.checkedOn))}. Reviewed by {form.department}.
+          , checked {formatDate(new Date(form.source.checkedOn))}. Responsible department: {form.department}.
         </p>
 
+        {published ? <Link className="btn btn-secondary mt-4" href={`/checklist/${form.slug}`}>View document checklist</Link> : <p className="mt-4 text-notice-ink">This service has been withdrawn. Your application is available here for reference.</p>}
         {!isCitizen && (
           <p className="mt-4 rounded-xl bg-notice px-4 py-3 text-sm text-notice-ink">
             You are viewing this form as a citizen would see it. Only citizen accounts can fill it in.
@@ -96,13 +97,17 @@ export function ApplicationFormView({ viewer, form, isCitizen, editable, applica
           </section>
         )}
 
-        <ApplicationForm
+        {form.agencyLookup ? <section className="panel mt-6 space-y-3 p-5">
+          <h2 className="text-lg font-semibold">Have these details ready</h2>
+          <ul className="list-disc pl-5">{form.sections.flatMap(s => s.fields).map(f => <li key={f.key}>{f.label}</li>)}</ul>
+          <a className="btn btn-primary" href={form.source.url}>Open official lookup</a>
+        </section> : <ApplicationForm
           form={form}
           editable={editable}
           values={application?.values ?? {}}
           uploads={uploads}
           resubmit={application?.status === "REJECTED"}
-        />
+        />}
       </main>
     </div>
   );

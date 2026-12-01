@@ -11,14 +11,18 @@ import {
   profilesByUserId,
 } from "@/models/application";
 import { documentsWithLinks } from "@/models/application-document";
-import { findForm } from "@/models/form-definitions";
+import type { FormDefinition } from "@/models/application-form";
+import { listForms, findForm } from "@/models/service-form";
 import { canReviewApplications, isActiveAdmin } from "@/models/roles";
 import { requireProfile } from "./session";
 
-const formTitle = (slug: string) => findForm(slug)?.title ?? slug;
+
 
 export async function loadApplicationList() {
   const profile = await requireProfile();
+  if (!canReviewApplications(profile) && !isActiveAdmin(profile)) notFound();
+  const titles = new Map((await listForms(true)).map(f => [f.slug, f.title]));
+  const formTitle = (slug: string) => titles.get(slug) ?? slug;
   const viewer = { name: profile.name, role: profile.role, department: profile.department };
 
   if (canReviewApplications(profile)) {
@@ -66,7 +70,7 @@ export async function loadApplicationReview(id: string) {
   const reviewer = canReviewApplications(profile) && application?.department === profile.department;
   if (!application || application.status === "DRAFT" || !(reviewer || isActiveAdmin(profile))) notFound();
 
-  const form = findForm(application.formSlug);
+  const form = (application.submittedForm as FormDefinition | null) ?? await findForm(application.formSlug, true);
   if (!form) notFound();
   const people = await profilesByUserId([
     application.userId,

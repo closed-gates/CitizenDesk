@@ -41,6 +41,10 @@ export function ServiceDetailView({ viewer, service, related, hasWalkthrough }: 
             <section className="panel mt-6 p-6">
               <h2 className="text-base font-semibold text-heading">About this service</h2>
               <p className="mt-2 text-sm leading-relaxed text-notice-ink">{service.summary}</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link className="btn btn-primary" href={`/forms/${service.slug}`}>Open application form</Link>
+                <Link className="btn btn-secondary" href={`/checklist/${service.slug}`}>View document checklist</Link>
+              </div>
               {hasWalkthrough && (
                 <p className="mt-4">
                   <Link

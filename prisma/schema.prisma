@@ -41,7 +41,7 @@ model Profile {
 
 // ---------- Module 1: services and document checklists ----------
 // A service's checklist questions and documents are defined on its application form
-// (models/form-definitions.ts, matched by slug), so the checklist and the upload step agree.
+// (ServiceForm, linked by slug), so the checklist and the upload step agree.
 
 model Service {
   id                    String                 @id @default(cuid())
@@ -51,8 +51,20 @@ model Service {
   summary               String
   sourceUrl             String // the official page for the service
   verifiedAt            DateTime? // null until someone checks the listing against sourceUrl
+  form                  ServiceForm?
+  archived              Boolean @default(false)
+  agency                String @default("")
+  sourceLinks           Json @default("[]")
   savedChecklists       SavedChecklist[]
   walkthroughProgresses WalkthroughProgress[]
+}
+
+// The service slug is also the stable identifier used by citizen applications.
+model ServiceForm {
+  slug       String @id
+  service    Service @relation(fields: [slug], references: [slug], onDelete: Cascade)
+  department String
+  definition Json
 }
 
 // A citizen's answers for one service, so the checklist can be rebuilt later.
@@ -98,6 +110,7 @@ enum AfterApproval {
 // Holds personal data (NID numbers, addresses): only the citizen, the department's employees
 // and admins may read it.
 model Application {
+  submittedForm Json? // Definition the citizen submitted, preserved when staff edit the catalog.
   id          String            @id @default(cuid())
   userId      String // the citizen (neon_auth user id, no FK, see header)
   formSlug    String

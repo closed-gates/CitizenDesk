@@ -22,7 +22,7 @@ export const clearProgress = (userId: string, serviceId: string) =>
 
 export const listSavedWalkthroughs = (userId: string) =>
   prisma.walkthroughProgress.findMany({
-    where: { userId },
+    where: { userId, service: { archived: false } },
     orderBy: { updatedAt: "desc" },
     select: {
       updatedAt: true,

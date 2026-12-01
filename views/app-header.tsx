@@ -21,6 +21,7 @@ const NAV = {
     ["/walkthrough", "Guides"],
     ["/checklist", "Checklists"],
     ["/fees", "Fee calculator"],
+    ["/forms", "Forms"],
     ["/applications", "Applications"],
   ],
   ADMIN: [
@@ -28,6 +29,7 @@ const NAV = {
     ["/walkthrough", "Guides"],
     ["/checklist", "Checklists"],
     ["/fees", "Fee calculator"],
+    ["/forms", "Forms"],
     ["/applications", "Applications"],
   ],
 } as const;

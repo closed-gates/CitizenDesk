@@ -19,7 +19,7 @@ try {
      "standardMin", "standardMax", "expressMin", "expressMax",
      "lateShortCents", "lateLongCents", "sample")
     SELECT "slug", "name", 'BDT', 3500, 2200, 7, 10, 2, 3, 800, 1500, true
-    FROM "Service"
+    FROM "Service" WHERE NOT archived AND EXISTS (SELECT 1 FROM "ServiceForm" WHERE slug = "Service".slug)
     ON CONFLICT ("slug") DO NOTHING`);
   console.log("Demo BDT fee schedules available for all directory services on dev.");
 } finally { await pool.end(); }

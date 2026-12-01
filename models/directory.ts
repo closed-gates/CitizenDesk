@@ -1,19 +1,5 @@
-// MODEL: government service directory.
-// Queries the existing NeonDB `Service` table directly via `pg` (no Prisma dependency or schema migration).
-import { Pool } from "pg";
-import { getAgencyForSlug, getSourceLinksForSlug, type SourceLinkItem } from "./directory-meta";
+import { prisma } from "@/lib/db";
 import { scoreServiceMatch } from "./directory-search";
-
-const globalForPool = globalThis as unknown as { directoryPool?: Pool };
-
-function getPool(): Pool {
-  if (!globalForPool.directoryPool) {
-    globalForPool.directoryPool = new Pool({
-      connectionString: process.env.DATABASE_URL?.replace("sslmode=require", "sslmode=verify-full"),
-    });
-  }
-  return globalForPool.directoryPool;
-}
 
 export const CATEGORIES = [
   "identity",
@@ -51,94 +37,38 @@ export type DirectoryServiceSummary = {
 
 export type DirectoryServiceDetail = DirectoryServiceSummary & {
   sourceUrl: string;
-  sourceLinks: SourceLinkItem[];
+  sourceLinks: { id: string; url: string; label: string; domain: string }[];
 };
 
-type ServiceRow = {
-  slug: string;
-  name: string;
-  category: string;
-  summary: string;
-  sourceUrl: string;
-  verifiedAt: Date | null;
-};
-
-function toSummary(row: ServiceRow): DirectoryServiceSummary {
-  return {
-    slug: row.slug,
-    name: row.name,
-    category: row.category,
-    summary: row.summary,
-    agency: getAgencyForSlug(row.slug),
-    verifiedAt: row.verifiedAt,
-  };
-}
+const published = { archived: false, form: { isNot: null } };
+const summary = { slug: true, name: true, category: true, summary: true, agency: true, verifiedAt: true };
 
 export async function countByCategory(): Promise<Record<string, number>> {
-  const { rows } = await getPool().query<{ category: string; count: string }>(
-    `SELECT category, COUNT(*)::text AS count FROM "Service" GROUP BY category`,
-  );
-  return Object.fromEntries(rows.map((r) => [r.category, Number(r.count)]));
+  const groups = await prisma.service.groupBy({ by: ["category"], where: published, _count: true });
+  return Object.fromEntries(groups.map(group => [group.category, group._count]));
 }
 
-export async function searchServices(
-  tokens: string[],
-  category?: string,
-): Promise<DirectoryServiceSummary[]> {
-  const { rows } = category
-    ? await getPool().query<ServiceRow>(
-      `SELECT slug, name, category, summary, "sourceUrl", "verifiedAt" FROM "Service" WHERE category = $1 ORDER BY name ASC`,
-      [category],
-    )
-    : await getPool().query<ServiceRow>(
-      `SELECT slug, name, category, summary, "sourceUrl", "verifiedAt" FROM "Service" ORDER BY name ASC`,
-    );
-
-  const items = rows.map(toSummary);
-  if (tokens.length === 0) return items;
-
-  return items
-    .map((row) => ({ row, score: scoreServiceMatch(row, tokens) }))
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map((item) => item.row);
+export async function searchServices(tokens: string[], category?: string): Promise<DirectoryServiceSummary[]> {
+  const items = await prisma.service.findMany({ where: { ...published, category }, select: summary, orderBy: { name: "asc" } });
+  if (!tokens.length) return items;
+  return items.map(row => ({ row, score: scoreServiceMatch(row, tokens) }))
+    .filter(item => item.score > 0).sort((a, b) => b.score - a.score).map(item => item.row);
 }
 
 export async function getServiceDetail(slug: string): Promise<DirectoryServiceDetail | null> {
-  const { rows } = await getPool().query<ServiceRow>(
-    `SELECT slug, name, category, summary, "sourceUrl", "verifiedAt" FROM "Service" WHERE slug = $1 LIMIT 1`,
-    [slug],
-  );
-  const row = rows[0];
+  const row = await prisma.service.findUnique({ where: { slug, ...published } });
   if (!row) return null;
-  return {
-    ...toSummary(row),
-    sourceUrl: row.sourceUrl,
-    sourceLinks: getSourceLinksForSlug(row.slug, row.sourceUrl),
-  };
+  const links = row.sourceLinks as { label: string; url: string }[];
+  return { ...row, sourceLinks: links.map((link, i) => ({
+    ...link, id: slug + "-" + i, domain: new URL(link.url).hostname.replace(/^www\./, ""),
+  })) };
 }
 
-export async function getRelatedServices(slug: string, category: string): Promise<DirectoryServiceSummary[]> {
-  const { rows } = await getPool().query<ServiceRow>(
-    `SELECT slug, name, category, summary, "sourceUrl", "verifiedAt" FROM "Service" WHERE category = $1 AND slug <> $2 ORDER BY name ASC LIMIT 4`,
-    [category, slug],
-  );
-  return rows.map(toSummary);
+export function getRelatedServices(slug: string, category: string) {
+  return prisma.service.findMany({ where: { ...published, category, slug: { not: slug } }, select: summary, orderBy: { name: "asc" }, take: 4 });
 }
 
-export async function suggestServices(
-  tokens: string[],
-  limit = 6,
-): Promise<{ slug: string; name: string; category: string }[]> {
-  if (tokens.length === 0) return [];
-  const { rows } = await getPool().query<ServiceRow>(
-    `SELECT slug, name, category, summary, "sourceUrl", "verifiedAt" FROM "Service" ORDER BY name ASC`,
-  );
-  return rows
-    .map(toSummary)
-    .map((row) => ({ row, score: scoreServiceMatch(row, tokens) }))
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map(({ row }) => ({ slug: row.slug, name: row.name, category: row.category }));
+export async function suggestServices(tokens: string[], limit = 6) {
+  if (!tokens.length) return [];
+  return (await searchServices(tokens)).slice(0, limit).map(({ slug, name, category }) => ({ slug, name, category }));
 }

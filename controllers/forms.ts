@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { findMyApplication, listMyApplications } from "@/models/application";
 import { documentsWithLinks } from "@/models/application-document";
 import { canCitizenEdit } from "@/models/application-workflow";
-import { FORMS, findForm } from "@/models/form-definitions";
-import { canSaveProgress } from "@/models/roles";
+import type { FormDefinition } from "@/models/application-form";
+import { listForms, findForm } from "@/models/service-form";
+import { catalogScope, canSaveProgress } from "@/models/roles";
 import { requireProfile } from "./session";
 
 export async function loadFormList() {
@@ -13,7 +14,8 @@ export async function loadFormList() {
   const applications = canSaveProgress(profile) ? await listMyApplications(profile.userId) : [];
   return {
     viewer: { name: profile.name, role: profile.role },
-    forms: FORMS.map(({ slug, title, summary, source }) => {
+    canManage: catalogScope(profile) !== undefined,
+    forms: (await listForms()).map(({ slug, title, summary, source }) => {
       const application = applications.find((a) => a.formSlug === slug);
       return { slug, title, summary, official: source.official, status: application?.status ?? null };
     }),
@@ -22,16 +24,21 @@ export async function loadFormList() {
 
 export async function loadForm(slug: string) {
   const profile = await requireProfile();
-  const form = findForm(slug);
-  if (!form) notFound();
+  const currentForm = await findForm(slug);
 
   const isCitizen = canSaveProgress(profile);
   const application = isCitizen ? await findMyApplication(profile.userId, slug) : null;
+  const snapshot = application?.submittedForm as FormDefinition | null;
+  let form = currentForm;
+  if (application && !canCitizenEdit(application.status) && snapshot) form = snapshot;
+  if (!form && application) form = snapshot ?? await findForm(slug, true);
+  if (!form) notFound();
   return {
     viewer: { name: profile.name, role: profile.role },
     form,
     isCitizen,
-    editable: isCitizen && (!application || canCitizenEdit(application.status)),
+    published: !!currentForm,
+    editable: !!currentForm && isCitizen && (!application || canCitizenEdit(application.status)),
     // Signed links to the citizen's own uploads; nobody else's application is ever loaded here.
     uploads: application ? await documentsWithLinks(application.id) : [],
     application: application && {

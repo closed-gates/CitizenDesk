@@ -17,3 +17,9 @@ export const canReviewServiceRules = (profile: RoleAndStatus) =>
 // Reviewing applications: an approved government employee, only for their own department.
 export const canReviewApplications = (profile: RoleAndStatus & { department: string | null }) =>
   profile.role === "GOV_EMPLOYEE" && profile.status === "ACTIVE" && profile.department !== null;
+
+// undefined denies access. null grants catalog-wide administration.
+export function catalogScope(profile: RoleAndStatus & { department: string | null }) {
+  if (isActiveAdmin(profile)) return null;
+  return canReviewApplications(profile) ? profile.department! : undefined;
+}

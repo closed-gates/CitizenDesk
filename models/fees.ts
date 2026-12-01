@@ -8,7 +8,7 @@ export async function listFeeSchedules() {
     listServices(),
   ]);
   const directory = new Map(services.map(service => [service.slug, service]));
-  return schedules.map(schedule => {
+  return schedules.filter(schedule => directory.has(schedule.slug)).map(schedule => {
     const service = directory.get(schedule.slug);
     return { ...schedule, name: service?.name ?? schedule.name, category: service?.category ?? "other" };
   }).sort((first, second) => first.category.localeCompare(second.category) || first.name.localeCompare(second.name));
