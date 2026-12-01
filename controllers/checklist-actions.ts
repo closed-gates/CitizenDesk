@@ -50,5 +50,6 @@ export async function deleteSavedChecklistAction(formData: FormData): Promise<vo
   if (!service) return;
   await deleteSavedChecklist(profile.userId, service.id);
   revalidatePath("/dashboard");
+  revalidatePath("/checklist", "layout");
   revalidatePath(`/checklist/${slug}`);
 }
