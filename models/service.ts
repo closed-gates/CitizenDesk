@@ -12,17 +12,33 @@ export const listServices = () =>
 
 export const findServiceBySlug = (slug: string) => prisma.service.findUnique({ where: { slug, archived: false, form: { isNot: null } } });
 
-export async function getSavedAnswers(userId: string, serviceId: string) {
-  const saved = await prisma.savedChecklist.findUnique({ where: { userId_serviceId: { userId, serviceId } } });
-  return (saved?.answers as Answers | undefined) ?? null;
+function parseCheckedKeys(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((v): v is string => typeof v === "string"))];
 }
 
-export const saveAnswers = (userId: string, serviceId: string, answers: Answers) =>
+export async function getSavedChecklist(userId: string, serviceId: string) {
+  const saved = await prisma.savedChecklist.findUnique({ where: { userId_serviceId: { userId, serviceId } } });
+  if (!saved) return null;
+  return {
+    answers: saved.answers as Answers,
+    checkedKeys: parseCheckedKeys(saved.checkedKeys),
+  };
+}
+
+export async function getSavedAnswers(userId: string, serviceId: string) {
+  return (await getSavedChecklist(userId, serviceId))?.answers ?? null;
+}
+
+export const saveAnswers = (userId: string, serviceId: string, answers: Answers, checkedKeys: string[] = []) =>
   prisma.savedChecklist.upsert({
     where: { userId_serviceId: { userId, serviceId } },
-    update: { answers },
-    create: { userId, serviceId, answers },
+    update: { answers, checkedKeys },
+    create: { userId, serviceId, answers, checkedKeys },
   });
+
+export const deleteSavedChecklist = (userId: string, serviceId: string) =>
+  prisma.savedChecklist.deleteMany({ where: { userId, serviceId } });
 
 export const listSavedChecklists = (userId: string) =>
   prisma.savedChecklist.findMany({

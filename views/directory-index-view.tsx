@@ -124,7 +124,7 @@ export function DirectoryIndexView({ viewer, categories }: DirectoryIndexData) {
                 id="dir-suggestions"
                 role="listbox"
                 aria-label="Suggested services"
-                className="panel absolute right-0 left-0 z-20 mt-1 overflow-hidden py-1"
+                className="panel absolute right-0 left-0 z-20 mt-1 max-h-80 overflow-y-auto py-1"
               >
                 {suggestions.map((s, i) => (
                   <li key={s.slug} role="option" aria-selected={focused === i}>

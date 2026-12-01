@@ -11,6 +11,7 @@ export function ChecklistView({
   questions,
   canSave,
   savedAnswers,
+  savedCheckedKeys,
   savedItems,
   rules,
   savedCount,
@@ -55,7 +56,8 @@ export function ChecklistView({
           canSave={canSave}
           questions={questions}
           savedAnswers={savedAnswers}
-          initial={savedItems ? { items: savedItems, saved: true } : null}
+          savedCheckedKeys={savedCheckedKeys}
+          initial={savedItems ? { items: savedItems, checkedKeys: savedCheckedKeys, saved: true } : null}
         />
 
         {rules && <RulesPanel rules={rules} savedCount={savedCount} />}
