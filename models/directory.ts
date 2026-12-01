@@ -68,7 +68,7 @@ export function getRelatedServices(slug: string, category: string) {
   return prisma.service.findMany({ where: { ...published, category, slug: { not: slug } }, select: summary, orderBy: { name: "asc" }, take: 4 });
 }
 
-export async function suggestServices(tokens: string[], limit = 6) {
+export async function suggestServices(tokens: string[], limit = 12) {
   if (!tokens.length) return [];
   return (await searchServices(tokens)).slice(0, limit).map(({ slug, name, category }) => ({ slug, name, category }));
 }
