@@ -1,5 +1,6 @@
 // VIEW: the dashboard for every role. Renders what the controller hands it; no queries here.
 import { completeAccount, reviewEmployee } from "@/controllers/account";
+import { deleteSavedChecklistAction } from "@/controllers/checklist-actions";
 import type { DashboardData } from "@/controllers/dashboard";
 import type { Profile } from "@/models/profile";
 import { AccountTypeFields, PhoneField } from "./account-fields";
@@ -205,14 +206,28 @@ function CitizenDashboard({
           ) : (
             <ul className="mt-2">
               {savedChecklists.map(({ service, updatedAt }) => (
-                <li key={service.slug} className="border-b border-line-item py-2.5 text-sm last:border-0">
-                  <Link
-                    href={`/checklist/${service.slug}`}
-                    className="font-medium text-primary underline underline-offset-4"
-                  >
-                    {service.name}
-                  </Link>
-                  <span className="block text-secondary">Saved {formatDate(updatedAt)}</span>
+                <li
+                  key={service.slug}
+                  className="flex items-center justify-between gap-3 border-b border-line-item py-2.5 text-sm last:border-0"
+                >
+                  <div>
+                    <Link
+                      href={`/checklist/${service.slug}`}
+                      className="font-medium text-primary underline underline-offset-4"
+                    >
+                      {service.name}
+                    </Link>
+                    <span className="block text-secondary">Saved {formatDate(updatedAt)}</span>
+                  </div>
+                  <form action={deleteSavedChecklistAction}>
+                    <input type="hidden" name="service" value={service.slug} />
+                    <button
+                      type="submit"
+                      className="text-xs font-medium text-danger underline underline-offset-4 hover:opacity-80"
+                    >
+                      Delete
+                    </button>
+                  </form>
                 </li>
               ))}
             </ul>

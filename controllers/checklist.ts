@@ -11,7 +11,7 @@ import { applicableDocuments, checklistQuestions } from "@/models/application-fo
 import { describeCondition } from "@/models/checklist";
 import { findForm } from "@/models/service-form";
 import { canReviewServiceRules, canSaveProgress, isActiveAdmin } from "@/models/roles";
-import { countSavedChecklists, findServiceBySlug, getSavedAnswers, listServices } from "@/models/service";
+import { countSavedChecklists, findServiceBySlug, getSavedChecklist, listServices } from "@/models/service";
 import { requireProfile } from "./session";
 
 export const toItems = (documents: { key: string; name: string; detail: string; required: boolean }[]) =>
@@ -34,7 +34,9 @@ export async function loadChecklist(slug: string) {
 
   const questions = checklistQuestions(form);
   const canSave = canSaveProgress(profile);
-  const savedAnswers = canSave ? await getSavedAnswers(profile.userId, service.id) : null;
+  const saved = canSave ? await getSavedChecklist(profile.userId, service.id) : null;
+  const savedAnswers = saved?.answers ?? null;
+  const savedCheckedKeys = saved?.checkedKeys ?? [];
   return {
     viewer: { name: profile.name, role: profile.role },
     service: { slug: service.slug, name: service.name, summary: service.summary, sourceUrl: service.sourceUrl },
@@ -42,6 +44,7 @@ export async function loadChecklist(slug: string) {
     questions,
     canSave,
     savedAnswers,
+    savedCheckedKeys,
     // A saved checklist opens already built, so the citizen sees their list straight away.
     savedItems: savedAnswers ? toItems(applicableDocuments(form, savedAnswers)) : null,
     rules: canReviewServiceRules(profile)
