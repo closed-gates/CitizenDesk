@@ -52,6 +52,7 @@ export function ChecklistView({
         )}
 
         <ChecklistForm
+          key={savedAnswers ? "saved" : "unsaved"}
           serviceSlug={service.slug}
           canSave={canSave}
           questions={questions}
