@@ -44,6 +44,7 @@ export function ServiceDetailView({ viewer, service, related, hasWalkthrough }: 
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link className="btn btn-primary" href={`/forms/${service.slug}`}>Open application form</Link>
                 <Link className="btn btn-secondary" href={`/checklist/${service.slug}`}>View document checklist</Link>
+                <Link className="btn btn-secondary" href={`/offices?service=${service.slug}`}>Find an office</Link>
               </div>
               {hasWalkthrough && (
                 <p className="mt-4">

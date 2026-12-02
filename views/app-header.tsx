@@ -14,6 +14,7 @@ const NAV = {
     ["/walkthrough", "Guides"],
     ["/checklist", "Checklists"],
     ["/fees", "Fee calculator"],
+    ["/offices", "Offices"],
     ["/forms", "Forms"],
   ],
   GOV_EMPLOYEE: [
@@ -21,6 +22,7 @@ const NAV = {
     ["/walkthrough", "Guides"],
     ["/checklist", "Checklists"],
     ["/fees", "Fee calculator"],
+    ["/offices", "Offices"],
     ["/forms", "Forms"],
     ["/applications", "Applications"],
   ],
@@ -29,6 +31,7 @@ const NAV = {
     ["/walkthrough", "Guides"],
     ["/checklist", "Checklists"],
     ["/fees", "Fee calculator"],
+    ["/offices", "Offices"],
     ["/forms", "Forms"],
     ["/applications", "Applications"],
   ],

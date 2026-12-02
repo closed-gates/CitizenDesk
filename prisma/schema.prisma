@@ -191,3 +191,28 @@ model FeeEstimate {
 
   @@index([userId, createdAt])
 }
+
+// ---------- Interactive Office Locator & Routing ----------
+
+model Office {
+  id                        String    @id @default(cuid())
+  name                      String
+  department                String
+  serviceSlugs              Json      @default("[]") // string[] of Service.slug values
+  handlesDepartmentServices Boolean   @default(true) // true = handles all services in department unless restricted
+  address                   String
+  city                      String    @default("")
+  phone                     String    @default("")
+  email                     String    @default("")
+  website                   String    @default("")
+  latitude                  Float?
+  longitude                 Float?
+  weeklyHours               Json      @default("{}") // { sun?: string, mon?: string, ... }
+  holidayClosures           String    @default("")
+  sourceUrl                 String
+  verifiedAt                DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@index([department])
+}

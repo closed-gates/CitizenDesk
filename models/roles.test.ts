@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canReviewServiceRules, canSaveProgress, isActiveAdmin } from "./roles.ts";
+import {
+  canManageOfficeDepartment,
+  canReviewServiceRules,
+  canSaveProgress,
+  isActiveAdmin,
+  officeManagementScope,
+} from "./roles.ts";
 
 test("only an active admin passes the admin gate", () => {
   assert.equal(isActiveAdmin({ role: "ADMIN", status: "ACTIVE" }), true);
@@ -22,4 +28,24 @@ test("only citizens save fee estimates", () => {
   assert.equal(canSaveProgress({ role: "CITIZEN", status: "ACTIVE" }), true);
   assert.equal(canSaveProgress({ role: "ADMIN", status: "ACTIVE" }), false);
   assert.equal(canSaveProgress({ role: "GOV_EMPLOYEE", status: "PENDING" }), false);
+});
+
+test("only active admins can manage offices; government employees and citizens are denied", () => {
+  const admin = { role: "ADMIN", status: "ACTIVE", department: null };
+  const nidEmp = { role: "GOV_EMPLOYEE", status: "ACTIVE", department: "National Identity Registration Wing" };
+  const pendingEmp = { role: "GOV_EMPLOYEE", status: "PENDING", department: "National Identity Registration Wing" };
+  const rejectedEmp = { role: "GOV_EMPLOYEE", status: "REJECTED", department: "National Identity Registration Wing" };
+  const citizen = { role: "CITIZEN", status: "ACTIVE", department: null };
+
+  assert.equal(officeManagementScope(admin), null);
+  assert.equal(officeManagementScope(nidEmp), undefined);
+  assert.equal(officeManagementScope(pendingEmp), undefined);
+  assert.equal(officeManagementScope(rejectedEmp), undefined);
+  assert.equal(officeManagementScope(citizen), undefined);
+
+  assert.equal(canManageOfficeDepartment(admin, "Department of Immigration and Passports"), true);
+  assert.equal(canManageOfficeDepartment(nidEmp, "National Identity Registration Wing"), false);
+  assert.equal(canManageOfficeDepartment(nidEmp, "Department of Immigration and Passports"), false);
+  assert.equal(canManageOfficeDepartment(pendingEmp, "National Identity Registration Wing"), false);
+  assert.equal(canManageOfficeDepartment(citizen, "National Identity Registration Wing"), false);
 });
