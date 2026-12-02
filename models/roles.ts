@@ -23,3 +23,17 @@ export function catalogScope(profile: RoleAndStatus & { department: string | nul
   if (isActiveAdmin(profile)) return null;
   return canReviewApplications(profile) ? profile.department! : undefined;
 }
+
+// Office management is restricted to active admins only (null = all departments, undefined = denied).
+export function officeManagementScope(profile: RoleAndStatus & { department: string | null }) {
+  return isActiveAdmin(profile) ? null : undefined;
+}
+
+export function canManageOfficeDepartment(
+  profile: RoleAndStatus & { department: string | null },
+  department: string,
+): boolean {
+  const scope = officeManagementScope(profile);
+  if (scope === undefined) return false;
+  return scope === null || scope === department;
+}
