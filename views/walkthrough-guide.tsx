@@ -451,9 +451,18 @@ export function WalkthroughGuide({
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex items-end justify-between rounded-xl bg-total p-4">
-              <span className="text-xs font-semibold text-secondary">Total government fee</span>
-              <strong className="text-lg text-heading">{guide.totalFeeLabel}</strong>
+            <div className="mt-4 rounded-xl bg-total p-4">
+              <div className="flex items-end justify-between gap-3">
+                <span className="text-xs font-semibold text-secondary">Total government fee</span>
+                <strong className="text-lg text-heading">{guide.totalFeeLabel}</strong>
+              </div>
+              {guide.feeChoices.length > 0 && (
+                <ul className="mt-3 space-y-1 text-sm text-secondary">
+                  {guide.feeChoices.map((choice) => (
+                    <li key={choice}>{choice}</li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div className="mt-6 border-t border-line-divider pt-5">
               <h3 className="text-sm font-bold text-label">Documents needed</h3>

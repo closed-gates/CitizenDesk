@@ -4,7 +4,7 @@ import type { WalkthroughListData } from "@/controllers/walkthrough";
 import { AppHeader } from "./app-header";
 import { WalkthroughIcon } from "./walkthrough-icons";
 
-export function WalkthroughListView({ viewer, services }: WalkthroughListData) {
+export function WalkthroughListView({ viewer, services, canManage }: WalkthroughListData) {
   return (
     <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/walkthrough" />
@@ -14,6 +14,11 @@ export function WalkthroughListView({ viewer, services }: WalkthroughListData) {
         <p className="page-lead">
           Numbered steps that separate online work from office visits. Tick each phase as you finish it.
         </p>
+        {canManage && (
+          <Link href="/walkthrough/manage" className="btn btn-secondary mt-6">
+            Manage walkthroughs
+          </Link>
+        )}
 
         {services.length === 0 ? (
           <p className="panel mt-8 p-8 text-secondary">
@@ -30,8 +35,10 @@ export function WalkthroughListView({ viewer, services }: WalkthroughListData) {
                   <span className="grid size-11 place-items-center rounded-xl bg-accent-surface text-primary">
                     <WalkthroughIcon name="document" size={21} />
                   </span>
-                  <span className="mt-1 text-sm capitalize text-secondary">{service.category}</span>
-                  <span className="mt-1 text-lg font-semibold text-heading">{service.name}</span>
+                  <span className="mt-1 text-sm text-secondary capitalize">
+                    {service.category} · {service.name}
+                  </span>
+                  <span className="mt-1 text-lg font-semibold text-heading">{service.title}</span>
                   <span className="mt-1.5 text-sm text-notice-ink">{service.summary}</span>
                   <span className="mt-auto flex items-center justify-between border-t border-line-divider pt-4 text-xs font-semibold text-secondary">
                     {service.stepCount} steps · {service.totalFeeLabel}

@@ -4,8 +4,10 @@ import {
   applicableDocuments,
   checklistQuestions,
   cleanDraft,
+  GOVERNMENT_FEE_KEY,
   missingDocuments,
   type FormDefinition,
+  withFeeChoices,
 } from "./application-form.ts";
 import { FORMS } from "./form-definitions.ts";
 
@@ -97,6 +99,17 @@ test("every document rule names a real select question and real options", () => 
       }
     assert.equal(new Set(f.documents.map((d) => d.key)).size, f.documents.length, `${f.slug}: duplicate document keys`);
   }
+});
+
+test("a walkthrough fee choice becomes a required select on the citizen form", () => {
+  const withFees = withFeeChoices(form, ["৳5,075 for one category", "৳5,305 for two categories"]);
+  const field = withFees.sections[0].fields[0];
+  assert.equal(field.key, GOVERNMENT_FEE_KEY);
+  assert.equal(field.required, true);
+  assert.deepEqual(field.options, ["৳5,075 for one category", "৳5,305 for two categories"]);
+  const kept = cleanDraft(withFees, { governmentFee: "৳5,075 for one category", name: "A", dob: "2000-01-01", marital: "Single" });
+  assert.equal(kept.values.governmentFee, "৳5,075 for one category");
+  assert.equal(withFeeChoices(withFees, ["৳5,305 for two categories"]).sections.length, withFees.sections.length);
 });
 
 test("checklist follow-up questions inherit the form section's visibility", () => {

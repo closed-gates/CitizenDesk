@@ -4,9 +4,9 @@
 import { revalidatePath } from "next/cache";
 import { canSaveProgress } from "@/models/roles";
 import { findServiceBySlug } from "@/models/service";
-import { findWalkthrough } from "@/models/walkthrough-definitions";
 import { progressPercent, remainingLabel, toggleCompletedKey } from "@/models/walkthrough";
 import { clearProgress, getCompletedKeys, saveCompletedKeys } from "@/models/walkthrough-progress";
+import { getWalkthroughRecord } from "@/models/walkthrough-record";
 import { requireProfile } from "./session";
 
 export type WalkthroughProgressState = {
@@ -28,7 +28,7 @@ export async function toggleWalkthroughStep(
 
   const slug = String(formData.get("service") ?? "");
   const stepKey = String(formData.get("step") ?? "");
-  const [service, guide] = [await findServiceBySlug(slug), findWalkthrough(slug)];
+  const [service, guide] = [await findServiceBySlug(slug), await getWalkthroughRecord(slug)];
   if (!service || !guide) return { error: "This walkthrough is no longer listed." };
 
   const current = await getCompletedKeys(profile.userId, service.id, guide.steps);
@@ -59,7 +59,7 @@ export async function resetWalkthroughProgress(
   }
 
   const slug = String(formData.get("service") ?? "");
-  const [service, guide] = [await findServiceBySlug(slug), findWalkthrough(slug)];
+  const [service, guide] = [await findServiceBySlug(slug), await getWalkthroughRecord(slug)];
   if (!service || !guide) return { error: "This walkthrough is no longer listed." };
 
   await clearProgress(profile.userId, service.id);

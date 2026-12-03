@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { findMyApplication, listMyApplications } from "@/models/application";
 import { documentsWithLinks } from "@/models/application-document";
 import { canCitizenEdit } from "@/models/application-workflow";
-import type { FormDefinition } from "@/models/application-form";
+import { withFeeChoices, type FormDefinition } from "@/models/application-form";
 import { listForms, findForm } from "@/models/service-form";
+import { feeChoicesFor } from "@/models/walkthrough-record";
 import { catalogScope, canSaveProgress } from "@/models/roles";
 import { requireProfile } from "./session";
 
@@ -22,9 +23,16 @@ export async function loadFormList() {
   };
 }
 
+// The published form plus the fee choices saved on its walkthrough.
+export async function loadPublishedForm(slug: string) {
+  const form = await findForm(slug);
+  if (!form) return null;
+  return withFeeChoices(form, await feeChoicesFor(slug));
+}
+
 export async function loadForm(slug: string) {
   const profile = await requireProfile();
-  const currentForm = await findForm(slug);
+  const currentForm = await loadPublishedForm(slug);
 
   const isCitizen = canSaveProgress(profile);
   const application = isCitizen ? await findMyApplication(profile.userId, slug) : null;
