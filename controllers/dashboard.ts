@@ -9,8 +9,8 @@ import { getAdminOverview } from "@/models/profile";
 import { canReviewApplications, canSaveProgress, isActiveAdmin } from "@/models/roles";
 import { listSavedChecklists } from "@/models/service";
 import { parseCompletedKeys } from "@/models/walkthrough";
-import { findWalkthrough } from "@/models/walkthrough-definitions";
 import { listSavedWalkthroughs } from "@/models/walkthrough-progress";
+import { getWalkthroughSteps } from "@/models/walkthrough-record";
 import { getSessionProfile } from "./session";
 
 export async function loadDashboard() {
@@ -19,21 +19,22 @@ export async function loadDashboard() {
   const admin = profile !== null && isActiveAdmin(profile);
   const titles = new Map((citizen ? await listForms(true) : []).map(f => [f.slug, f.title]));
   const walkthroughs = citizen ? await listSavedWalkthroughs(user.id) : [];
+  const guideSteps = await getWalkthroughSteps(walkthroughs.map(({ service }) => service.slug));
   return {
     name: user.name,
     profile, // null: the view shows the account-setup step
     admin: admin ? { ...(await getAdminOverview()), applications: await countApplicationsByStatus() } : null,
     savedChecklists: citizen ? await listSavedChecklists(user.id) : [],
     savedWalkthroughs: walkthroughs.flatMap(({ service, completedStepKeys, updatedAt }) => {
-      const guide = findWalkthrough(service.slug);
-      if (!guide) return [];
-      const completed = parseCompletedKeys(completedStepKeys, guide.steps);
+      const steps = guideSteps.get(service.slug);
+      if (!steps) return [];
+      const completed = parseCompletedKeys(completedStepKeys, steps);
       return [
         {
           service,
           updatedAt,
           completedCount: completed.length,
-          total: guide.steps.length,
+          total: steps.length,
         },
       ];
     }),

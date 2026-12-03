@@ -1,39 +1,34 @@
 // CONTROLLER: page loaders for step-by-step walkthroughs (Module 1, member 2).
 // Citizens save checkbox progress; staff can open the same guide to preview it.
 import { notFound } from "next/navigation";
-import { canSaveProgress } from "@/models/roles";
-import { findServiceBySlug, listServices } from "@/models/service";
-import { findWalkthrough, listWalkthroughSlugs } from "@/models/walkthrough-definitions";
-import { currentStepKey, modeCounts, progressPercent, remainingLabel } from "@/models/walkthrough";
+import { canManageWalkthrough, canSaveProgress, catalogScope } from "@/models/roles";
+import { findServiceBySlug } from "@/models/service";
+import { currentStepKey, feeChoicesForGuide, modeCounts, progressPercent, remainingLabel } from "@/models/walkthrough";
 import { getCompletedKeys } from "@/models/walkthrough-progress";
+import { getWalkthroughRecord, listWalkthroughRecords } from "@/models/walkthrough-record";
 import { requireProfile } from "./session";
 
 export async function loadWalkthroughList() {
   const profile = await requireProfile();
-  const services = await listServices();
-  const withGuides = new Set(listWalkthroughSlugs());
+  const guides = await listWalkthroughRecords();
   return {
     viewer: { name: profile.name, role: profile.role },
-    services: services
-      .filter((service) => withGuides.has(service.slug))
-      .map((service) => {
-        const guide = findWalkthrough(service.slug)!;
-        const counts = modeCounts(guide.steps);
-        return {
-          slug: service.slug,
-          name: service.name,
-          category: service.category,
-          summary: service.summary,
-          stepCount: counts.total,
-          totalFeeLabel: guide.totalFeeLabel,
-        };
-      }),
+    canManage: catalogScope(profile) !== undefined,
+    services: guides.map((guide) => ({
+      slug: guide.slug,
+      name: guide.serviceName,
+      title: guide.title,
+      category: guide.category,
+      summary: guide.intro,
+      stepCount: guide.steps.length,
+      totalFeeLabel: guide.totalFeeLabel,
+    })),
   };
 }
 
 export async function loadWalkthrough(slug: string) {
   const profile = await requireProfile();
-  const [service, guide] = [await findServiceBySlug(slug), findWalkthrough(slug)];
+  const [service, guide] = [await findServiceBySlug(slug), await getWalkthroughRecord(slug)];
   if (!service || !guide) notFound();
 
   const canSave = canSaveProgress(profile);
@@ -43,6 +38,7 @@ export async function loadWalkthrough(slug: string) {
   return {
     viewer: { name: profile.name, role: profile.role },
     canSave,
+    canEdit: canManageWalkthrough(profile, guide.department),
     service: {
       slug: service.slug,
       name: service.name,
@@ -58,6 +54,7 @@ export async function loadWalkthrough(slug: string) {
       sourceUrl: guide.sourceUrl,
       sourceLabel: guide.sourceLabel,
       totalFeeLabel: guide.totalFeeLabel,
+      feeChoices: feeChoicesForGuide(guide.slug, guide.feeChoices),
       summaryDocuments: guide.summaryDocuments,
       steps: guide.steps,
     },
