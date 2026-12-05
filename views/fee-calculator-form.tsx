@@ -7,7 +7,7 @@ import type { FeeServiceOption } from "@/models/fees";
 export function FeeCalculatorForm({ schedules }: { schedules: FeeServiceOption[] }) {
   const [state, action, pending] = useActionState(calculateFeeAction, null);
   const [showResult, setShowResult] = useState(false);
-  const [selected, setSelected] = useState([schedules.find(item => item.slug === "national-id")?.slug ?? schedules[0].slug]);
+  const [selected, setSelected] = useState<string[]>([]);
   const categories = [...new Set(schedules.map(item => item.category))];
   const chosen = schedules.filter(item => selected.includes(item.slug));
   const currency = chosen[0]?.currency ?? "BDT";
@@ -71,7 +71,7 @@ export function FeeCalculatorForm({ schedules }: { schedules: FeeServiceOption[]
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {(["standard", "express"] as const).map(speed => (
               <label key={speed} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line-choice p-4 has-checked:border-selected has-checked:bg-selected-surface">
-                <input type="radio" name="speed" value={speed} defaultChecked={speed === "express"} className="accent-selected" />
+                <input type="radio" name="speed" value={speed} defaultChecked={speed === "standard"} className="accent-selected" />
                 <span><strong className="capitalize">{speed}</strong><span className="block text-sm text-secondary">Timelines shown for each service</span></span>
                 <span className="ml-auto text-sm text-primary">{speed === "express" && sameCurrency ? "+" + money(expressTotal) : "Regular fee"}</span>
               </label>
@@ -79,9 +79,9 @@ export function FeeCalculatorForm({ schedules }: { schedules: FeeServiceOption[]
           </div>
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label htmlFor="fee-age" className="field-label">Applicant age</label><input id="fee-age" name="age" type="number" min="0" max="120" step="1" required defaultValue={34} className="field-input" /></div>
+          <div><label htmlFor="fee-age" className="field-label">Applicant age</label><input id="fee-age" name="age" type="number" min="0" max="120" step="1" required  className="field-input" /></div>
           <div><label htmlFor="fee-penalty" className="field-label">Penalty period</label>
-            <select id="fee-penalty" name="penalty" defaultValue="1" className="field-input">
+            <select id="fee-penalty" name="penalty" defaultValue="0" className="field-input">
               <option value="0">On time</option><option value="1">1–3 months overdue</option><option value="2">More than 3 months overdue</option>
             </select>
           </div>
