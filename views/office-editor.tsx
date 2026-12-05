@@ -32,7 +32,7 @@ export function OfficeEditor({
   const [lon, setLon] = useState(
     office?.longitude !== null && office?.longitude !== undefined ? String(office.longitude) : "",
   );
-  const [lookupMsg, setLookupMsg] = useState<{ text: string; isError: boolean } | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -54,20 +54,19 @@ export function OfficeEditor({
 
   async function lookupCoordinates() {
     if (address.trim().length < 3) {
-      setLookupMsg({ text: "Enter a street address first, or click on the map below to place a pin.", isError: true });
+      setLookupError("Enter a street address first, or click on the map above to place a pin.");
       return;
     }
-    setLookupMsg(null);
+    setLookupError(null);
     setLookingUp(true);
     try {
       const res = await geocodeOfficeAddressAction(address, city);
       if (!res.ok) {
-        setLookupMsg({ text: res.error, isError: true });
+        setLookupError(res.error);
         return;
       }
       setLat(res.data.lat.toFixed(6));
       setLon(res.data.lon.toFixed(6));
-      setLookupMsg({ text: `Matched: ${res.data.formatted}`, isError: false });
     } finally {
       setLookingUp(false);
     }
@@ -76,19 +75,18 @@ export function OfficeEditor({
   async function handleMapPinPlace(clickedLat: number, clickedLon: number) {
     setLat(clickedLat.toFixed(6));
     setLon(clickedLon.toFixed(6));
-    setLookupMsg(null);
+    setLookupError(null);
     if (!geoapifyConfigured) return;
 
     setLookingUp(true);
     try {
       const res = await reverseGeocodeOfficeAction(clickedLat, clickedLon);
       if (!res.ok) {
-        setLookupMsg({ text: res.error, isError: true });
+        setLookupError(res.error);
         return;
       }
       if (res.data.street) setAddress(res.data.street);
       if (res.data.city) setCity(res.data.city);
-      setLookupMsg({ text: `Pinned: ${res.data.formatted} (you can edit any field manually)`, isError: false });
     } finally {
       setLookingUp(false);
     }
@@ -217,8 +215,10 @@ export function OfficeEditor({
             Geoapify lookup is unavailable until <code>GEOAPIFY_API_KEY</code> is set in <code>.env.local</code>.
           </p>
         )}
-        {lookupMsg && (
-          <p className={`text-sm ${lookupMsg.isError ? "text-danger" : "text-verified"}`}>{lookupMsg.text}</p>
+        {lookupError && (
+          <p role="alert" className="rounded-xl bg-danger-surface px-3.5 py-2.5 text-sm font-medium text-danger">
+            {lookupError}
+          </p>
         )}
       </section>
 
