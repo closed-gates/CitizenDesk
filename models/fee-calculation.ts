@@ -8,14 +8,20 @@ export type FeeSchedule = {
 export type FeeEstimate = ReturnType<typeof calculateFee>;
 export const penaltyPeriods = ["On time", "1–3 months overdue", "More than 3 months overdue"];
 
-export function parseFeeInput(value: unknown): FeeInput | null {
+export function parseFeeSettings(value: unknown): Omit<FeeInput, "service"> | null {
   if (!value || typeof value !== "object") return null;
   const input = value as Record<string, unknown>;
-  if (typeof input.service !== "string" || !/^[a-z0-9-]{1,80}$/.test(input.service) ||
-      (input.speed !== "standard" && input.speed !== "express") ||
+  if ((input.speed !== "standard" && input.speed !== "express") ||
       typeof input.age !== "number" || !Number.isInteger(input.age) || input.age < 0 || input.age > 120 ||
       typeof input.penalty !== "number" || !Number.isInteger(input.penalty) || input.penalty < 0 || input.penalty > 2) return null;
-  return { service: input.service, speed: input.speed, age: input.age, penalty: input.penalty };
+  return { speed: input.speed, age: input.age, penalty: input.penalty };
+}
+
+export function parseFeeInput(value: unknown): FeeInput | null {
+  const settings = parseFeeSettings(value);
+  if (!settings) return null;
+  const service = (value as Record<string, unknown>).service;
+  return typeof service === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(service) ? { ...settings, service } : null;
 }
 
 // Bangladesh offices work Sunday–Thursday. Government holidays need a separate calendar.
