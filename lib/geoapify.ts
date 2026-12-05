@@ -32,6 +32,7 @@ export type RouteGuidance = {
 
 type CacheEntry<T> = { value: T; expiresAt: number };
 const GEOCODE_CACHE = new Map<string, CacheEntry<GeocodeMatch>>();
+const AUTOCOMPLETE_CACHE = new Map<string, CacheEntry<GeocodeMatch[]>>();
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 200;
 
@@ -130,6 +131,72 @@ export async function geocodeAddress(rawQuery: string): Promise<GeoapifyResult<G
       code: "upstream_error",
       error: "Location lookup timed out or could not reach the mapping service.",
     };
+  }
+}
+
+export async function autocompleteLocation(rawQuery: string): Promise<GeoapifyResult<GeocodeMatch[]>> {
+  const key = apiKey();
+  if (!key) {
+    return {
+      ok: false,
+      code: "unconfigured",
+      error: "Location suggestions are unavailable because Geoapify is not configured.",
+    };
+  }
+
+  const query = rawQuery.trim().replace(/\s+/g, " ");
+  if (query.length < 2 || query.length > 200) {
+    return { ok: true, data: [] };
+  }
+
+  const cacheKey = query.toLowerCase();
+  const cached = AUTOCOMPLETE_CACHE.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { ok: true, data: cached.value };
+  }
+
+  const url = new URL("https://api.geoapify.com/v1/geocode/autocomplete");
+  url.searchParams.set("text", query);
+  url.searchParams.set("limit", "5");
+  url.searchParams.set("filter", "countrycode:bd");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("apiKey", key);
+
+  try {
+    const res = await fetch(url.toString(), { signal: AbortSignal.timeout(5000), cache: "no-store" });
+    if (res.status === 429) {
+      return { ok: false, code: "rate_limited", error: "Location suggestions rate-limited. Try again shortly." };
+    }
+    if (!res.ok) {
+      return { ok: false, code: "upstream_error", error: "Could not load location suggestions." };
+    }
+
+    const body = (await res.json()) as {
+      results?: { lat?: number; lon?: number; formatted?: string }[];
+    };
+    const matches: GeocodeMatch[] = (body.results ?? [])
+      .filter(
+        (r): r is { lat: number; lon: number; formatted?: string } =>
+          typeof r.lat === "number" &&
+          typeof r.lon === "number" &&
+          validLatLon(r.lat, r.lon) &&
+          typeof r.formatted === "string" &&
+          r.formatted.trim().length > 0,
+      )
+      .map((r) => ({
+        lat: r.lat,
+        lon: r.lon,
+        formatted: r.formatted!.trim(),
+      }));
+
+    if (AUTOCOMPLETE_CACHE.size >= MAX_CACHE_ENTRIES) {
+      const oldest = AUTOCOMPLETE_CACHE.keys().next().value;
+      if (oldest) AUTOCOMPLETE_CACHE.delete(oldest);
+    }
+    AUTOCOMPLETE_CACHE.set(cacheKey, { value: matches, expiresAt: Date.now() + CACHE_TTL_MS });
+    return { ok: true, data: matches };
+  } catch {
+    return { ok: false, code: "upstream_error", error: "Location suggestions timed out." };
   }
 }
 

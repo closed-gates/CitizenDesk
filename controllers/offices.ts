@@ -1,7 +1,7 @@
 // CONTROLLER: page loaders for the Office Locator & Routing system and Office Management.
 
 import { notFound } from "next/navigation";
-import { isGeoapifyConfigured } from "@/lib/geoapify";
+import { autocompleteLocation, isGeoapifyConfigured } from "@/lib/geoapify";
 import { DEPARTMENTS } from "@/models/departments";
 import {
   getManagedOffice,
@@ -12,7 +12,15 @@ import {
   listServicesForOfficeForm,
 } from "@/models/office";
 import { officeManagementScope } from "@/models/roles";
-import { requireProfile } from "./session";
+import { getSessionProfile, requireProfile } from "./session";
+
+export async function loadLocationSuggestions(query: string) {
+  const { user } = await getSessionProfile();
+  if (!user) return { authorized: false as const, suggestions: [], error: "Unauthorized" };
+  const result = await autocompleteLocation(query);
+  if (!result.ok) return { authorized: true as const, suggestions: [], error: result.error };
+  return { authorized: true as const, suggestions: result.data };
+}
 
 export async function loadOfficeLocator(params: Promise<{ service?: string; office?: string }>) {
   const profile = await requireProfile();
