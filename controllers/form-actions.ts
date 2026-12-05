@@ -9,6 +9,7 @@ import { listDocuments, removeDocument, removeDocumentsExcept, storeDocument } f
 import { applicableDocuments, cleanDraft, missingDocuments } from "@/models/application-form";
 import { canCitizenEdit, todayInDhaka, validateVisitDate } from "@/models/application-workflow";
 import { findForm } from "@/models/service-form";
+import { loadPublishedForm } from "./forms";
 import { canSaveProgress } from "@/models/roles";
 import { checkUpload, cleanFileName } from "@/models/upload";
 import { requireProfile } from "./session";
@@ -18,7 +19,7 @@ export async function saveDraftAction(_prev: DraftState, formData: FormData): Pr
   const profile = await requireProfile();
   if (!canSaveProgress(profile)) return { error: "Only citizen accounts can fill in application forms." };
 
-  const form = await findForm(String(formData.get("form") ?? ""));
+  const form = await loadPublishedForm(String(formData.get("form") ?? ""));
   if (!form) return { error: "This form is no longer available." };
   if (form.agencyLookup) return { error: "Use the official agency lookup to retrieve your result." };
 

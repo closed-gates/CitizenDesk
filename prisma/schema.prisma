@@ -56,7 +56,31 @@ model Service {
   agency                String @default("")
   sourceLinks           Json @default("[]")
   savedChecklists       SavedChecklist[]
+  walkthrough           Walkthrough?
   walkthroughProgresses WalkthroughProgress[]
+}
+
+// Editable step-by-step guide for one service. Staff of the service's department (and admins)
+// create and change it in the site. Steps live in JSON so a guide stays one record.
+model Walkthrough {
+  slug               String   @id
+  service            Service  @relation(fields: [slug], references: [slug], onDelete: Cascade)
+  department         String
+  title              String
+  bnTitle            String   @default("")
+  intro              String
+  bnIntro            String   @default("")
+  sourceUrl          String
+  sourceLabel        String
+  estimatedRemaining String
+  totalFeeLabel      String
+  summaryDocuments   Json
+  steps              Json
+  // Choices a citizen picks on the application form, one label each. Empty means none.
+  feeChoices         Json     @default("[]")
+  updatedAt          DateTime @updatedAt
+
+  @@index([department])
 }
 
 // The service slug is also the stable identifier used by citizen applications.

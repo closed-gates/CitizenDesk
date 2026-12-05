@@ -24,6 +24,17 @@ export function catalogScope(profile: RoleAndStatus & { department: string | nul
   return canReviewApplications(profile) ? profile.department! : undefined;
 }
 
+// Walkthrough editing uses the same gate as the service catalog: active admins for every
+// department, and an approved employee only for their own department.
+export function canManageWalkthrough(
+  profile: RoleAndStatus & { department: string | null },
+  department: string,
+) {
+  const scope = catalogScope(profile);
+  if (scope === undefined) return false;
+  return scope === null || scope === department;
+}
+
 // Office management is restricted to active admins only (null = all departments, undefined = denied).
 export function officeManagementScope(profile: RoleAndStatus & { department: string | null }) {
   return isActiveAdmin(profile) ? null : undefined;

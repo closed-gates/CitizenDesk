@@ -30,6 +30,29 @@ export type FormDefinition = {
 };
 export type DraftValues = Record<string, string>;
 
+export const GOVERNMENT_FEE_KEY = "governmentFee";
+
+// Puts the walkthrough's fee choices on the citizen form as one required choice.
+export function withFeeChoices(form: FormDefinition, choices: string[]): FormDefinition {
+  if (choices.length === 0) return form;
+  if (form.sections.some((section) => section.fields.some((field) => field.key === GOVERNMENT_FEE_KEY))) return form;
+  const section: Section = {
+    title: "Government fee",
+    note: "Choose one category or two. The amount includes the learner licence, the final licence and postage.",
+    fields: [
+      {
+        key: GOVERNMENT_FEE_KEY,
+        label: "Total government fee",
+        type: "select",
+        required: true,
+        options: choices,
+        hint: "Includes the learner licence, the final licence and postage.",
+      },
+    ],
+  };
+  return { ...form, sections: [section, ...form.sections] };
+}
+
 const MAX_LENGTH = 300;
 const VALID: Partial<Record<Field["type"], RegExp>> = {
   date: /^\d{4}-\d{2}-\d{2}$/,
