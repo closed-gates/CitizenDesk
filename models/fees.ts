@@ -1,17 +1,13 @@
 import { prisma } from "@/lib/db";
-import { listServices } from "./service";
 import { calculateCombinedFees, type FeeInput, type FeeSelection } from "./fee-calculation";
 
 export async function listFeeSchedules() {
-  const [schedules, services] = await Promise.all([
-    prisma.feeSchedule.findMany({ orderBy: { name: "asc" } }),
-    listServices(),
-  ]);
-  const directory = new Map(services.map(service => [service.slug, service]));
-  return schedules.filter(schedule => directory.has(schedule.slug)).map(schedule => {
-    const service = directory.get(schedule.slug);
-    return { ...schedule, name: service?.name ?? schedule.name, category: service?.category ?? "other" };
-  }).sort((first, second) => first.category.localeCompare(second.category) || first.name.localeCompare(second.name));
+  const rows = await prisma.feeSchedule.findMany({
+    where: { service: { archived: false, form: { isNot: null } } },
+    include: { service: { select: { name: true, category: true } } },
+    orderBy: [{ service: { category: "asc" } }, { service: { name: "asc" } }],
+  });
+  return rows.map(({ service, ...schedule }) => ({ ...schedule, name: service.name, category: service.category }));
 }
 export type FeeServiceOption = Awaited<ReturnType<typeof listFeeSchedules>>[number];
 
@@ -36,8 +32,18 @@ export async function createCombinedFeeEstimate(input: FeeSelection, userId: str
   return { ...combined, estimates: combined.estimates.map((estimate, index) => ({ ...estimate, id: saved[index].id })) };
 }
 
-// Preserve the existing single-service API response.
 export async function createFeeEstimate(input: FeeInput, userId: string | null) {
   const combined = await createCombinedFeeEstimate({ ...input, services: [input.service] }, userId);
   return combined?.estimates[0] ?? null;
+}
+
+export const listOwnFeeEstimates = (userId: string) =>
+  prisma.feeEstimate.findMany({
+    where: { userId }, orderBy: { createdAt: "desc" }, take: 30,
+    select: { id: true, serviceSlug: true, totalCents: true, createdAt: true, result: true },
+  });
+
+export async function deleteOwnFeeEstimate(id: string, userId: string) {
+  const removed = await prisma.feeEstimate.deleteMany({ where: { id, userId } });
+  return removed.count === 1;
 }

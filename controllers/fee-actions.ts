@@ -1,7 +1,8 @@
 "use server";
+import { revalidatePath } from "next/cache";
 
 import { parseFeeSelection } from "@/models/fee-calculation";
-import { createCombinedFeeEstimate } from "@/models/fees";
+import { createCombinedFeeEstimate, deleteOwnFeeEstimate } from "@/models/fees";
 import { canSaveProgress } from "@/models/roles";
 import { requireProfile } from "./session";
 
@@ -22,8 +23,15 @@ export async function calculateFeeAction(_previous: FeeState, form: FormData): P
   if (!input) return { error: "Select at least one service and a speed, enter an age from 0 to 120, and select a penalty period." };
   try {
     const estimate = await createCombinedFeeEstimate(input, canSaveProgress(profile) ? profile.userId : null);
+    revalidatePath("/fees");
     return estimate ? { estimate } : { error: "Select services with available fee schedules in the same currency." };
   } catch {
     return { error: "The estimates could not be saved. Please try again." };
   }
+}
+export async function removeSavedFeeEstimate(data: FormData) {
+  const profile = await requireProfile();
+  if (!canSaveProgress(profile)) return;
+  await deleteOwnFeeEstimate(String(data.get("id") ?? ""), profile.userId);
+  revalidatePath("/fees");
 }
