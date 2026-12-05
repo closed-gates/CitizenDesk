@@ -231,6 +231,7 @@ feature, add its row here and its check in the controller in the same pull reque
 | Area                                       | Citizen                                                                                                                             | Government employee, approved                                                                     | Government employee, pending or rejected | Admin                                                                                        |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Dashboard                                  | Own saved checklists and own applications with their status                                                                         | Count of applications waiting for them; complaints, proposals and wait-time panels (placeholders) | Registration progress only               | User counts, employee approvals, application counts by status (counts only, no form answers) |
+| Fee calculator (`/fees`) | Select one or more services, calculate combined fees, and read or delete own saved estimates | Preview; create, edit and delete department fee schedules at /fees/manage | Preview only | Preview; create, edit and delete all fee schedules |
 | Step-by-step walkthroughs (`/walkthrough`) | Open a guide, tick completed steps; progress saved to their account | Preview the guide; cannot save progress. Edit guides for their department at `/walkthrough/manage` | Preview only | Preview any guide. Create, edit and delete guides for every department |
 | Document checklist (`/checklist`)          | Build and save; saved answers are theirs alone                                                                                      | Build to preview, plus every requirement with its rule; cannot save                               | Build to preview only                    | Same as approved employee, plus how many citizens saved it (a count, never who)              |
 | Application forms (`/forms`)               | Fill in, save, upload documents, submit, read the review, book or move the visit; only their own. Uploads are locked once submitted | Read the blank form and its document list; cannot fill in, upload or submit                       | Same                                     | Same                                                                                         |
@@ -370,14 +371,6 @@ Use Ponytail before writing code. Use Impeccable and Taste when designing fronte
   emails (Neon's shared sender is for development only).
 - Mark `main` as a protected branch in the Neon console.
 - Run `npm run db:promote`, then create the first production admin.
-
-## Module 1, member 4: fee and timeline calculator
-
-The calculator is at /fees, with GET /api/fees/options and POST /api/fees/estimate.
-Citizens calculate and save their own estimates. Government employees and admins preview
-calculations without saving. Rates live in FeeSchedule; citizen snapshots live in FeeEstimate.
-Only models/ accesses these tables. Demo schedules are loaded only on dev with
-node scripts/seed-fees-dev.mjs and are labelled as sample rates in the interface.
 
 ## Course project guidelines (CSE471)
 

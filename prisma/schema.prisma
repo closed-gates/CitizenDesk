@@ -51,6 +51,7 @@ model Service {
   summary               String
   sourceUrl             String // the official page for the service
   verifiedAt            DateTime? // null until someone checks the listing against sourceUrl
+  feeSchedule           FeeSchedule?
   form                  ServiceForm?
   archived              Boolean @default(false)
   agency                String @default("")
@@ -187,9 +188,10 @@ model ApplicationDocument {
 // ---------- Module 1: fee and timeline calculator (owned by another member) ----------
 
 model FeeSchedule {
+  service        Service @relation(fields: [slug], references: [slug], onDelete: Cascade, onUpdate: Cascade)
   slug           String  @id
   name           String
-  currency       String  @default("BDT")
+  currency       String
   baseCents      Int
   expressCents   Int
   standardMin    Int
@@ -198,10 +200,10 @@ model FeeSchedule {
   expressMax     Int
   lateShortCents Int
   lateLongCents  Int
-  youthPercent   Int     @default(50)
-  youthUnder     Int     @default(18)
-  seniorFrom     Int     @default(65)
-  sample         Boolean @default(true)
+  youthPercent   Int
+  youthUnder     Int
+  seniorFrom     Int
+  sample         Boolean
 }
 
 model FeeEstimate {
