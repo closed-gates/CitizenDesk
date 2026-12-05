@@ -1,8 +1,8 @@
 "use client";
-// VIEW: lightweight interactive slippy-tile map backed by our server-side Geoapify tile proxy.
-// Keyboard-accessible (zoom/pan buttons and focusable office marker buttons) with graceful fallback.
+// VIEW: interactive Geoapify slippy-tile map with teardrop pin markers, labels, and route line overlay.
+// Keyboard-accessible (zoom/pan buttons and focusable office marker pins).
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export type MapPin = {
   id: string;
@@ -13,7 +13,7 @@ export type MapPin = {
 
 const TILE_SIZE = 256;
 const DEFAULT_CENTER = { lat: 23.7776, lon: 90.3792 }; // Dhaka, Bangladesh
-const DEFAULT_ZOOM = 12;
+const DEFAULT_ZOOM = 13;
 
 function clampLat(lat: number): number {
   return Math.max(-85.0511, Math.min(85.0511, lat));
@@ -35,6 +35,26 @@ function worldToLatLon(x: number, y: number, zoom: number): { lat: number; lon: 
   return { lat, lon };
 }
 
+function PinIcon({ selected }: { selected: boolean }) {
+  return (
+    <svg
+      width={selected ? 30 : 24}
+      height={selected ? 38 : 30}
+      viewBox="0 0 24 32"
+      fill="none"
+      aria-hidden="true"
+      className="drop-shadow-sm"
+    >
+      <path
+        d="M12 1C6.48 1 2 5.48 2 11c0 7.25 10 19.5 10 19.5S22 18.25 22 11c0-5.52-4.48-10-10-10Z"
+        className={selected ? "fill-primary stroke-white" : "fill-frame stroke-primary"}
+        strokeWidth="2"
+      />
+      <circle cx="12" cy="11" r="4" className={selected ? "fill-white" : "fill-primary"} />
+    </svg>
+  );
+}
+
 export function OfficeMap({
   pins,
   selectedId,
@@ -52,34 +72,49 @@ export function OfficeMap({
   routePoints: [number, number][];
   geoapifyConfigured: boolean;
 }) {
-  const initialCenter = useMemo(() => {
+  const selectedPin = pins.find((p) => p.id === selectedId) ?? null;
+
+  const [center, setCenter] = useState<{ lat: number; lon: number }>(() => {
+    if (selectedPin) return { lat: selectedPin.lat, lon: selectedPin.lon };
     if (origin) return { lat: origin.lat, lon: origin.lon };
     if (pins.length > 0) return { lat: pins[0].lat, lon: pins[0].lon };
     return DEFAULT_CENTER;
-  }, [origin, pins]);
-
-  const [center, setCenter] = useState(initialCenter);
+  });
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [tileErrors, setTileErrors] = useState(0);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [size, setSize] = useState({ width: 800, height: 420 });
   const dragRef = useRef<{ startX: number; startY: number; worldX: number; worldY: number; moved: boolean } | null>(
     null,
   );
   const viewportRef = useRef<HTMLDivElement>(null);
 
-  const width = 640;
-  const height = 380;
+  // Measure actual map viewport so pins and Geoapify route lines stay pixel-accurate at any screen width.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const update = () => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        setSize({ width: el.clientWidth, height: el.clientHeight });
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const centerWorld = latLonToWorld(center.lat, center.lon, zoom);
-  const topLeftX = centerWorld.x - width / 2;
-  const topLeftY = centerWorld.y - height / 2;
+  const topLeftX = centerWorld.x - size.width / 2;
+  const topLeftY = centerWorld.y - size.height / 2;
 
   const tiles = useMemo(() => {
     if (!geoapifyConfigured) return [];
     const maxTile = 1 << zoom;
     const startTileX = Math.floor(topLeftX / TILE_SIZE);
-    const endTileX = Math.floor((topLeftX + width) / TILE_SIZE);
+    const endTileX = Math.floor((topLeftX + size.width) / TILE_SIZE);
     const startTileY = Math.floor(topLeftY / TILE_SIZE);
-    const endTileY = Math.floor((topLeftY + height) / TILE_SIZE);
+    const endTileY = Math.floor((topLeftY + size.height) / TILE_SIZE);
     const list: { key: string; z: number; x: number; y: number; left: number; top: number }[] = [];
     for (let tx = startTileX; tx <= endTileX; tx++) {
       for (let ty = startTileY; ty <= endTileY; ty++) {
@@ -96,7 +131,7 @@ export function OfficeMap({
       }
     }
     return list;
-  }, [geoapifyConfigured, zoom, topLeftX, topLeftY]);
+  }, [geoapifyConfigured, zoom, topLeftX, topLeftY, size.width, size.height]);
 
   function project(lat: number, lon: number) {
     const w = latLonToWorld(lat, lon, zoom);
@@ -104,20 +139,21 @@ export function OfficeMap({
   }
 
   function panBy(dx: number, dy: number) {
-    const next = worldToLatLon(centerWorld.x + dx, centerWorld.y + dy, zoom);
-    setCenter(next);
+    setCenter(worldToLatLon(centerWorld.x + dx, centerWorld.y + dy, zoom));
   }
 
-  function focusPin(lat: number, lon: number) {
-    setCenter({ lat, lon });
-  }
-
-  function resetView() {
-    const selected = pins.find((p) => p.id === selectedId);
-    if (selected) setCenter({ lat: selected.lat, lon: selected.lon });
-    else if (origin) setCenter({ lat: origin.lat, lon: origin.lon });
-    else if (pins.length > 0) setCenter({ lat: pins[0].lat, lon: pins[0].lon });
-    else setCenter(DEFAULT_CENTER);
+  function centerOnDestination() {
+    if (selectedPin && origin) {
+      setCenter({ lat: (selectedPin.lat + origin.lat) / 2, lon: (selectedPin.lon + origin.lon) / 2 });
+    } else if (selectedPin) {
+      setCenter({ lat: selectedPin.lat, lon: selectedPin.lon });
+    } else if (origin) {
+      setCenter({ lat: origin.lat, lon: origin.lon });
+    } else if (pins.length > 0) {
+      setCenter({ lat: pins[0].lat, lon: pins[0].lon });
+    } else {
+      setCenter(DEFAULT_CENTER);
+    }
     setZoom(DEFAULT_ZOOM);
   }
 
@@ -134,13 +170,15 @@ export function OfficeMap({
         <div>
           <h2 className="text-base font-semibold text-heading">Interactive office map</h2>
           <p className="text-xs text-secondary">
-            Drag or use the controls to pan and zoom. Select a pin or use the office list.
+            {onMapClick
+              ? "Click anywhere on the map to place the office pin, or drag to pan."
+              : "Drag or scroll to explore. Click any pin to view that office."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Map controls">
           <button
             type="button"
-            onClick={() => panBy(-80, 0)}
+            onClick={() => panBy(-90, 0)}
             className="btn btn-secondary btn-sm px-2.5"
             aria-label="Pan map west"
           >
@@ -148,7 +186,7 @@ export function OfficeMap({
           </button>
           <button
             type="button"
-            onClick={() => panBy(0, -80)}
+            onClick={() => panBy(0, -90)}
             className="btn btn-secondary btn-sm px-2.5"
             aria-label="Pan map north"
           >
@@ -156,7 +194,7 @@ export function OfficeMap({
           </button>
           <button
             type="button"
-            onClick={() => panBy(0, 80)}
+            onClick={() => panBy(0, 90)}
             className="btn btn-secondary btn-sm px-2.5"
             aria-label="Pan map south"
           >
@@ -164,7 +202,7 @@ export function OfficeMap({
           </button>
           <button
             type="button"
-            onClick={() => panBy(80, 0)}
+            onClick={() => panBy(90, 0)}
             className="btn btn-secondary btn-sm px-2.5"
             aria-label="Pan map east"
           >
@@ -186,7 +224,7 @@ export function OfficeMap({
           >
             −
           </button>
-          <button type="button" onClick={resetView} className="btn btn-secondary btn-sm">
+          <button type="button" onClick={centerOnDestination} className="btn btn-secondary btn-sm">
             Center
           </button>
         </div>
@@ -194,9 +232,13 @@ export function OfficeMap({
 
       <div
         ref={viewportRef}
-        className={`relative h-[380px] w-full select-none overflow-hidden bg-canvas ${
+        className={`relative h-[420px] w-full select-none overflow-hidden bg-canvas ${
           onMapClick ? "cursor-crosshair" : "cursor-grab"
         }`}
+        onWheel={(e) => {
+          e.preventDefault();
+          setZoom((z) => (e.deltaY < 0 ? Math.min(18, z + 1) : Math.max(6, z - 1)));
+        }}
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest("button")) return;
           dragRef.current = {
@@ -248,11 +290,18 @@ export function OfficeMap({
         {/* Route polyline overlay */}
         {routePoints.length > 1 && (
           <svg
-            viewBox={`0 0 ${width} ${height}`}
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full"
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
             aria-hidden="true"
           >
+            <polyline
+              fill="none"
+              stroke="white"
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={routeSvgPoints}
+            />
             <polyline
               fill="none"
               stroke="currentColor"
@@ -266,43 +315,60 @@ export function OfficeMap({
         )}
 
         {/* User origin pin */}
-        {origin && (() => {
-          const pos = project(origin.lat, origin.lon);
-          return (
-            <div
-              style={{ left: pos.x, top: pos.y }}
-              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2"
-              title={`Your location: ${origin.label}`}
-            >
-              <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-heading text-[10px] font-bold text-white shadow-card">
-                You
-              </span>
-            </div>
-          );
-        })()}
+        {origin &&
+          (() => {
+            const pos = project(origin.lat, origin.lon);
+            return (
+              <div
+                style={{ left: pos.x, top: pos.y }}
+                className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
+                title={`Your location: ${origin.label}`}
+              >
+                <span className="flex items-center gap-1 rounded-full border-2 border-white bg-heading px-2 py-0.5 text-[11px] font-bold text-white shadow-card">
+                  You
+                </span>
+              </div>
+            );
+          })()}
 
-        {/* Office markers */}
-        {pins.map((pin, index) => {
+        {/* Office pin markers */}
+        {pins.map((pin) => {
           const pos = project(pin.lat, pin.lon);
           const selected = pin.id === selectedId;
+          const showLabel = selected || pin.id === hoveredId;
           return (
             <button
               key={pin.id}
               type="button"
               onClick={() => {
                 onSelect(pin.id);
-                focusPin(pin.lat, pin.lon);
+                setCenter({ lat: pin.lat, lon: pin.lon });
               }}
+              onMouseEnter={() => setHoveredId(pin.id)}
+              onMouseLeave={() => setHoveredId((prev) => (prev === pin.id ? null : prev))}
+              onFocus={() => setHoveredId(pin.id)}
+              onBlur={() => setHoveredId((prev) => (prev === pin.id ? null : prev))}
               aria-label={`Select office ${pin.name}`}
               aria-pressed={selected}
               style={{ left: pos.x, top: pos.y }}
-              className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 px-2 py-0.5 text-xs font-semibold shadow-card transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                selected
-                  ? "scale-110 border-white bg-primary text-white"
-                  : "border-primary bg-frame text-heading hover:scale-105"
+              className={`group absolute -translate-x-1/2 -translate-y-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                selected ? "z-30" : "z-20"
               }`}
             >
-              {index + 1}
+              {showLabel && (
+                <span
+                  className={`pointer-events-none mb-1 block max-w-[220px] truncate rounded-lg border px-2.5 py-1 text-xs font-semibold shadow-card ${
+                    selected
+                      ? "border-primary bg-primary text-white"
+                      : "border-line bg-frame text-heading"
+                  }`}
+                >
+                  {pin.name}
+                </span>
+              )}
+              <span className="flex justify-center">
+                <PinIcon selected={selected} />
+              </span>
             </button>
           );
         })}
@@ -310,17 +376,19 @@ export function OfficeMap({
         {(!geoapifyConfigured || tileErrors > 3) && (
           <div className="pointer-events-none absolute inset-x-3 bottom-3 z-30 rounded-xl border border-line bg-frame/95 px-3 py-2 text-xs text-secondary">
             {!geoapifyConfigured
-              ? "Map tiles are unavailable until GEOAPIFY_API_KEY is configured. Office pins and the list below remain usable."
-              : "Some map tiles could not be loaded right now. Use the office list and external directions links below."}
+              ? "Map tiles are unavailable until GEOAPIFY_API_KEY is configured."
+              : "Some map tiles could not be loaded right now."}
           </div>
         )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-item px-4 py-2 text-xs text-secondary">
         <span>
-          {pins.length === 0
-            ? "No verified office coordinates to plot yet."
-            : `${pins.length} ${pins.length === 1 ? "office" : "offices"} plotted`}
+          {selectedPin
+            ? `Selected: ${selectedPin.name}`
+            : pins.length === 0
+              ? "No verified office coordinates to plot yet."
+              : `${pins.length} ${pins.length === 1 ? "office" : "offices"} on map`}
         </span>
         <span>Map tiles &amp; routing: Powered by Geoapify · © OpenStreetMap contributors</span>
       </div>

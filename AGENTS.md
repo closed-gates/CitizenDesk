@@ -378,3 +378,14 @@ Citizens calculate and save their own estimates. Government employees and admins
 calculations without saving. Rates live in FeeSchedule; citizen snapshots live in FeeEstimate.
 Only models/ accesses these tables. Demo schedules are loaded only on dev with
 node scripts/seed-fees-dev.mjs and are labelled as sample rates in the interface.
+
+## Course project guidelines (CSE471)
+
+- **Team & module schedule**: 3–4 members per group. Each member implements 4 features across 3 lab evaluations: 1st feature in Module 1 (Lab 5), 2nd feature in Module 2 (Lab 6), and 3rd & 4th features in Module 3 (Lab 7). Each member must demonstrate their own features (absence or inability to demonstrate results in zero marks for that feature).
+- **Common workflows (not counted as features)**: Login (SSO / OAuth) + Signup + Logout, Role Management, Profile Management, and Admin Activities are shared workflows implemented collaboratively and do not count as individual member features.
+- **External API integration**: Each member must complete at least one external API integration as a feature (e.g., SMS/Push notifications, Online Payments, Maps/Directions API, Vision, Calendar, Graph, OpenAI/NLP/HuggingFace, etc.).
+- **Tech stack & disallowed tools**: Do not use CMS platforms (WordPress, Drupal, Joomla, Wix, Squarespace, Shopify), core PHP, Firebase, Supabase, or Django.
+- **UI/UX requirements**: Responsive and mobile-friendly layout using Tailwind CSS (no drag-and-drop builders like Elementor/Wix-style editors or ununderstood full-page templates).
+- **Database & real CRUD**: Must use SQL / NoSQL / Local Storage (CitizenDesk uses PostgreSQL via Prisma). Hardcoded data is not accepted; CRUD operations must be real.
+- **Version control**: Maintain individual commit history on GitHub/GitLab/Bitbucket; copy-paste code without commits is penalized.
+- **AI usage & ownership**: AI tools are allowed only for partial code generation and debugging support. Every member must understand and be able to explain all code and perform live frontend and backend modifications during evaluation; failure to explain AI-generated code or make live edits results in zero marks.
