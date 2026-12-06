@@ -4,10 +4,10 @@ import { calculateCombinedFees, type FeeInput, type FeeSelection } from "./fee-c
 export async function listFeeSchedules() {
   const rows = await prisma.feeSchedule.findMany({
     where: { service: { archived: false, form: { isNot: null } } },
-    include: { service: { select: { name: true, category: true } } },
+    include: { service: { select: { name: true, category: true, form: { select: { department: true } } } } },
     orderBy: [{ service: { category: "asc" } }, { service: { name: "asc" } }],
   });
-  return rows.map(({ service, ...schedule }) => ({ ...schedule, name: service.name, category: service.category }));
+  return rows.map(({ service, ...schedule }) => ({ ...schedule, name: service.name, category: service.category, department: service.form?.department }));
 }
 export type FeeServiceOption = Awaited<ReturnType<typeof listFeeSchedules>>[number];
 
@@ -34,6 +34,8 @@ export async function createCombinedFeeEstimate(input: FeeSelection, userId: str
       data: {
         userId, currency: combined.currency, totalCents: combined.total,
         serviceNames: combined.estimates.map(estimate => estimate.service),
+        departments: [...new Set(schedules.filter(schedule => input.services.includes(schedule.slug))
+          .flatMap(schedule => schedule.department ? [schedule.department] : []))],
       },
       select: { id: true },
     }) : null;

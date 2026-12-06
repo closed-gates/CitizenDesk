@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { FeeCalculatorData } from "@/controllers/fees";
 import { AppHeader } from "./app-header";
+import { FeeCancellationForm } from "./fee-cancellation-form";
 import { FeeCalculatorForm } from "./fee-calculator-form";
 
-export function FeeCalculatorView({ viewer, schedules, canManage, payments }: FeeCalculatorData) {
+export function FeeCalculatorView({ viewer, schedules, canManage, payments, pendingPayments, citizen, reviewDepartment, cancellationIds, cancellationQueue }: FeeCalculatorData) {
   return <div className="min-h-dvh">
     <AppHeader name={viewer.name} role={viewer.role} current="/fees" />
     <main className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
@@ -31,6 +32,28 @@ export function FeeCalculatorView({ viewer, schedules, canManage, payments }: Fe
             </Link>
           </li>
         ))}</ul>
+      </section>}
+      {citizen && <section className="panel mt-6 p-5 sm:p-7">
+        <h2 className="text-xl font-semibold">Request payment cancellation</h2>
+        <p className="mt-1 text-sm text-secondary">A government employee must approve your request before the pending payment is removed.</p>
+        {pendingPayments.length === 0 ? <p className="mt-4 text-sm text-secondary">You have no pending payments.</p> :
+          <ul className="mt-4 divide-y divide-line">{pendingPayments.map(payment => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <Link className="font-semibold text-primary" href={`/fees/payments/${payment.id}`}>
+              {new Intl.NumberFormat("en-BD", { style: "currency", currency: payment.currency }).format(payment.totalCents / 100)} · {payment.serviceNames.join(", ")}
+            </Link>
+            {cancellationIds.includes(payment.id) ? <span className="text-sm text-secondary">Awaiting approval</span> : <FeeCancellationForm id={payment.id} />}
+          </li>)}</ul>}
+      </section>}
+      {reviewDepartment && <section className="panel mt-6 p-5 sm:p-7">
+        <h2 className="text-xl font-semibold">Review payment cancellations</h2>
+        {cancellationQueue.length === 0 ? <p className="mt-4 text-sm text-secondary">No requests for your department.</p> :
+          <ul className="mt-4 divide-y divide-line">{cancellationQueue.map(payment => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div>
+              <p className="font-semibold">{new Intl.NumberFormat("en-BD", { style: "currency", currency: payment.currency }).format(payment.totalCents / 100)}</p>
+              <p className="break-all text-sm text-secondary">Payment reference {payment.id}</p>
+            </div>
+            <FeeCancellationForm id={payment.id} review approved={payment.approved} />
+          </li>)}</ul>}
       </section>}
     </main>
   </div>;
