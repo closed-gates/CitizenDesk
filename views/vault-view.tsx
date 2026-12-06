@@ -1,6 +1,7 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- preview uses a locally decrypted in-memory Blob URL */
 
-import { startTransition, useActionState, useMemo, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { AppHeader } from "@/views/app-header";
 import { deleteVaultDocument, saveVaultDocument, type VaultActionState } from "@/controllers/vault-actions";
 import type { VaultDocumentView } from "@/models/vault";
@@ -10,6 +11,9 @@ type VaultType = { formSlug: string; formTitle: string; key: string; name: strin
 type VaultFile = VaultDocumentView;
 
 const MAX = 5 * 1024 * 1024;
+const formatDate = (date: Date | string) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(date));
+
 export function VaultView({ name, types, documents }: { name: string; types: VaultType[]; documents: VaultFile[] }) {
   const sortedTypes = useMemo(() => [...types].sort((a, b) => a.formTitle.localeCompare(b.formTitle) || a.name.localeCompare(b.name)), [types]);
   const groups = useMemo(() => {
@@ -20,8 +24,34 @@ export function VaultView({ name, types, documents }: { name: string; types: Vau
   const [type, setType] = useState("");
   const [state, action, pending] = useActionState<VaultActionState, FormData>(saveVaultDocument, null);
   const [message, setMessage] = useState("");
+  const [preview, setPreview] = useState<{ url: string; fileName: string; contentType: string } | null>(null);
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  const previewObjectUrl = useRef<string | null>(null);
   const labels = useMemo(() => new Map(sortedTypes.map(item => [`${item.formSlug}:${item.key}`, item])), [sortedTypes]);
   const selectedType = type || (sortedTypes[0] ? `${sortedTypes[0].formSlug}:${sortedTypes[0].key}` : "");
+
+  useEffect(() => {
+    if (!preview || !previewDialog.current) return;
+    if (!previewDialog.current.open) previewDialog.current.showModal();
+  }, [preview]);
+
+  useEffect(() => () => {
+    if (previewObjectUrl.current) URL.revokeObjectURL(previewObjectUrl.current);
+  }, []);
+
+  function closePreview() {
+    if (previewObjectUrl.current) URL.revokeObjectURL(previewObjectUrl.current);
+    previewObjectUrl.current = null;
+    setPreview(null);
+  }
+
+  function downloadPreview() {
+    if (!preview) return;
+    const link = document.createElement("a");
+    link.href = preview.url;
+    link.download = preview.fileName;
+    link.click();
+  }
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,8 +82,8 @@ export function VaultView({ name, types, documents }: { name: string; types: Vau
     try {
       const clear = await decryptFile(file);
       const url = URL.createObjectURL(clear);
-      const link = document.createElement("a"); link.href = url; link.download = file.fileName; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      previewObjectUrl.current = url;
+      setPreview({ url, fileName: file.fileName, contentType: clear.type });
     } catch {
       setMessage("Could not open this document. Try again while signed in.");
     }
@@ -90,13 +120,39 @@ export function VaultView({ name, types, documents }: { name: string; types: Vau
           {documents.map(file => {
             const item = labels.get(`${file.formSlug}:${file.documentKey}`);
             return <li key={file.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="min-w-0"><p className="font-medium text-ink">{item?.name ?? file.fileName}</p><p className="text-sm text-secondary">{item?.formTitle ?? file.formSlug} · {file.fileName} · {new Date(file.uploadedAt).toLocaleDateString()}</p></div>
-              <div className="flex gap-2"><button type="button" onClick={() => openFile(file)} className="btn btn-secondary btn-sm">Decrypt and download</button>
+              <div className="min-w-0"><p className="font-medium text-ink">{item?.name ?? file.fileName}</p><p className="text-sm text-secondary">{item?.formTitle ?? file.formSlug} · {file.fileName} · {formatDate(file.uploadedAt)}</p></div>
+              <div className="flex gap-2"><button type="button" onClick={() => openFile(file)} className="btn btn-secondary btn-sm">View document</button>
                 <form action={deleteVaultDocument}><input type="hidden" name="form" value={file.formSlug}/><input type="hidden" name="document" value={file.documentKey}/><button type="submit" className="btn btn-secondary btn-sm">Delete</button></form></div>
             </li>;
           })}
         </ul> : <p className="mt-3 text-sm text-secondary">Your encrypted files will appear here. Choose a document type above to add one.</p>}
       </section>
     </main>
+    <dialog
+      ref={previewDialog}
+      aria-labelledby="vault-preview-title"
+      onClose={closePreview}
+      className="m-auto w-[min(96vw,1000px)] max-h-[92dvh] overflow-hidden rounded-2xl border border-line bg-frame p-0 text-ink shadow-frame backdrop:bg-ink/50"
+    >
+      {preview && <div className="flex max-h-[92dvh] flex-col">
+        <header className="flex items-center justify-between gap-4 border-b border-line-divider px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <h2 id="vault-preview-title" className="text-base font-semibold">Document preview</h2>
+            <p className="truncate text-sm text-secondary">{preview.fileName}</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={downloadPreview} className="btn btn-secondary btn-sm">Download</button>
+            <button type="button" onClick={() => previewDialog.current?.close()} className="btn btn-secondary btn-sm">Close</button>
+          </div>
+        </header>
+        <div className="min-h-0 overflow-auto bg-canvas p-2 sm:p-4">
+          {preview.contentType === "application/pdf" ? (
+            <iframe title={`Preview of ${preview.fileName}`} src={preview.url} className="h-[72dvh] min-h-80 w-full rounded-lg bg-frame" />
+          ) : (
+            <img src={preview.url} alt={`Preview of ${preview.fileName}`} className="mx-auto max-h-[72dvh] max-w-full rounded-lg object-contain" />
+          )}
+        </div>
+      </div>}
+    </dialog>
   </div>;
 }

@@ -28,7 +28,7 @@ export function VerificationBadge({ verifiedAt }: { verifiedAt: Date | null }) {
       {label(s)}
       {verifiedAt && (
         <span className="text-muted">
-          · {new Date(verifiedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+          · {new Date(verifiedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" })}
         </span>
       )}
     </span>

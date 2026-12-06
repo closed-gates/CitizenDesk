@@ -5,6 +5,9 @@ import { restoreVaultDocumentForCitizen } from "@/controllers/vault-actions";
 import type { VaultRecoveryPageData } from "@/controllers/vault";
 import { AppHeader } from "./app-header";
 
+const formatDate = (date: Date | string) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(date));
+
 export function VaultRecoveryView({ name, documents }: VaultRecoveryPageData) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState("");
@@ -48,7 +51,7 @@ export function VaultRecoveryView({ name, documents }: VaultRecoveryPageData) {
           {available.map(file => <li key={file.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
             <div className="min-w-0">
               <p className="font-medium text-ink">{file.documentName} · {file.citizen.name}</p>
-              <p className="break-all text-sm text-secondary">{file.citizen.email} · {file.fileName} · deleted {new Date(file.deletedAt!).toLocaleDateString()}</p>
+              <p className="break-all text-sm text-secondary">{file.citizen.email} · {file.fileName} · deleted {formatDate(file.deletedAt!)}</p>
               {!file.recoverable && <p className="mt-1 text-sm text-danger">This file has no usable recovery key.</p>}
             </div>
             <button type="button" onClick={() => void restore(file)} disabled={!file.recoverable || busy === file.id || reason.trim().length < 10} className="btn btn-secondary btn-sm">
