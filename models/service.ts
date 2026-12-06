@@ -37,6 +37,21 @@ export const saveAnswers = (userId: string, serviceId: string, answers: Answers,
     create: { userId, serviceId, answers, checkedKeys },
   });
 
+export async function setSavedChecklistDocumentChecked(userId: string, serviceSlug: string, documentKey: string, checked: boolean) {
+  const saved = await prisma.savedChecklist.findFirst({
+    where: { userId, service: { slug: serviceSlug } },
+    select: { serviceId: true, checkedKeys: true },
+  });
+  if (!saved) return;
+  const keys = new Set(parseCheckedKeys(saved.checkedKeys));
+  if (checked) keys.add(documentKey);
+  else keys.delete(documentKey);
+  await prisma.savedChecklist.update({
+    where: { userId_serviceId: { userId, serviceId: saved.serviceId } },
+    data: { checkedKeys: [...keys] },
+  });
+}
+
 export const deleteSavedChecklist = (userId: string, serviceId: string) =>
   prisma.savedChecklist.deleteMany({ where: { userId, serviceId } });
 

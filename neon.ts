@@ -8,4 +8,15 @@ export default defineConfig({
     // Citizen document vault. Private: every read and write needs a credential.
     "citizen-vault": { access: "private" },
   },
+  functions: {
+    vaultpurge: { name: "Vault deleted document cleanup", source: "./functions/vaultpurge.ts" },
+  },
+  triggers: {
+    "purge-expired-vault-documents": {
+      type: "schedule",
+      function: "vaultpurge",
+      cron: "0 0 * * *",
+      functionPath: "/purge",
+    },
+  },
 });

@@ -4,6 +4,7 @@
 
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
+import { hasDepartment } from "@/models/department-record";
 import { createProfile } from "@/models/profile";
 import { validateSignup } from "@/models/validation";
 import type { FormState } from "./types";
@@ -23,6 +24,7 @@ export async function logIn(_prev: FormState, formData: FormData): Promise<FormS
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = validateSignup(Object.fromEntries(formData));
   if (!parsed.ok) return { error: parsed.error };
+  if (parsed.data.department && !(await hasDepartment(parsed.data.department))) return { error: "Choose an available department." };
   const { name, email, password, ...profile } = parsed.data;
 
   const { data, error } = await auth.signUp.email({ name, email, password });

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { DEPARTMENTS } from "./departments.ts";
 
 const text = z.string().trim().min(1);
 const key = text.regex(/^[A-Za-z][A-Za-z0-9_]*$/).refine(value =>
@@ -48,6 +47,6 @@ export const catalogEntry = z.object({
   name: text, agency: text, summary: text, category: z.enum(["identity","transport","tax","land","business","health","education","utilities","legal"]),
   sourceUrl: url, verifiedAt: z.iso.date().nullable(),
   sourceLinks: z.array(z.object({ label: text, url })),
-  department: z.enum(DEPARTMENTS), definition: formContent,
+  department: z.string().trim().min(2).max(120), definition: formContent,
 });
 export type CatalogEntry = z.infer<typeof catalogEntry>;

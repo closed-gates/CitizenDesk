@@ -32,7 +32,7 @@ export async function changeService(_previous: string, data: FormData): Promise<
       throw error;
     }
   }
-  for (const path of ["/forms", "/directory", "/checklist", "/dashboard", "/walkthrough", "/applications"])
+  for (const path of ["/forms", "/directory", "/checklist", "/dashboard", "/walkthrough", "/applications", "/vault"])
     revalidatePath(path, "layout");
   redirect("/forms/manage");
 }

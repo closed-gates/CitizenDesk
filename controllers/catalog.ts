@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { CATEGORIES } from "@/models/directory";
-import { DEPARTMENTS } from "@/models/departments";
+import { listDepartments } from "@/models/department-record";
 import { catalogScope } from "@/models/roles";
 import { managementEntry, managementList } from "@/models/service-form";
 import { requireProfile } from "./session";
@@ -19,7 +19,7 @@ export async function loadCatalog(params: Promise<{ edit?: string; add?: string 
   if (edit && !entry) notFound();
   return {
     viewer: { name: profile.name, role: profile.role }, services: await managementList(scope),
-    editing: !!edit || add === "1", entry, categories: CATEGORIES, departments: scope ? [scope] : DEPARTMENTS,
+    editing: !!edit || add === "1", entry, categories: CATEGORIES, departments: scope ? [scope] : await listDepartments(),
   };
 }
 

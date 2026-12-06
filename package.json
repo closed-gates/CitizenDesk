@@ -24,6 +24,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1175.0",
     "@neon/auth": "^0.8.2",
     "@neon/config": "^1.14.0",
+    "@neon/functions": "^0.11.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "next": "16.4.6",

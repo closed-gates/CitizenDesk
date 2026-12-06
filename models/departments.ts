@@ -21,4 +21,15 @@ export const DEPARTMENTS = [
   "Ministry of Foreign Affairs",
 ] as const;
 
-export type Department = (typeof DEPARTMENTS)[number];
+// Stored department names are managed by admins; known defaults seed development only.
+export type Department = string;
+
+export type DepartmentUsage = { employees: number; forms: number; guides: number; offices: number };
+
+export function departmentDeletionBlocker(usage: DepartmentUsage) {
+  if (usage.employees) return "Reassign employees before deleting this department.";
+  if (usage.forms) return "Move or withdraw this department's forms first.";
+  if (usage.guides) return "Move or remove this department's guides first.";
+  if (usage.offices) return "Move or remove this department's offices first.";
+  return null;
+}

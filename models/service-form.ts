@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import type { FormDefinition } from "./application-form";
 import type { CatalogEntry } from "./catalog-rules";
 import type { Department } from "./departments";
+import { removeVaultDocumentTypes } from "./vault";
 
 type FormRow = { slug: string; department: string; definition: unknown };
 
@@ -47,12 +48,13 @@ export async function managementEntry(slug: string, department: string | null): 
 
 export async function saveCatalogEntry(entry: CatalogEntry, creating: boolean, scope: string | null) {
   const { slug, department, definition, verifiedAt, ...service } = entry;
+  if (!await prisma.department.findUnique({ where: { name: department }, select: { name: true } })) return false;
   if (scope !== null && scope !== department) return false;
   const data = { ...service, verifiedAt: verifiedAt ? new Date(verifiedAt) : null };
   if (creating) {
     await prisma.service.create({ data: { ...data, slug, form: { create: { department, definition } } } });
   } else {
-    await prisma.$transaction(async tx => {
+    const retired = await prisma.$transaction(async tx => {
       const previous = await tx.serviceForm.findUniqueOrThrow({
         where: { slug, department: scope ?? undefined },
       });
@@ -65,7 +67,10 @@ export async function saveCatalogEntry(entry: CatalogEntry, creating: boolean, s
         where: { slug, archived: false, form: { is: { department: scope ?? undefined } } },
         data: { ...data, form: { update: { definition, department } } },
       });
+      const kept = new Set(definition.documents.map(document => document.key));
+      return (previous.definition as CatalogEntry["definition"]).documents.map(document => document.key).filter(key => !kept.has(key));
     });
+    if (retired.length) await removeVaultDocumentTypes(slug, retired);
   }
   return true;
 }
@@ -74,5 +79,6 @@ export async function withdrawCatalogEntry(slug: string, department: string | nu
   const result = await prisma.service.updateMany({
     where: { slug, archived: false, form: { is: { department: department ?? undefined } } }, data: { archived: true },
   });
+  if (result.count === 1) await removeVaultDocumentTypes(slug);
   return result.count === 1;
 }

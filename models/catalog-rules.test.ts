@@ -10,7 +10,7 @@ test("each seeded form has valid editable fields, upload rules and a selectable 
   const forms = [...FORMS, ...catalogTemplates];
   assert.equal(new Set(forms.map(form => form.slug)).size, forms.length);
   for (const form of forms) {
-    assert.ok(DEPARTMENTS.includes(form.department), form.slug);
+    assert.ok(DEPARTMENTS.some(department => department === form.department), form.slug);
     const checked = formContent.safeParse(form);
     assert.ok(checked.success, form.slug + ": " + checked.error?.message);
   }

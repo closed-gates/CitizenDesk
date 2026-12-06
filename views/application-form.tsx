@@ -9,6 +9,7 @@ import type { DraftState } from "@/controllers/types";
 import type { UploadedDocument } from "@/models/application-document";
 import type { DraftValues, Field, FormDefinition } from "@/models/application-form";
 import { DocumentUploads } from "./document-uploads";
+import type { VaultDocumentView } from "@/models/vault";
 
 // Display only: the server's isShown() decides what is saved.
 const shown = (item: { showWhen?: Record<string, string[]> }, values: DraftValues) =>
@@ -22,12 +23,14 @@ export function ApplicationForm({
   editable,
   values: initial,
   uploads,
+  vaultDocuments = [],
   resubmit = false,
 }: {
   form: FormDefinition;
   editable: boolean;
   values: DraftValues;
   uploads: UploadedDocument[];
+  vaultDocuments?: VaultDocumentView[];
   resubmit?: boolean; // after a rejection
 }) {
   const [values, setValues] = useState<DraftValues>(initial);
@@ -80,6 +83,7 @@ export function ApplicationForm({
         documents={form.documents}
         values={values}
         uploads={uploads}
+        vaultDocuments={vaultDocuments}
         editable={editable}
       />
 

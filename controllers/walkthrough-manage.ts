@@ -1,7 +1,7 @@
 // CONTROLLER: loaders for creating and editing walkthrough guides.
 // Citizens and unapproved employees get 404. Employees are limited to their department.
 import { notFound } from "next/navigation";
-import { DEPARTMENTS } from "@/models/departments";
+import { listDepartments } from "@/models/department-record";
 import { CATEGORIES } from "@/models/directory";
 import { catalogScope } from "@/models/roles";
 import {
@@ -40,7 +40,7 @@ export async function loadWalkthroughManagement(params: Promise<{ edit?: string;
     guide,
     services,
     categories: CATEGORIES,
-    departments: scope ? [scope] : DEPARTMENTS,
+    departments: scope ? [scope] : await listDepartments(),
     guides: edit || add === "1" ? [] : await listManagedWalkthroughs(scope),
     notice: error === "1" ? "That guide is not in your department." : null,
   };
