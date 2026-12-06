@@ -11,3 +11,7 @@ export function paymentStatus(event: string, paymentStatus: string) {
   if (paymentStatus === "paid") return "PAID";
   return "PENDING";
 }
+
+export function canDeleteCancelledCheckout(status: string | null, paymentStatus: string) {
+  return status === "expired" && paymentStatus === "unpaid";
+}

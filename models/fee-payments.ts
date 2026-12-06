@@ -11,6 +11,13 @@ export const listOwnFeePayments = (userId: string) =>
     select: { id: true, status: true, totalCents: true, currency: true, createdAt: true },
   });
 
+export const listOwnPendingFeePayments = (userId: string) =>
+  prisma.feePayment.findMany({
+    where: { userId, status: "PENDING", stripeSessionId: { not: null } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, totalCents: true, currency: true, serviceNames: true },
+  });
+
 export async function attachCheckout(id: string, sessionId: string) {
   const updated = await prisma.feePayment.updateMany({
     where: { id, OR: [{ stripeSessionId: null }, { stripeSessionId: sessionId }] },

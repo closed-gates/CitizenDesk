@@ -261,7 +261,7 @@ model FeePayment {
   stripeIntentId  String?          @unique
   createdAt       DateTime         @default(now())
   paidAt          DateTime?
-  events          FeePaymentEvent[]
+  departments     String[]         @default([])
 
   @@index([userId, createdAt])
 }
@@ -269,11 +269,23 @@ model FeePayment {
 model FeePaymentEvent {
   id          String           @id // Stripe event ID, unique across webhook retries.
   paymentId   String
-  payment     FeePayment       @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  // Retained after an approved unpaid cancellation deletes the payment.
   type        String
   outcome     FeePaymentStatus
   occurredAt  DateTime
   recordedAt  DateTime         @default(now())
 
   @@index([paymentId, recordedAt])
+}
+
+model FeeCancellation {
+  paymentId   String
+  department  String
+  requestedAt DateTime  @default(now())
+  approvedAt  DateTime?
+  approvedBy  String?
+  completedAt DateTime?
+
+  @@id([paymentId, department])
+  @@index([department, completedAt])
 }

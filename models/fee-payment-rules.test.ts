@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { paymentStatus } from "./fee-payment-rules.ts";
+import { canDeleteCancelledCheckout, paymentStatus } from "./fee-payment-rules.ts";
 import { canPayGovernmentFees } from "./roles.ts";
 
 test("Checkout completion confirms a fee only after Stripe marks it paid", () => {
@@ -16,4 +16,11 @@ test("Payment access requires an active citizen account", () => {
   assert.equal(canPayGovernmentFees({ role: "CITIZEN", status: "ACTIVE" }), true);
   assert.equal(canPayGovernmentFees({ role: "CITIZEN", status: "PENDING" }), false);
   assert.equal(canPayGovernmentFees({ role: "ADMIN", status: "ACTIVE" }), false);
+});
+
+test("Cancellation only removes an expired, unpaid Checkout session", () => {
+  assert.equal(canDeleteCancelledCheckout("expired", "unpaid"), true);
+  assert.equal(canDeleteCancelledCheckout("open", "unpaid"), false);
+  assert.equal(canDeleteCancelledCheckout("complete", "unpaid"), false);
+  assert.equal(canDeleteCancelledCheckout("expired", "paid"), false);
 });
