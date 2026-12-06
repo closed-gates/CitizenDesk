@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { calculateFeeAction } from "@/controllers/fee-actions";
+import { FeeCheckoutButton } from "./fee-payment-controls";
 import type { FeeServiceOption } from "@/models/fees";
 
 export function FeeCalculatorForm({ schedules }: { schedules: FeeServiceOption[] }) {
@@ -125,8 +126,11 @@ export function FeeCalculatorForm({ schedules }: { schedules: FeeServiceOption[]
           </div>
           <p className="mt-4 rounded-xl bg-protect p-4 text-sm text-secondary">
             {estimate.sample ? "Sample rates. " : ""}Working days exclude Fridays and Saturdays. Public holidays and office delays can change these estimates.
-            {estimate.estimates.every(item => item.id) && <span className="mt-2 block">All selected service estimates saved to your account.</span>}
           </p>
+          {estimate.paymentId && <div className="mt-5 space-y-2">
+            <p className="text-sm text-secondary">Stripe test mode. No money will be charged.</p>
+            <FeeCheckoutButton key={estimate.paymentId} id={estimate.paymentId} label="Pay fees with Stripe (test)" />
+          </div>}
           <Link href="/dashboard" className="btn btn-primary mt-5 w-full">Return to dashboard →</Link>
           <button type="button" onClick={() => setShowResult(false)} className="btn btn-secondary mt-3 w-full">← Change my details</button>
         </section>

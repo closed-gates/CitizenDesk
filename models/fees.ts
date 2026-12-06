@@ -11,17 +11,17 @@ export async function listFeeSchedules() {
 }
 export type FeeServiceOption = Awaited<ReturnType<typeof listFeeSchedules>>[number];
 
-export async function createCombinedFeeEstimate(input: FeeSelection, userId: string | null) {
+export async function createCombinedFeeEstimate(input: FeeSelection, userId: string | null, allowTestPayment = false) {
   const schedules = await listFeeSchedules();
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date());
   const combined = calculateCombinedFees(schedules, input, today);
   if (!combined) return null;
-  if (!userId) return { ...combined, estimates: combined.estimates.map(estimate => ({ ...estimate, id: null as string | null })) };
+  if (!userId) return { ...combined, paymentId: undefined, estimates: combined.estimates.map(estimate => ({ ...estimate, id: null as string | null })) };
 
-  const saved = await prisma.$transaction(combined.estimates.map(estimate =>
-    prisma.feeEstimate.create({
+  const { saved, paymentId } = await prisma.$transaction(async tx => {
+    const saved = await Promise.all(combined.estimates.map(estimate => tx.feeEstimate.create({
       data: {
         userId, serviceSlug: estimate.serviceSlug,
         input: { service: estimate.serviceSlug, speed: input.speed, age: input.age, penalty: input.penalty },
@@ -29,7 +29,17 @@ export async function createCombinedFeeEstimate(input: FeeSelection, userId: str
       },
       select: { id: true },
     })));
-  return { ...combined, estimates: combined.estimates.map((estimate, index) => ({ ...estimate, id: saved[index].id })) };
+    const payable = allowTestPayment && combined.currency === "BDT" && combined.total > 0 && combined.total <= 99_999_999;
+    const payment = payable ? await tx.feePayment.create({
+      data: {
+        userId, currency: combined.currency, totalCents: combined.total,
+        serviceNames: combined.estimates.map(estimate => estimate.service),
+      },
+      select: { id: true },
+    }) : null;
+    return { saved, paymentId: payment?.id };
+  });
+  return { ...combined, paymentId, estimates: combined.estimates.map((estimate, index) => ({ ...estimate, id: saved[index].id })) };
 }
 
 export async function createFeeEstimate(input: FeeInput, userId: string | null) {
