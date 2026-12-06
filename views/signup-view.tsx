@@ -4,7 +4,7 @@ import { signUp } from "@/controllers/auth";
 import { AccountTypeFields, PhoneField } from "./account-fields";
 import { AuthForm } from "./auth-form";
 
-export function SignupView() {
+export function SignupView({ departments }: { departments: string[] }) {
   return (
     <>
       <h1 className="text-3xl font-bold tracking-tight">Create your account</h1>
@@ -12,7 +12,7 @@ export function SignupView() {
 
       <AuthForm action={signUp} submitLabel="Create account" pendingLabel="Creating account…">
         <div className="signup-fields space-y-4">
-          <AccountTypeFields />
+          <AccountTypeFields departments={departments} />
 
           <div>
             <label htmlFor="name" className="field-label">

@@ -28,18 +28,28 @@ export function reviewPendingEmployee(userId: string, decision: "ACTIVE" | "REJE
   });
 }
 
+export function updateAccountDetails(userId: string, data: { name: string; phone: string }) {
+  return prisma.profile.update({ where: { userId }, data });
+}
+
+export function syncAccountEmail(userId: string, email: string) {
+  return prisma.profile.update({ where: { userId }, data: { email } });
+}
+
 // Everything the admin dashboard shows.
 export async function getAdminOverview() {
-  const [byRole, pending, recent] = await Promise.all([
+  const [byRole, pending, recent, employees] = await Promise.all([
     prisma.profile.groupBy({ by: ["role"], _count: true }),
     prisma.profile.findMany({ where: { role: "GOV_EMPLOYEE", status: "PENDING" }, orderBy: { createdAt: "asc" } }),
     prisma.profile.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
+    prisma.profile.findMany({ where: { role: "GOV_EMPLOYEE" }, orderBy: [{ department: "asc" }, { name: "asc" }] }),
   ]);
   const count = (role: Profile["role"]) => byRole.find((row) => row.role === role)?._count ?? 0;
   return {
     counts: { citizens: count("CITIZEN"), employees: count("GOV_EMPLOYEE"), admins: count("ADMIN") },
     pending,
     recent,
+    employees,
   };
 }
 

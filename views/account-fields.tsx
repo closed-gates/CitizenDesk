@@ -1,4 +1,3 @@
-import { DEPARTMENTS } from "@/controllers/options";
 
 // Fields shared by the sign-up form and the account-setup step shown after a first Google sign-in.
 
@@ -10,7 +9,7 @@ const ACCOUNT_TYPES = [
 
 // Wrap these in an element with class `signup-fields`: CSS shows the department block only
 // while "Government employee" is picked. Required-ness is checked on the server.
-export function AccountTypeFields() {
+export function AccountTypeFields({ departments }: { departments: string[] }) {
   return (
     <>
       <fieldset>
@@ -49,7 +48,7 @@ export function AccountTypeFields() {
           </label>
           <select id="department" name="department" defaultValue="" className="field-input">
             <option value="">Choose your department…</option>
-            {DEPARTMENTS.map((department) => (
+            {departments.map((department) => (
               <option key={department}>{department}</option>
             ))}
           </select>

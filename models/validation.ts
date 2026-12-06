@@ -1,5 +1,5 @@
 // Sign-up input rules. Only import-free modules, so `npm test` can run it directly.
-import { DEPARTMENTS, type Department } from "./departments.ts";
+import type { Department } from "./departments.ts";
 
 export const SIGNUP_ROLES = ["CITIZEN", "GOV_EMPLOYEE"] as const; // ADMIN is never self-selected
 export type SignupRole = (typeof SIGNUP_ROLES)[number];
@@ -21,7 +21,7 @@ export function validateProfile(raw: Record<string, unknown>): Result<ProfileInp
   if (phone.replace(/\D/g, "").length < 7 || !/^\+?[\d\s()-]{7,20}$/.test(phone))
     return { ok: false, error: "Enter a valid phone number, for example 01712 345678." };
   if (!SIGNUP_ROLES.includes(role as SignupRole)) return { ok: false, error: "Choose an account type." };
-  if (role === "GOV_EMPLOYEE" && !DEPARTMENTS.includes(department as Department))
+  if (role === "GOV_EMPLOYEE" && department.length < 2)
     return { ok: false, error: "Choose the department you work for." };
 
   return {

@@ -2,7 +2,7 @@
 
 import { notFound } from "next/navigation";
 import { autocompleteLocation, isGeoapifyConfigured } from "@/lib/geoapify";
-import { DEPARTMENTS } from "@/models/departments";
+import { listDepartments } from "@/models/department-record";
 import {
   getManagedOffice,
   listAllOffices,
@@ -64,7 +64,7 @@ export async function loadOfficeManagement(params: Promise<{ edit?: string; add?
     office,
     offices,
     services,
-    departments: scope ? [scope] : [...DEPARTMENTS],
+    departments: scope ? [scope] : await listDepartments(),
     geoapifyConfigured: isGeoapifyConfigured(),
   };
 }

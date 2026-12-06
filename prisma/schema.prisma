@@ -39,6 +39,11 @@ model Profile {
   @@index([role, status])
 }
 
+model Department {
+  name      String   @id
+  createdAt DateTime @default(now())
+}
+
 // ---------- Module 1: services and document checklists ----------
 // A service's checklist questions and documents are defined on its application form
 // (ServiceForm, linked by slug), so the checklist and the upload step agree.
@@ -183,6 +188,41 @@ model ApplicationDocument {
   uploadedAt    DateTime    @default(now())
 
   @@unique([applicationId, documentKey]) // one file per document; uploading again replaces it
+}
+
+// File bytes stay encrypted in Neon Object Storage. The application holds a wrapped per-account,
+// per-document-type AES key so citizens can use other devices and active admins can recover files.
+model VaultDocument {
+  id          String   @id @default(cuid())
+  userId      String
+  formSlug    String
+  documentKey String
+  fileName    String
+  contentType String
+  size        Int
+  salt        String
+  iv          String
+  wrappedKey  String?
+  storageKey  String
+  uploadedAt  DateTime @default(now())
+  deletedAt   DateTime?
+
+  @@unique([userId, formSlug, documentKey])
+  @@index([userId])
+  @@index([deletedAt])
+}
+
+model VaultRecoveryAudit {
+  id         String   @id @default(cuid())
+  adminId    String
+  citizenId  String
+  formSlug   String
+  documentKey String
+  reason     String
+  createdAt  DateTime @default(now())
+
+  @@index([citizenId, createdAt])
+  @@index([adminId, createdAt])
 }
 
 // ---------- Module 1: fee and timeline calculator (owned by another member) ----------

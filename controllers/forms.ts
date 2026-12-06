@@ -7,6 +7,7 @@ import { canCitizenEdit } from "@/models/application-workflow";
 import { withFeeChoices, type FormDefinition } from "@/models/application-form";
 import { listForms, findForm } from "@/models/service-form";
 import { feeChoicesFor } from "@/models/walkthrough-record";
+import { listVaultDocuments } from "@/models/vault";
 import { catalogScope, canSaveProgress } from "@/models/roles";
 import { requireProfile } from "./session";
 
@@ -49,6 +50,7 @@ export async function loadForm(slug: string) {
     editable: !!currentForm && isCitizen && (!application || canCitizenEdit(application.status)),
     // Signed links to the citizen's own uploads; nobody else's application is ever loaded here.
     uploads: application ? await documentsWithLinks(application.id) : [],
+    vaultDocuments: isCitizen ? await listVaultDocuments(profile.userId) : [],
     application: application && {
       id: application.id,
       status: application.status,

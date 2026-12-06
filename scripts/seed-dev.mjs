@@ -4,6 +4,7 @@
 import { config } from "dotenv";
 import { FORMS } from "../models/form-definitions.ts";
 import { catalogTemplates } from "../models/catalog-templates.ts";
+import { DEPARTMENTS } from "../models/departments.ts";
 import pg from "pg";
 
 config({ path: ".env.local", quiet: true });
@@ -319,6 +320,9 @@ const client = new pg.Client({
 await client.connect();
 try {
   await client.query("BEGIN");
+  for (const department of DEPARTMENTS) {
+    await client.query('INSERT INTO "Department" (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [department]);
+  }
   const templates = new Map([...FORMS, ...catalogTemplates].map(form => [form.slug, form]));
   for (const s of services) {
     const form = templates.get(s.slug);

@@ -13,9 +13,11 @@ import { findForm } from "@/models/service-form";
 import { canReviewServiceRules, canSaveProgress, isActiveAdmin } from "@/models/roles";
 import { countSavedChecklists, findServiceBySlug, getSavedChecklist, listServices } from "@/models/service";
 import { requireProfile } from "./session";
+import { listCitizenDocumentKeys } from "@/models/vault";
 
 export const toItems = (documents: { key: string; name: string; detail: string; required: boolean }[]) =>
-  documents.map(({ key, name, detail, required }) => ({ id: key, name, detail, required }));
+  documents.map(({ key, name, detail, required }) => ({ id: key, name, detail, required }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
 export async function loadServiceList() {
   const profile = await requireProfile();
@@ -35,6 +37,7 @@ export async function loadChecklist(slug: string) {
   const questions = checklistQuestions(form);
   const canSave = canSaveProgress(profile);
   const saved = canSave ? await getSavedChecklist(profile.userId, service.id) : null;
+  const uploadedKeys = canSave ? await listCitizenDocumentKeys(profile.userId, slug) : [];
   const savedAnswers = saved?.answers ?? null;
   const savedCheckedKeys = saved?.checkedKeys ?? [];
   return {
@@ -44,7 +47,7 @@ export async function loadChecklist(slug: string) {
     questions,
     canSave,
     savedAnswers,
-    savedCheckedKeys,
+    savedCheckedKeys: [...new Set([...savedCheckedKeys, ...uploadedKeys])],
     // A saved checklist opens already built, so the citizen sees their list straight away.
     savedItems: savedAnswers ? toItems(applicableDocuments(form, savedAnswers)) : null,
     rules: canReviewServiceRules(profile)

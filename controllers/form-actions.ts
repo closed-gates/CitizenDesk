@@ -13,6 +13,9 @@ import { loadPublishedForm } from "./forms";
 import { canSaveProgress } from "@/models/roles";
 import { checkUpload, cleanFileName } from "@/models/upload";
 import { requireProfile } from "./session";
+import { citizenHasDocument, storeVaultDocument } from "@/models/vault";
+import { setSavedChecklistDocumentChecked } from "@/models/service";
+import { wrapVaultKey } from "@/lib/vault-key";
 import type { DraftState } from "./types";
 
 export async function saveDraftAction(_prev: DraftState, formData: FormData): Promise<DraftState> {
@@ -85,13 +88,28 @@ export async function uploadDocumentAction(_prev: DraftState, formData: FormData
   const bytes = new Uint8Array(await file.arrayBuffer());
   const checked = checkUpload(bytes);
   if (!checked.ok) return { error: checked.error };
+  const encrypted = formData.get("vaultCiphertext");
+  const salt = String(formData.get("vaultSalt") ?? "");
+  const iv = String(formData.get("vaultIv") ?? "");
+  const rawKey = String(formData.get("vaultKey") ?? "");
+  if (!(encrypted instanceof File) || encrypted.size !== bytes.length + 16 || !/^[A-Za-z0-9_-]{20,32}$/.test(salt) || !/^[A-Za-z0-9_-]{14,20}$/.test(iv) || !/^[A-Za-z0-9_-]{43}$/.test(rawKey))
+    return { error: "The encrypted vault copy could not be prepared. Reload and try the upload again." };
 
   await storeDocument(target.application.id, target.document.key, {
     bytes,
     ...checked.data,
     fileName: cleanFileName(file.name),
   });
+  await storeVaultDocument({
+    userId: target.application.userId, formSlug: target.form.slug, documentKey: target.document.key,
+    fileName: cleanFileName(file.name), contentType: checked.data.contentType, size: bytes.length, salt, iv, wrappedKey: wrapVaultKey(rawKey),
+    bytes: new Uint8Array(await encrypted.arrayBuffer()),
+  });
+  await setSavedChecklistDocumentChecked(target.application.userId, target.form.slug, target.document.key, true);
   revalidatePath(`/forms/${target.form.slug}`);
+  revalidatePath(`/checklist/${target.form.slug}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/vault");
   return { savedAt: new Date().toISOString() };
 }
 
@@ -99,6 +117,14 @@ export async function removeDocumentAction(_prev: DraftState, formData: FormData
   const target = await documentTarget(formData);
   if ("error" in target) return { error: target.error };
   await removeDocument(target.application.id, target.document.key);
+  await setSavedChecklistDocumentChecked(
+    target.application.userId,
+    target.form.slug,
+    target.document.key,
+    await citizenHasDocument(target.application.userId, target.form.slug, target.document.key),
+  );
   revalidatePath(`/forms/${target.form.slug}`);
+  revalidatePath(`/checklist/${target.form.slug}`);
+  revalidatePath("/dashboard");
   return { savedAt: new Date().toISOString() };
 }

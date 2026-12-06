@@ -43,6 +43,7 @@ export function ChecklistForm({
   const [state, formAction, pending] = useActionState(
     async (prev: ChecklistState, formData: FormData) => {
       const next = await checklistAction(prev, formData);
+      if (next?.items) setCheckedKeys(next.checkedKeys ?? []);
       if (next?.saved) {
         const savedKeys = next.checkedKeys ?? [];
         setHasSavedChecklist(true);

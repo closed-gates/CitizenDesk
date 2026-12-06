@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   redirects: async () => [{ source: "/", destination: "/dashboard", permanent: false }],
   cacheComponents: true,
   experimental: {
-    // Document uploads go through Server Actions: 5 MB files (models/upload.ts) plus form overhead.
-    serverActions: { bodySizeLimit: "6mb" },
+    // Application uploads include both the readable review copy and its encrypted vault copy.
+    serverActions: { bodySizeLimit: "12mb" },
   },
   partialPrefetching: true,
   turbopack: {

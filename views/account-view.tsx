@@ -1,0 +1,98 @@
+"use client";
+// VIEW: account details and identity settings. Server actions enforce ownership and role.
+import { useState } from "react";
+import { changeAccountPassword, syncVerifiedAccountEmail, updateAccount } from "@/controllers/account";
+import type { Profile } from "@/models/profile";
+import { AppHeader, ROLE_LABEL } from "./app-header";
+
+export function AccountView({ profile }: { profile: Profile }) {
+  const [details, setDetails] = useState("");
+  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailAddress, setEmailAddress] = useState(profile.email);
+  const [otp, setOtp] = useState("");
+  const [sending, setSending] = useState(false);
+  const [emailError, setEmailError] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
+
+  async function saveDetails(formData: FormData) {
+    const result = await updateAccount(formData);
+    setDetails(result.error ?? result.success ?? "");
+  }
+  async function savePassword(formData: FormData) {
+    const result = await changeAccountPassword(formData);
+    setPassword(result.error ?? result.success ?? "");
+  }
+  async function requestEmailCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSending(true); setEmailError("");
+    const newEmail = emailAddress.trim().toLowerCase();
+    try {
+      const response = await fetch("/api/auth/email-otp/request-email-change", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ newEmail }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.error) throw new Error(result.message ?? result.error?.message ?? "Could not send a verification code.");
+      setEmailSent(true);
+    } catch (error) { setEmailError(error instanceof Error ? error.message : "Could not send a verification code."); }
+    finally { setSending(false); }
+  }
+  async function confirmEmail(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSending(true); setEmailError("");
+    try {
+      const response = await fetch("/api/auth/email-otp/change-email", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ newEmail: emailAddress.trim().toLowerCase(), otp: otp.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.error) throw new Error(result.message ?? result.error?.message ?? "That code could not be verified.");
+      const synced = await syncVerifiedAccountEmail();
+      setEmail(synced.success ?? "Email address updated."); setEmailSent(false); setOtp("");
+    } catch (error) { setEmailError(error instanceof Error ? error.message : "That code could not be verified."); }
+    finally { setSending(false); }
+  }
+
+  return <div className="page-shell">
+    <AppHeader name={profile.name} role={profile.role} />
+    <main className="page-main">
+      <div className="max-w-3xl">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Account details</h1>
+        <p className="mt-2 text-secondary">Manage the personal information connected to your CitizenDesk account.</p>
+      </div>
+      <div className="mt-8 grid max-w-3xl gap-5">
+        <section className="panel p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-heading">Personal information</h2>
+          <form action={saveDetails} className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="field-label">Full name<input className="field-input mt-1" name="name" defaultValue={profile.name} required minLength={2} maxLength={100} /></label>
+            <label className="field-label">Phone number<input className="field-input mt-1" name="phone" defaultValue={profile.phone ?? ""} /></label>
+            <div className="text-sm text-secondary sm:col-span-2">{ROLE_LABEL[profile.role]}{profile.department ? ` · ${profile.department}` : ""}</div>
+            <button className="btn btn-primary sm:col-span-2 sm:justify-self-start" type="submit">Save personal information</button>
+            {details && <p aria-live="polite" className="text-sm text-secondary sm:col-span-2">{details}</p>}
+          </form>
+        </section>
+
+        <section className="panel p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-heading">Email address</h2>
+          {!emailSent ? <form onSubmit={requestEmailCode} className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <label className="field-label">New email address<input className="field-input mt-1" type="email" value={emailAddress} onChange={e => setEmailAddress(e.target.value)} required /></label>
+            <button className="btn btn-secondary" disabled={sending || emailAddress.toLowerCase() === profile.email.toLowerCase()}>{sending ? "Sending…" : "Send verification code"}</button>
+          </form> : <form onSubmit={confirmEmail} className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <label className="field-label">Code sent to {emailAddress}<input className="field-input mt-1" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)} required /></label>
+            <button className="btn btn-primary" disabled={sending}>{sending ? "Verifying…" : "Verify email"}</button>
+          </form>}
+          {emailError && <p role="alert" className="mt-3 text-sm text-danger">{emailError}</p>}{email && <p aria-live="polite" className="mt-3 text-sm text-secondary">{email}</p>}
+        </section>
+
+        <section className="panel p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-heading">Password</h2>
+          <form action={savePassword} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="field-label sm:col-span-2">Current password<input className="field-input mt-1" type="password" name="currentPassword" autoComplete="current-password" required /></label>
+            <label className="field-label">New password<input className="field-input mt-1" type="password" name="newPassword" autoComplete="new-password" minLength={8} required /></label>
+            <p className="self-end pb-2 text-sm text-secondary">Use at least 8 characters. Other signed-in sessions will be ended.</p>
+            <button className="btn btn-primary sm:col-span-2 sm:justify-self-start" type="submit">Change password</button>
+            {password && <p aria-live="polite" className="text-sm text-secondary sm:col-span-2">{password}</p>}
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>;
+}

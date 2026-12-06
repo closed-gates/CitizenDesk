@@ -6,6 +6,7 @@
 import { countApplicationsByStatus, listMyApplications, listQueue } from "@/models/application";
 import { listForms } from "@/models/service-form";
 import { getAdminOverview } from "@/models/profile";
+import { listDepartmentUsage, listDepartments } from "@/models/department-record";
 import { canReviewApplications, canSaveProgress, isActiveAdmin } from "@/models/roles";
 import { listSavedChecklists } from "@/models/service";
 import { parseCompletedKeys } from "@/models/walkthrough";
@@ -17,13 +18,15 @@ export async function loadDashboard() {
   const { user, profile } = await getSessionProfile();
   const citizen = profile !== null && canSaveProgress(profile);
   const admin = profile !== null && isActiveAdmin(profile);
+  const departmentUsage = admin ? await listDepartmentUsage() : [];
   const titles = new Map((citizen ? await listForms(true) : []).map(f => [f.slug, f.title]));
   const walkthroughs = citizen ? await listSavedWalkthroughs(user.id) : [];
   const guideSteps = await getWalkthroughSteps(walkthroughs.map(({ service }) => service.slug));
   return {
     name: user.name,
     profile, // null: the view shows the account-setup step
-    admin: admin ? { ...(await getAdminOverview()), applications: await countApplicationsByStatus() } : null,
+    admin: admin ? { ...(await getAdminOverview()), departmentUsage, departments: departmentUsage.map(row => row.name), applications: await countApplicationsByStatus() } : null,
+    departments: !profile ? await listDepartments() : [],
     savedChecklists: citizen ? await listSavedChecklists(user.id) : [],
     savedWalkthroughs: walkthroughs.flatMap(({ service, completedStepKeys, updatedAt }) => {
       const steps = guideSteps.get(service.slug);

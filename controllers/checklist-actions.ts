@@ -10,6 +10,7 @@ import { deleteSavedChecklist, findServiceBySlug, saveAnswers } from "@/models/s
 import { toItems } from "./checklist";
 import { requireProfile } from "./session";
 import type { ChecklistState } from "./types";
+import { listCitizenDocumentKeys } from "@/models/vault";
 
 export async function checklistAction(_prev: ChecklistState, formData: FormData): Promise<ChecklistState> {
   const profile = await requireProfile();
@@ -30,8 +31,10 @@ export async function checklistAction(_prev: ChecklistState, formData: FormData)
 
   const items = toItems(applicableDocuments(form, parsed.data));
   const validIds = new Set(items.map((item) => item.id));
+  const manuallyChecked = formData.getAll("checked").filter((value): value is string => typeof value === "string");
+  const uploaded = canSaveProgress(profile) ? await listCitizenDocumentKeys(profile.userId, slug) : [];
   const checkedKeys = [...new Set(
-    formData.getAll("checked").filter((value): value is string => typeof value === "string" && validIds.has(value)),
+    [...manuallyChecked, ...uploaded].filter(key => validIds.has(key)),
   )];
   if (formData.get("intent") !== "save") return { items, checkedKeys };
 

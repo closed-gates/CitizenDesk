@@ -1,5 +1,5 @@
 // VIEW: the dashboard for every role. Renders what the controller hands it; no queries here.
-import { completeAccount, reviewEmployee } from "@/controllers/account";
+import { changeEmployeeDepartmentAction, completeAccount, createDepartmentAction, deleteDepartmentAction, reviewEmployee } from "@/controllers/account";
 import { deleteSavedChecklistAction } from "@/controllers/checklist-actions";
 import type { DashboardData } from "@/controllers/dashboard";
 import type { Profile } from "@/models/profile";
@@ -20,6 +20,7 @@ export function DashboardView({
   savedWalkthroughs,
   applications,
   toReview,
+  departments,
 }: DashboardData) {
   const firstName = name.split(" ")[0];
 
@@ -29,7 +30,7 @@ export function DashboardView({
 
       <main className="page-main">
         {!profile ? (
-          <AccountSetup />
+            <AccountSetup departments={departments} />
         ) : (
           <>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Hello, {firstName}.</h1>
@@ -54,14 +55,14 @@ export function DashboardView({
 
 /* ---------- account setup (signed in, no account type chosen yet) ---------- */
 
-function AccountSetup() {
+function AccountSetup({ departments }: { departments: string[] }) {
   return (
     <div className="panel mx-auto max-w-[480px] p-6 sm:p-8">
       <h1 className="text-2xl font-bold tracking-tight">Finish setting up your account</h1>
       <p className="mt-2 text-secondary">Tell us how you will use CitizenDesk. You only do this once.</p>
       <AuthForm action={completeAccount} submitLabel="Continue" pendingLabel="Saving…" google={false}>
         <div className="signup-fields space-y-4">
-          <AccountTypeFields />
+          <AccountTypeFields departments={departments} />
           <PhoneField />
         </div>
       </AuthForm>
@@ -95,6 +96,7 @@ function AccountPanel({ profile, className }: { profile: Profile; className?: st
   ];
   return (
     <Panel title="Your account" className={className}>
+      <Link href="/account" className="mt-2 inline-block text-sm font-semibold text-primary underline underline-offset-4">Edit account details</Link>
       <dl className="mt-2">
         {rows.map(([label, value]) => (
           <div
@@ -251,6 +253,7 @@ function CitizenDashboard({
           <p className="mt-1.5 text-sm text-notice-ink">
             Documents in your vault are private to you. Government employees and admins cannot open them.
           </p>
+          <Link href="/vault" className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4">Open your document vault</Link>
         </section>
       </div>
     </>
@@ -353,7 +356,7 @@ function EmployeeDashboard({ profile, toReview }: { profile: Profile; toReview: 
 /* ---------- admin ---------- */
 
 function AdminDashboard({ overview }: { overview: NonNullable<DashboardData["admin"]> }) {
-  const { counts, pending, recent, applications } = overview;
+  const { counts, pending, recent, employees, departments, applications } = overview;
   const figures = [
     ["Waiting for approval", pending.length],
     ["Citizens", counts.citizens],
@@ -381,6 +384,46 @@ function AdminDashboard({ overview }: { overview: NonNullable<DashboardData["adm
       </dl>
 
       <div className="mt-4 grid items-start gap-4 md:grid-cols-12">
+        <Panel title="Departments and employee access" className="md:col-span-12">
+          <p className="mt-2 text-sm text-secondary">Departments define which services and forms employees can manage.</p>
+          <form action={createDepartmentAction} className="mt-4 flex flex-wrap gap-2">
+            <label className="sr-only" htmlFor="new-department">New department name</label>
+            <input id="new-department" className="field-input max-w-md" name="name" placeholder="Add a department" minLength={2} maxLength={120} required />
+            <button className="btn btn-primary" type="submit">Add department</button>
+          </form>
+          {overview.departmentUsage.length === 0 ? <Empty>No departments yet. Add one to begin assigning employees and forms.</Empty> : (
+            <ul className="mt-4 grid gap-x-6 md:grid-cols-2">
+              {overview.departmentUsage.map(department => <li key={department.name} className="border-b border-line-item py-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-ink">{department.name}</p>
+                    <p className="mt-1 text-sm text-secondary">{department.employees} employees · {department.forms} forms · {department.guides} guides · {department.offices} offices</p>
+                    {department.deletionBlocker && <p className="mt-1 text-sm text-secondary">{department.deletionBlocker}</p>}
+                  </div>
+                  <form action={deleteDepartmentAction}>
+                    <input type="hidden" name="name" value={department.name} />
+                    <button className="btn btn-secondary btn-sm" type="submit" disabled={!!department.deletionBlocker}>Delete</button>
+                  </form>
+                </div>
+              </li>)}
+            </ul>
+          )}
+          {employees.length > 0 && <ul className="mt-4 grid gap-x-6 md:grid-cols-2">
+            {employees.map(person => <li key={person.userId} className="border-b border-line-item py-3">
+              <p className="font-medium text-ink">{person.name}</p>
+              <p className="text-sm text-secondary">{person.email} · {person.department ?? "No department"}</p>
+              <form action={changeEmployeeDepartmentAction} className="mt-2 flex gap-2">
+                <input type="hidden" name="userId" value={person.userId} />
+                <label className="sr-only" htmlFor={`employee-department-${person.userId}`}>Department for {person.name}</label>
+                <select id={`employee-department-${person.userId}`} name="department" className="field-input min-w-0" defaultValue={person.department ?? ""} required>
+                  <option value="" disabled>Choose department</option>
+                  {departments.map(department => <option key={department} value={department}>{department}</option>)}
+                </select>
+                <button className="btn btn-secondary btn-sm" type="submit">Save</button>
+              </form>
+            </li>)}
+          </ul>}
+        </Panel>
         <Panel title="Employee registrations to review" className="md:col-span-7">
           {pending.length === 0 ? (
             <Empty>All caught up. New government employee sign-ups appear here for approval.</Empty>
