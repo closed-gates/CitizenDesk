@@ -51,12 +51,37 @@ model Service {
   summary               String
   sourceUrl             String // the official page for the service
   verifiedAt            DateTime? // null until someone checks the listing against sourceUrl
+  feeSchedule           FeeSchedule?
   form                  ServiceForm?
   archived              Boolean @default(false)
   agency                String @default("")
   sourceLinks           Json @default("[]")
   savedChecklists       SavedChecklist[]
+  walkthrough           Walkthrough?
   walkthroughProgresses WalkthroughProgress[]
+}
+
+// Editable step-by-step guide for one service. Staff of the service's department (and admins)
+// create and change it in the site. Steps live in JSON so a guide stays one record.
+model Walkthrough {
+  slug               String   @id
+  service            Service  @relation(fields: [slug], references: [slug], onDelete: Cascade)
+  department         String
+  title              String
+  bnTitle            String   @default("")
+  intro              String
+  bnIntro            String   @default("")
+  sourceUrl          String
+  sourceLabel        String
+  estimatedRemaining String
+  totalFeeLabel      String
+  summaryDocuments   Json
+  steps              Json
+  // Choices a citizen picks on the application form, one label each. Empty means none.
+  feeChoices         Json     @default("[]")
+  updatedAt          DateTime @updatedAt
+
+  @@index([department])
 }
 
 // The service slug is also the stable identifier used by citizen applications.
@@ -163,9 +188,10 @@ model ApplicationDocument {
 // ---------- Module 1: fee and timeline calculator (owned by another member) ----------
 
 model FeeSchedule {
+  service        Service @relation(fields: [slug], references: [slug], onDelete: Cascade, onUpdate: Cascade)
   slug           String  @id
   name           String
-  currency       String  @default("BDT")
+  currency       String
   baseCents      Int
   expressCents   Int
   standardMin    Int
@@ -174,10 +200,10 @@ model FeeSchedule {
   expressMax     Int
   lateShortCents Int
   lateLongCents  Int
-  youthPercent   Int     @default(50)
-  youthUnder     Int     @default(18)
-  seniorFrom     Int     @default(65)
-  sample         Boolean @default(true)
+  youthPercent   Int
+  youthUnder     Int
+  seniorFrom     Int
+  sample         Boolean
 }
 
 model FeeEstimate {
@@ -190,4 +216,29 @@ model FeeEstimate {
   createdAt   DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+// ---------- Interactive Office Locator & Routing ----------
+
+model Office {
+  id                        String    @id @default(cuid())
+  name                      String
+  department                String
+  serviceSlugs              Json      @default("[]") // string[] of Service.slug values
+  handlesDepartmentServices Boolean   @default(true) // true = handles all services in department unless restricted
+  address                   String
+  city                      String    @default("")
+  phone                     String    @default("")
+  email                     String    @default("")
+  website                   String    @default("")
+  latitude                  Float?
+  longitude                 Float?
+  weeklyHours               Json      @default("{}") // { sun?: string, mon?: string, ... }
+  holidayClosures           String    @default("")
+  sourceUrl                 String
+  verifiedAt                DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@index([department])
 }

@@ -3,9 +3,12 @@ import { test } from "node:test";
 import type { WalkthroughStep } from "./walkthrough-definitions.ts";
 import {
   currentStepKey,
+  DRIVING_LICENCE_FEE_CHOICES,
+  feeChoicesForGuide,
   filterSteps,
   modeCounts,
   parseCompletedKeys,
+  parseWalkthroughDraft,
   progressPercent,
   toggleCompletedKey,
 } from "./walkthrough.ts";
@@ -58,6 +61,39 @@ test("toggleCompletedKey adds and removes a step", () => {
   assert.deepEqual(toggleCompletedKey(["a"], "b", steps), ["a", "b"]);
   assert.deepEqual(toggleCompletedKey(["a", "b"], "a", steps), ["b"]);
   assert.deepEqual(toggleCompletedKey(["a"], "missing", steps), ["a"]);
+});
+
+test("a guide draft needs a service, an introduction and at least one complete step", () => {
+  const missing = parseWalkthroughDraft({ slug: "e-passport", title: "Renew", steps: [] });
+  assert.equal(missing.ok, false);
+
+  const saved = parseWalkthroughDraft({
+    slug: "e-passport",
+    title: "Renew your passport",
+    intro: "Follow the steps.",
+    sourceLabel: "e-Passport portal",
+    sourceUrl: "https://www.epassport.gov.bd",
+    estimatedRemaining: "5 working days",
+    totalFeeLabel: "৳4,025+",
+    summaryDocuments: "National ID\n\nCurrent passport",
+    steps: [
+      { title: "Pay the fee", summary: "Keep the receipt.", mode: "online", instructions: "Pay online.", documents: ["Receipt"], fee: "৳4,025", duration: "10 minutes", tip: "Save the receipt." },
+      { title: "Pay the fee", summary: "Visit the office.", mode: "person", instructions: "Bring the receipt.", fee: "Free", duration: "1 hour", tip: "" },
+    ],
+  });
+  assert.equal(saved.ok, true);
+  if (!saved.ok) return;
+  assert.deepEqual(saved.data.summaryDocuments, ["National ID", "Current passport"]);
+  assert.deepEqual(saved.data.steps.map((step) => step.key), ["pay-the-fee", "pay-the-fee-2"]);
+  assert.equal(saved.data.steps[1].mode, "person");
+  assert.equal(saved.data.bnTitle, "Renew your passport");
+  assert.deepEqual(saved.data.feeChoices, []);
+});
+
+test("driving licence fee choices are the one-category and two-category totals", () => {
+  assert.deepEqual(feeChoicesForGuide("driving-licence", []), DRIVING_LICENCE_FEE_CHOICES);
+  assert.deepEqual(feeChoicesForGuide("driving-licence", ["৳5,075 for one category"]), ["৳5,075 for one category"]);
+  assert.deepEqual(feeChoicesForGuide("e-passport", []), []);
 });
 
 test("filter, progress and current step helpers", () => {
