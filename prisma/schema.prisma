@@ -242,3 +242,38 @@ model Office {
 
   @@index([department])
 }
+
+enum FeePaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+}
+
+model FeePayment {
+  id              String           @id @default(cuid())
+  userId          String
+  currency        String
+  totalCents      Int
+  serviceNames    String[]
+  status          FeePaymentStatus @default(PENDING)
+  stripeSessionId String?          @unique
+  stripeIntentId  String?          @unique
+  createdAt       DateTime         @default(now())
+  paidAt          DateTime?
+  events          FeePaymentEvent[]
+
+  @@index([userId, createdAt])
+}
+
+model FeePaymentEvent {
+  id          String           @id // Stripe event ID, unique across webhook retries.
+  paymentId   String
+  payment     FeePayment       @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  type        String
+  outcome     FeePaymentStatus
+  occurredAt  DateTime
+  recordedAt  DateTime         @default(now())
+
+  @@index([paymentId, recordedAt])
+}
