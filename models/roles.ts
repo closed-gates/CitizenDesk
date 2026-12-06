@@ -48,3 +48,7 @@ export function canManageOfficeDepartment(
   if (scope === undefined) return false;
   return scope === null || scope === department;
 }
+
+export function canPayGovernmentFees(profile: RoleAndStatus) {
+  return profile.role === "CITIZEN" && profile.status === "ACTIVE";
+}
