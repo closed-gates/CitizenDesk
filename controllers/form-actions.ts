@@ -51,6 +51,7 @@ export async function saveDraftAction(_prev: DraftState, formData: FormData): Pr
   if (!(await submitApplication(profile.userId, form)))
     return { error: "This application has already been submitted." };
   revalidatePath("/dashboard");
+  revalidatePath("/applications");
   redirect(`/forms/${form.slug}`);
 }
 

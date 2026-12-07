@@ -4,13 +4,16 @@ import type { AppointmentStatus } from "@/lib/generated/prisma/client";
 import { todayInDhaka } from "./application-workflow";
 import {
   addDays,
+  applicationAllowsVisit,
   buildVisitDays,
   chooseVisitSlot,
+  citizenRescheduleOutcome,
   closedDatesFrom,
   dayBefore,
   declineReason,
   formatSlotLabel,
   heldSlotOpen,
+  openSlots,
   slotsForHours,
   type VisitDay,
 } from "./appointment-rules";
@@ -26,6 +29,7 @@ const isoDate = (value: Date) => value.toISOString().slice(0, 10);
 export type AppointmentSummary = {
   id: string;
   status: AppointmentStatus;
+  reschedulePending: boolean;
   service: string;
   office: string;
   department: string;
@@ -49,6 +53,7 @@ function toSummary(row: {
   id: string;
   userId: string;
   status: AppointmentStatus;
+  reschedulePending: boolean;
   visitOn: Date;
   slotStart: string;
   reason: string;
@@ -63,6 +68,7 @@ function toSummary(row: {
   return {
     id: row.id,
     status: row.status,
+    reschedulePending: row.reschedulePending,
     service: reserved ? "Reserved seat" : (row.application?.serviceName ?? row.application?.formSlug ?? "Office visit"),
     office: row.office.name,
     department: row.office.department,
@@ -116,10 +122,14 @@ export async function listDepartmentAppointments(department: string | null) {
     where: {
       status: { in: VISIBLE },
       userId: { not: DEMO_HOLD },
-      office: { department: department ?? undefined },
-      OR: [
-        { visitOn: { gte: asDate(today) } },
-        { status: { in: ["SCHEDULED", "DECLINED"] }, visitOn: { gte: asDate(addDays(today, -14)) } },
+      AND: [
+        department ? { OR: [{ office: { department } }, { application: { department } }] } : {},
+        {
+          OR: [
+            { visitOn: { gte: asDate(today) } },
+            { status: { in: ["SCHEDULED", "DECLINED"] }, visitOn: { gte: asDate(addDays(today, -14)) } },
+          ],
+        },
       ],
     },
     orderBy: [{ visitOn: "asc" }, { slotStart: "asc" }],
@@ -136,8 +146,54 @@ export async function listDepartmentAppointments(department: string | null) {
   }, today));
 }
 
+export type OfficeVisitCard = {
+  id: string;
+  service: string;
+  office: string;
+  when: string;
+  status: AppointmentStatus;
+  reschedulePending: boolean;
+  citizen: string | null;
+};
+
+// The visits an employee or admin sees on the dashboard and account profile. Requests come first.
+export async function listProfileOfficeVisits(department: string | null): Promise<OfficeVisitCard[]> {
+  const rank = (visit: AppointmentSummary) => (visit.reschedulePending || visit.status === "SCHEDULED" ? 0 : visit.status === "CONFIRMED" ? 1 : 2);
+  return (await listDepartmentAppointments(department))
+    .filter((visit) => !visit.reserved && (visit.status === "SCHEDULED" || visit.reschedulePending || visit.upcoming))
+    .sort((a, b) => rank(a) - rank(b) || a.date.localeCompare(b.date) || a.slot.localeCompare(b.slot))
+    .slice(0, 8)
+    .map((visit) => ({
+      id: visit.id,
+      service: visit.service,
+      office: visit.office,
+      when: visit.when,
+      status: visit.status,
+      reschedulePending: visit.reschedulePending,
+      citizen: visit.citizen,
+    }));
+}
+
 export async function findAppointmentForApplication(applicationId: string) {
-  return prisma.appointment.findUnique({ where: { applicationId }, select: { id: true } });
+  const row = await prisma.appointment.findUnique({
+    where: { applicationId },
+    select: {
+      id: true,
+      status: true,
+      reschedulePending: true,
+      visitOn: true,
+      slotStart: true,
+      office: { select: { name: true } },
+    },
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    status: row.status,
+    reschedulePending: row.reschedulePending,
+    office: row.office.name,
+    when: labelWhen(isoDate(row.visitOn), row.slotStart),
+  };
 }
 
 function dhakaNowMinutes(now = new Date()) {
@@ -154,8 +210,8 @@ function visitHold(row: {
   office: { weeklyHours: unknown; holidayClosures: string; closedDates: unknown };
   application: { userId: string; status: string; afterApproval: string | null } | null;
 }) {
-  const applicationOk = row.application?.userId === row.userId && row.application.status === "APPROVED" && row.application.afterApproval === "OFFICE_VISIT";
-  if (!applicationOk) return { applicationOk: false, note: "This application is no longer approved for an office visit.", canApprove: false };
+  const applicationOk = !!row.application && row.application.userId === row.userId && applicationAllowsVisit(row.application.status);
+  if (!applicationOk) return { applicationOk: false, note: "This application is not waiting for an office visit.", canApprove: false };
   const open = heldSlotOpen({
     today: todayInDhaka(),
     nowMinutes: dhakaNowMinutes(),
@@ -209,6 +265,7 @@ export async function loadOwnedVisit(userId: string, appointmentId: string) {
     date: isoDate(row.visitOn),
     slot: row.slotStart,
     status: row.status,
+    reschedulePending: row.reschedulePending,
     reason: row.reason,
     remind: row.remind,
     note: hold.note,
@@ -219,7 +276,7 @@ export async function loadOwnedVisit(userId: string, appointmentId: string) {
 
 export async function loadBookingVisit(userId: string, applicationId: string) {
   const application = await prisma.application.findFirst({
-    where: { id: applicationId, userId, status: "APPROVED", afterApproval: "OFFICE_VISIT" },
+    where: { id: applicationId, userId, ...VISIT_APPLICATION },
   });
   if (!application?.department) return { ok: false as const, error: "This application is not waiting for an office visit." };
   const existing = await prisma.appointment.findUnique({ where: { applicationId }, select: { id: true } });
@@ -247,6 +304,7 @@ type Saved = {
   email: string;
   unchanged: boolean;
   reopened: boolean;
+  reschedulePending: boolean;
   formSlug: string;
 };
 
@@ -257,12 +315,13 @@ const WRITE_FAIL: Record<WriteFail, string> = {
   gone: "This visit can no longer be moved.",
   declined: "The office declined this visit. Request another time from the appointment page.",
   changed: "This visit changed while you were saving it. Reload the page and try again.",
-  application: "This application is no longer approved for an office visit.",
+  application: "This application is not waiting for an office visit.",
 };
 
-function keepStatus(row: AppointmentStatus, requested: AppointmentStatus, base: AppointmentStatus): AppointmentStatus | "declined" | "changed" {
+function keepStatus(row: AppointmentStatus, requested: AppointmentStatus, base: AppointmentStatus, reschedulePending: boolean): AppointmentStatus | "declined" | "changed" {
   if (base === "DECLINED") return row === "DECLINED" ? "SCHEDULED" : "changed";
   if (row === "DECLINED") return "declined";
+  if (reschedulePending && (row === "SCHEDULED" || row === "CONFIRMED")) return "SCHEDULED";
   if (requested === "CONFIRMED") return row === "SCHEDULED" || row === "CONFIRMED" ? "CONFIRMED" : "changed";
   if (row === "CONFIRMED") return "CONFIRMED";
   if (row === "SCHEDULED") return "SCHEDULED";
@@ -284,6 +343,7 @@ async function writeVisit(input: {
   remind: boolean;
   status: AppointmentStatus;
   baseStatus?: AppointmentStatus;
+  citizen?: boolean;
   appointmentId?: string;
 }): Promise<Saved | { ok: false; error: string }> {
   const office = await prisma.office.findUnique({
@@ -292,7 +352,7 @@ async function writeVisit(input: {
   });
   if (!office) return { ok: false, error: "That office is no longer listed." };
   const application = await prisma.application.findFirst({
-    where: { id: input.applicationId, userId: input.userId, status: "APPROVED", afterApproval: "OFFICE_VISIT" },
+    where: { id: input.applicationId, userId: input.userId, status: { in: ["SUBMITTED", "APPROVED"] } },
     select: { formSlug: true },
   });
   if (!application) return { ok: false, error: WRITE_FAIL.application };
@@ -300,7 +360,7 @@ async function writeVisit(input: {
   const current = input.appointmentId
     ? await prisma.appointment.findFirst({
       where: { id: input.appointmentId, userId: input.userId },
-      select: { visitOn: true, slotStart: true, status: true, reason: true, remind: true },
+      select: { visitOn: true, slotStart: true, status: true, reschedulePending: true, reason: true, remind: true },
     })
     : null;
   const chosen = chooseVisitSlot(
@@ -314,15 +374,18 @@ async function writeVisit(input: {
   if (chosen.unchanged && current && current.reason === chosen.data.reason && current.remind === input.remind) {
     return { ok: false, error: "That is already the time for this visit. Choose another day, or change the reminder or the note." };
   }
+  const outcome = input.citizen && current
+    ? citizenRescheduleOutcome({ status: current.status, reschedulePending: current.reschedulePending, timeChanged: !chosen.unchanged })
+    : { status: input.status, reschedulePending: false };
   const capacity = Math.min(20, Math.max(1, office.slotCapacity || 4));
 
   const saved = await prisma.$transaction(async (tx): Promise<{ id: string; status: AppointmentStatus } | WriteFail> => {
     await tx.$executeRaw`SELECT 1 FROM "Office" WHERE id = ${office.id} FOR UPDATE`;
-    const stillApproved = await tx.application.findFirst({
-      where: { id: input.applicationId, userId: input.userId, status: "APPROVED", afterApproval: "OFFICE_VISIT" },
+    const stillWaiting = await tx.application.findFirst({
+      where: { id: input.applicationId, userId: input.userId, status: { in: ["SUBMITTED", "APPROVED"] } },
       select: { id: true },
     });
-    if (!stillApproved) return "application";
+    if (!stillWaiting) return "application";
     const stillTaken = await tx.appointment.count({
       where: {
         officeId: office.id,
@@ -340,7 +403,7 @@ async function writeVisit(input: {
         select: { id: true, status: true, applicationId: true },
       });
       if (!owned || owned.applicationId !== input.applicationId || !input.baseStatus) return "gone";
-      const status = keepStatus(owned.status, input.status, input.baseStatus);
+      const status = keepStatus(owned.status, outcome.status, input.baseStatus, outcome.reschedulePending);
       if (status === "declined" || status === "changed") return status;
       await tx.appointment.update({
         where: { id: owned.id },
@@ -352,6 +415,7 @@ async function writeVisit(input: {
           remind: input.remind,
           remindOn,
           status,
+          reschedulePending: outcome.reschedulePending,
         },
       });
       await tx.application.update({ where: { id: input.applicationId }, data: { visitDate: asDate(chosen.data.date) } });
@@ -368,6 +432,7 @@ async function writeVisit(input: {
         remind: input.remind,
         remindOn,
         status: "SCHEDULED",
+        reschedulePending: false,
       },
     });
     await tx.application.update({ where: { id: input.applicationId }, data: { visitDate: asDate(chosen.data.date) } });
@@ -384,13 +449,124 @@ async function writeVisit(input: {
     email: await citizenEmail(input.userId),
     unchanged: chosen.unchanged,
     reopened: input.baseStatus === "DECLINED",
+    reschedulePending: outcome.reschedulePending,
     formSlug: application.formSlug,
   };
 }
 
+const VISIT_APPLICATION = {
+  OR: [{ status: "SUBMITTED" as const }, { status: "APPROVED" as const, afterApproval: "OFFICE_VISIT" as const }],
+};
+
+// Reserves the earliest open seat so the citizen can bring the original documents.
+// An upcoming visit is kept. A declined or past visit is moved to a new time.
+export async function scheduleDocumentVisit(userId: string, applicationId: string) {
+  const application = await prisma.application.findFirst({
+    where: { id: applicationId, userId, status: { in: ["SUBMITTED", "APPROVED"] } },
+    select: { id: true, formSlug: true, department: true },
+  });
+  if (!application?.department) return { ok: false as const, error: "This form is not waiting for a document visit." };
+
+  const existing = await prisma.appointment.findUnique({
+    where: { applicationId },
+    select: { id: true, status: true, visitOn: true, slotStart: true, office: { select: { name: true } } },
+  });
+  const today = todayInDhaka();
+  if (existing && (existing.status === "SCHEDULED" || existing.status === "CONFIRMED") && isoDate(existing.visitOn) >= today) {
+    await prisma.application.update({ where: { id: applicationId }, data: { visitDate: existing.visitOn } });
+    return {
+      ok: true as const,
+      id: existing.id,
+      office: existing.office.name,
+      when: labelWhen(isoDate(existing.visitOn), existing.slotStart),
+    };
+  }
+
+  const offices = await listOfficesForService(application.formSlug, application.department);
+  let choice: { officeId: string; name: string; slots: { date: string; start: string }[] } | null = null;
+  for (const office of offices) {
+    const slots = openSlots(officeCalendar(office, await takenSlots(office.id, existing?.id)));
+    const first = slots[0];
+    const current = choice?.slots[0];
+    if (!first) continue;
+    if (!current || first.date < current.date || (first.date === current.date && first.start < current.start)) {
+      choice = { officeId: office.id, name: office.name, slots };
+    }
+  }
+  if (!choice) return { ok: false as const, error: "No office for this service has an open time in the next 60 days." };
+  const selected = choice;
+
+  const capacityOffice = offices.find((office) => office.id === selected.officeId);
+  const capacity = Math.min(20, Math.max(1, capacityOffice?.slotCapacity || 4));
+  const saved = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT 1 FROM "Office" WHERE id = ${selected.officeId} FOR UPDATE`;
+    const stillOpen = await tx.application.findFirst({
+      where: { id: applicationId, userId, status: { in: ["SUBMITTED", "APPROVED"] } },
+      select: { id: true },
+    });
+    if (!stillOpen) return null;
+    let taken: { date: string; start: string } | null = null;
+    for (const slot of selected.slots) {
+      const used = await tx.appointment.count({
+        where: {
+          officeId: selected.officeId,
+          visitOn: asDate(slot.date),
+          slotStart: slot.start,
+          status: { in: ACTIVE },
+          id: existing ? { not: existing.id } : undefined,
+        },
+      });
+      if (used < capacity) {
+        taken = slot;
+        break;
+      }
+    }
+    if (!taken) return null;
+    const remindOn = asDate(dayBefore(taken.date));
+    const data = {
+      officeId: selected.officeId,
+      visitOn: asDate(taken.date),
+      slotStart: taken.start,
+      status: "SCHEDULED" as const,
+      reschedulePending: false,
+      reason: "",
+      remind: true,
+      remindOn,
+    };
+    const row = existing
+      ? await tx.appointment.update({ where: { id: existing.id }, data })
+      : await tx.appointment.create({ data: { ...data, userId, applicationId } });
+    await tx.application.update({ where: { id: applicationId }, data: { visitDate: asDate(taken.date) } });
+    return { id: row.id, date: taken.date, start: taken.start };
+  });
+  if (!saved) return { ok: false as const, error: "That time was just taken. Choose another one from Appointments." };
+  return { ok: true as const, id: saved.id, office: selected.name, when: labelWhen(saved.date, saved.start) };
+}
+
+// Frees the seat when the application is not approved. The citizen gets a new time if they submit again.
+export async function releaseDocumentVisit(applicationId: string) {
+  const current = await prisma.appointment.findUnique({
+    where: { applicationId },
+    select: { id: true, status: true, officeId: true },
+  });
+  if (!current || current.status === "DECLINED") return;
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT 1 FROM "Office" WHERE id = ${current.officeId} FOR UPDATE`;
+    const { count } = await tx.appointment.updateMany({
+      where: { id: current.id, status: { in: ACTIVE } },
+      data: {
+        status: "DECLINED",
+        reason: "The application was not approved, so this visit is no longer needed.",
+        reschedulePending: false,
+      },
+    });
+    if (count === 1) await tx.application.update({ where: { id: applicationId }, data: { visitDate: null } });
+  });
+}
+
 export async function bookAppointment(userId: string, applicationId: string, officeId: string, date: string, start: string, remind: boolean) {
   const application = await prisma.application.findFirst({
-    where: { id: applicationId, userId, status: "APPROVED", afterApproval: "OFFICE_VISIT" },
+    where: { id: applicationId, userId, ...VISIT_APPLICATION },
     select: { id: true, department: true },
   });
   if (!application) return { ok: false as const, error: "This application is not waiting for an office visit." };
@@ -422,8 +598,9 @@ export async function rescheduleAppointment(userId: string, appointmentId: strin
     start,
     reason,
     remind,
-    status: current.status === "CONFIRMED" ? "CONFIRMED" : "SCHEDULED",
+    status: current.status,
     baseStatus: current.status,
+    citizen: true,
     appointmentId: current.id,
   });
 }
@@ -452,6 +629,7 @@ export async function loadManagedVisit(appointmentId: string, scope: string | nu
     date: isoDate(row.visitOn),
     slot: row.slotStart,
     status: row.status,
+    reschedulePending: row.reschedulePending,
     reason: row.reason,
     remind: row.remind,
     note: hold.note,
@@ -473,7 +651,7 @@ export async function approveAppointment(appointmentId: string, scope: string | 
     if (!hold.canApprove) return hold.note ?? "This request is no longer waiting for approval.";
     const { count } = await tx.appointment.updateMany({
       where: { id: current.id, status: "SCHEDULED" },
-      data: { status: "CONFIRMED" },
+      data: { status: "CONFIRMED", reschedulePending: false },
     });
     return count === 1 ? "ok" : "This request is no longer waiting for approval.";
   });
@@ -499,7 +677,7 @@ export async function declineAppointment(appointmentId: string, scope: string | 
     await tx.$executeRaw`SELECT 1 FROM "Office" WHERE id = ${current.office.id} FOR UPDATE`;
     const { count } = await tx.appointment.updateMany({
       where: { id: current.id, status: { in: ACTIVE } },
-      data: { status: "DECLINED", reason: reason.data },
+      data: { status: "DECLINED", reason: reason.data, reschedulePending: false },
     });
     if (count !== 1) return false;
     await tx.application.update({ where: { id: current.applicationId! }, data: { visitDate: null } });

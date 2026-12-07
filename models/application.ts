@@ -77,11 +77,10 @@ export async function submitApplication(userId: string, form: FormDefinition) {
   return count === 1;
 }
 
-// The employee's queue: waiting applications assigned to them, plus any of their department
-// that no one was available to take.
-export const listQueue = (employeeId: string, department: string) =>
+// Every submitted application for the department. Any approved employee of that department can review it.
+export const listQueue = (_employeeId: string, department: string) =>
   prisma.application.findMany({
-    where: { department, status: "SUBMITTED", OR: [{ assignedTo: employeeId }, { assignedTo: null }] },
+    where: { department, status: "SUBMITTED" },
     orderBy: { submittedAt: "asc" },
     select: { id: true, formSlug: true, userId: true, submittedAt: true, assignedTo: true },
   });
@@ -129,7 +128,7 @@ export async function recordReview(id: string, reviewerId: string, department: s
           approvalNote: review.approvalNote,
         };
   const { count } = await prisma.application.updateMany({
-    where: { id, department, status: "SUBMITTED", OR: [{ assignedTo: reviewerId }, { assignedTo: null }] },
+    where: { id, department, status: "SUBMITTED" },
     data: { ...decision, assignedTo: reviewerId, reviewedBy: reviewerId, reviewedAt: new Date() },
   });
   return count === 1;

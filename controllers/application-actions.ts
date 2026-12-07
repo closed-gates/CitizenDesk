@@ -4,6 +4,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { releaseDocumentVisit, scheduleDocumentVisit } from "@/models/appointment";
 import { findApplicationById, recordReview } from "@/models/application";
 import { todayInDhaka, validateReview } from "@/models/application-workflow";
 import { canReviewApplications } from "@/models/roles";
@@ -23,8 +24,12 @@ export async function reviewApplicationAction(_prev: DraftState, formData: FormD
   if (!review.ok) return { error: review.error };
 
   if (!(await recordReview(id, profile.userId, profile.department!, review.data)))
-    return { error: "This application was already reviewed or is assigned to a colleague. Reload the page." };
+    return { error: "This application was already reviewed. Reload the page." };
+  if (review.data.decision === "approve") await scheduleDocumentVisit(application.userId, id);
+  if (review.data.decision === "reject") await releaseDocumentVisit(id);
   revalidatePath("/applications");
+  revalidatePath("/appointments");
   revalidatePath("/dashboard");
+  revalidatePath(`/forms/${application.formSlug}`);
   redirect("/applications");
 }

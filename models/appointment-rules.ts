@@ -49,6 +49,32 @@ export function closedDatesFrom(stored: unknown, holidayNote: string) {
   return [...new Set([...listed, ...noted].filter((value): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)))].slice(0, 60);
 }
 
+// The first seat that is still free, in calendar order. Null when every offered time is full or closed.
+export function earliestOpenSlot(days: VisitDay[]) {
+  for (const day of days) {
+    const slot = day.slots.find((item) => !item.full);
+    if (slot) return { date: day.date, start: slot.start };
+  }
+  return null;
+}
+
+export function openSlots(days: VisitDay[], limit = 12) {
+  const slots: { date: string; start: string }[] = [];
+  for (const day of days) {
+    for (const slot of day.slots) {
+      if (slot.full) continue;
+      slots.push({ date: day.date, start: slot.start });
+      if (slots.length === limit) return slots;
+    }
+  }
+  return slots;
+}
+
+// A submitted or approved application can hold a visit to bring the original documents.
+export function applicationAllowsVisit(status: string) {
+  return status === "SUBMITTED" || status === "APPROVED";
+}
+
 export function buildVisitDays(input: {
   today: string;
   weeklyHours: WeeklyHours;
@@ -105,6 +131,16 @@ export function heldSlotOpen(input: {
     return { ok: false as const, error: "That time is no longer within this office's hours. Move the visit." };
   }
   return { ok: true as const };
+}
+
+// Moving an existing visit asks the office to accept the new time. A first booking does not.
+export function citizenRescheduleOutcome(input: {
+  status: "SCHEDULED" | "CONFIRMED" | "DECLINED";
+  reschedulePending: boolean;
+  timeChanged: boolean;
+}) {
+  if (!input.timeChanged) return { status: input.status, reschedulePending: input.reschedulePending };
+  return { status: "SCHEDULED" as const, reschedulePending: true };
 }
 
 export function declineReason(value: string) {

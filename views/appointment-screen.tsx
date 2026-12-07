@@ -14,12 +14,14 @@ export function AppointmentRescheduleView({ viewer, visit, notice }: Extract<App
       <main className="page-main">
         <Link href="/appointments" className="text-sm font-semibold text-primary underline underline-offset-4">← My appointments</Link>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-          {visit.status === "DECLINED" ? "Request another time" : visit.status === "SCHEDULED" ? "Change your request" : "Reschedule"}
+          {visit.reschedulePending ? "Pending reschedule" : visit.status === "DECLINED" ? "Request another time" : visit.status === "SCHEDULED" ? "Change your request" : "Reschedule"}
         </h1>
         {notice && <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{notice}</p>}
         <p className="page-lead">
-          {visit.service} at {visit.office}. {STATUS_LABEL[visit.status]}. Current time: {visit.when}.
-          {visit.status === "SCHEDULED" && " The office still needs to approve this time."}
+          {visit.service} at {visit.office}. Bring the original documents to this visit. {STATUS_LABEL[visit.status]}. Current time: {visit.when}.
+          {visit.reschedulePending
+            ? " The office still needs to approve this new time."
+            : visit.status === "SCHEDULED" && " The office still needs to approve this time."}
           {visit.status === "DECLINED" && visit.reason && ` The office declined it: ${visit.reason}`}
         </p>
         {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status">{visit.note}</p>}
@@ -42,13 +44,14 @@ export function AppointmentManageView({ viewer, visit, notice }: Extract<Appoint
       <main className="page-main">
         <Link href="/appointments" className="text-sm font-semibold text-primary underline underline-offset-4">← Office visits</Link>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{visit.service}</h1>
+        <p className="page-lead">The citizen brings the original documents to this visit. Approve it, decline it, or move it.</p>
         {notice && <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{notice}</p>}
         <dl className="panel mt-6 grid gap-3 p-5 text-sm sm:grid-cols-2 sm:p-6">
           {[
             ["Citizen", visit.citizen],
             ["Office", visit.office],
             ["Department", visit.department],
-            ["Status", STATUS_LABEL[visit.status]],
+            ["Status", visit.reschedulePending ? "Pending reschedule" : STATUS_LABEL[visit.status]],
             ["Time", visit.when],
             ["Reminder", visit.remind ? "The day before the visit" : "None"],
           ].map(([label, value]) => (
@@ -66,7 +69,7 @@ export function AppointmentManageView({ viewer, visit, notice }: Extract<Appoint
         </dl>
         {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status">{visit.note}</p>}
         <div className="mt-4">
-          <AppointmentDecision id={visit.id} status={visit.status} canApprove={visit.canApprove} />
+          <AppointmentDecision id={visit.id} status={visit.status} canApprove={visit.canApprove} reschedulePending={visit.reschedulePending} />
         </div>
         {visit.canMove && (
           <>

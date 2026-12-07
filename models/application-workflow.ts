@@ -1,6 +1,6 @@
 // MODEL: the review workflow for submitted applications. Import-free so `npm test` runs it directly.
 //
-//   DRAFT --submit--> SUBMITTED --approve--> APPROVED (citizen books a visit, or waits for the ready date)
+//   DRAFT --submit--> SUBMITTED --accept--> APPROVED (an appointment is scheduled; the citizen can ask to move it)
 //     ^                   |
 //     +---- edit ---- REJECTED <--reject--+   (citizen reads why and what to do, fixes, submits again)
 

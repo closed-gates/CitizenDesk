@@ -19,6 +19,9 @@ export function DashboardView({
   savedChecklists,
   savedWalkthroughs,
   applications,
+  pendingReschedules,
+  documentVisits,
+  officeVisits,
   toReview,
   departments,
 }: DashboardData) {
@@ -35,15 +38,17 @@ export function DashboardView({
           <>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Hello, {firstName}.</h1>
             {admin ? (
-              <AdminDashboard overview={admin} />
+              <AdminDashboard overview={admin} officeVisits={officeVisits} />
             ) : profile.role === "GOV_EMPLOYEE" ? (
-              <EmployeeDashboard profile={profile} toReview={toReview} />
+              <EmployeeDashboard profile={profile} toReview={toReview} officeVisits={officeVisits} />
             ) : (
               <CitizenDashboard
                 profile={profile}
                 savedChecklists={savedChecklists}
                 savedWalkthroughs={savedWalkthroughs}
                 applications={applications}
+                pendingReschedules={pendingReschedules}
+                documentVisits={documentVisits}
               />
             )}
           </>
@@ -114,34 +119,63 @@ function AccountPanel({ profile, className }: { profile: Profile; className?: st
 
 /* ---------- citizen ---------- */
 
+function visitLabel(visit: { status: string; reschedulePending: boolean }) {
+  if (visit.reschedulePending) return "Pending reschedule";
+  if (visit.status === "SCHEDULED") return "Bring original documents";
+  if (visit.status === "CONFIRMED") return "Confirmed visit";
+  return "Declined";
+}
+
 function CitizenDashboard({
   profile,
   savedChecklists,
   savedWalkthroughs,
   applications,
+  pendingReschedules,
+  documentVisits,
 }: {
   profile: Profile;
   savedChecklists: DashboardData["savedChecklists"];
   savedWalkthroughs: DashboardData["savedWalkthroughs"];
   applications: DashboardData["applications"];
+  pendingReschedules: DashboardData["pendingReschedules"];
+  documentVisits: DashboardData["documentVisits"];
 }) {
   const needsAction = applications.filter(
     (a) => a.status === "REJECTED" || (a.afterApproval === "OFFICE_VISIT" && !a.visitDate),
   ).length;
+  const pending = pendingReschedules.length;
+  const scheduled = documentVisits.filter((visit) => visit.status === "SCHEDULED" && !visit.reschedulePending).length;
   return (
     <>
       <p className="mt-2 text-lg text-muted">
-        {needsAction === 0
-          ? "Nothing is waiting on you. Your applications and deadlines will collect here."
-          : needsAction === 1
-            ? "1 application needs something from you."
-            : `${needsAction} applications need something from you.`}
+        {pending > 0
+          ? `${pending === 1 ? "1 reschedule is" : `${pending} reschedules are`} waiting for the office.`
+          : scheduled > 0
+            ? `${scheduled === 1 ? "Your appointment is scheduled." : `${scheduled} appointments are scheduled.`} You can ask to move a time, and the office confirms the new one.`
+            : needsAction === 0
+              ? "Nothing is waiting on you. Your applications and deadlines will collect here."
+              : needsAction === 1
+                ? "1 application needs something from you."
+                : `${needsAction} applications need something from you.`}
       </p>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <Panel title="Applications">
           <Link href="/appointments" className="mt-2 inline-block text-sm font-semibold text-primary underline underline-offset-4">
             My appointments
           </Link>
+          {documentVisits.length > 0 && (
+            <ul className="mt-3">
+              {documentVisits.map((visit) => (
+                <li key={visit.id} className="border-b border-line-item py-2.5 text-sm last:border-0">
+                  <Link href={`/appointments/${visit.id}`} className="font-medium text-primary underline underline-offset-4">
+                    {visitLabel(visit)} · {visit.service}
+                  </Link>
+                  <p className="text-secondary">{visit.office} · {visit.when}</p>
+                </li>
+              ))}
+            </ul>
+          )}
           {applications.length === 0 ? (
             <Empty>
               No applications yet.{" "}
@@ -265,7 +299,46 @@ function CitizenDashboard({
 
 /* ---------- government employee ---------- */
 
-function EmployeeDashboard({ profile, toReview }: { profile: Profile; toReview: number | null }) {
+function officeVisitLabel(visit: { status: string; reschedulePending: boolean }) {
+  if (visit.reschedulePending) return "Pending reschedule";
+  if (visit.status === "SCHEDULED") return "Appointment request";
+  if (visit.status === "CONFIRMED") return "Confirmed";
+  return "Declined";
+}
+
+function OfficeVisits({ visits }: { visits: DashboardData["officeVisits"] }) {
+  const waiting = visits.filter((visit) => visit.status === "SCHEDULED" || visit.reschedulePending).length;
+  return (
+    <Panel title="Office visits">
+      {visits.length === 0 ? (
+        <Empty>No appointment requests yet. One appears here when a citizen submits a form.</Empty>
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-secondary">
+            {waiting === 0
+              ? "These times are for citizens to bring the original documents."
+              : `${waiting === 1 ? "1 appointment request is" : `${waiting} appointment requests are`} waiting. Open one to approve, decline, or move it.`}
+          </p>
+          <ul className="mt-2">
+            {visits.map((visit) => (
+              <li key={visit.id} className="border-b border-line-item py-2.5 text-sm last:border-0">
+                <Link href={`/appointments/${visit.id}`} className="font-medium text-primary underline underline-offset-4">
+                  {officeVisitLabel(visit)} · {visit.service}
+                </Link>
+                <p className="text-secondary">{visit.citizen ? `${visit.citizen} · ` : ""}{visit.office} · {visit.when}</p>
+              </li>
+            ))}
+          </ul>
+          <Link href="/appointments" className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4">
+            Manage all visits
+          </Link>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function EmployeeDashboard({ profile, toReview, officeVisits }: { profile: Profile; toReview: number | null; officeVisits: DashboardData["officeVisits"] }) {
   const approved = profile.status === "ACTIVE";
   const rejected = profile.status === "REJECTED";
   // Step state: done, current, or upcoming.
@@ -339,6 +412,7 @@ function EmployeeDashboard({ profile, toReview }: { profile: Profile; toReview: 
                 <Empty>Nothing waiting. Applications for your department appear here when citizens submit them.</Empty>
               )}
             </Panel>
+            <OfficeVisits visits={officeVisits} />
             <Panel title="Complaints routed to your office">
               <Empty>No complaints waiting for a reply.</Empty>
             </Panel>
@@ -358,7 +432,7 @@ function EmployeeDashboard({ profile, toReview }: { profile: Profile; toReview: 
 
 /* ---------- admin ---------- */
 
-function AdminDashboard({ overview }: { overview: NonNullable<DashboardData["admin"]> }) {
+function AdminDashboard({ overview, officeVisits }: { overview: NonNullable<DashboardData["admin"]>; officeVisits: DashboardData["officeVisits"] }) {
   const { counts, pending, recent, employees, departments, applications } = overview;
   const figures = [
     ["Waiting for approval", pending.length],
@@ -474,6 +548,9 @@ function AdminDashboard({ overview }: { overview: NonNullable<DashboardData["adm
           </ul>
         </Panel>
 
+        <div className="md:col-span-12">
+          <OfficeVisits visits={officeVisits} />
+        </div>
         <Panel title="Applications" className="md:col-span-12">
           <dl className="mt-2 grid grid-cols-3 gap-4">
             {(

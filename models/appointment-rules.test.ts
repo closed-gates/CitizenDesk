@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildVisitDays, chooseVisitSlot, dayBefore, declineReason, formatSlotLabel, heldSlotOpen, slotsForHours } from "./appointment-rules.ts";
+import { applicationAllowsVisit, buildVisitDays, chooseVisitSlot, citizenRescheduleOutcome, dayBefore, declineReason, earliestOpenSlot, formatSlotLabel, heldSlotOpen, slotsForHours } from "./appointment-rules.ts";
 
 const hours = { sun: "", mon: "9:00 AM - 11:00 AM", tue: "09:00-11:00", wed: "", thu: "", fri: "Closed", sat: "" };
 
@@ -61,6 +61,29 @@ test("a reschedule must be a free different slot, and the reminder moves to the 
   assert.equal(declineReason("Too short").ok, false);
   assert.equal(declineReason("   ").ok, false);
   assert.equal(declineReason("The office cannot take this visit that week.").ok, true);
+});
+
+test("changing the time of an existing visit waits for the office", () => {
+  assert.deepEqual(citizenRescheduleOutcome({ status: "CONFIRMED", reschedulePending: false, timeChanged: true }), { status: "SCHEDULED", reschedulePending: true });
+  assert.deepEqual(citizenRescheduleOutcome({ status: "SCHEDULED", reschedulePending: true, timeChanged: false }), { status: "SCHEDULED", reschedulePending: true });
+  assert.deepEqual(citizenRescheduleOutcome({ status: "DECLINED", reschedulePending: false, timeChanged: true }), { status: "SCHEDULED", reschedulePending: true });
+});
+
+test("a submitted form takes the earliest open time for the original documents", () => {
+  const days = buildVisitDays({
+    today: "2026-12-06",
+    weeklyHours: hours,
+    closedDates: ["2026-12-08"],
+    capacity: 1,
+    taken: [{ date: "2026-12-07", start: "09:00", count: 1 }],
+  });
+  assert.deepEqual(earliestOpenSlot(days), { date: "2026-12-07", start: "09:30" });
+  const closed = buildVisitDays({ today: "2026-12-06", weeklyHours: { mon: "" }, closedDates: [], capacity: 1, taken: [] });
+  assert.equal(earliestOpenSlot(closed), null);
+  assert.equal(applicationAllowsVisit("SUBMITTED"), true);
+  assert.equal(applicationAllowsVisit("APPROVED"), true);
+  assert.equal(applicationAllowsVisit("DRAFT"), false);
+  assert.equal(applicationAllowsVisit("REJECTED"), false);
 });
 
 test("an existing visit can be approved only while that time is still open", () => {

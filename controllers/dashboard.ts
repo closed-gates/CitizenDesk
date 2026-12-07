@@ -3,11 +3,12 @@
 //   citizen            their saved checklists and their applications
 //   approved employee  how many applications wait for them; nothing about other departments
 //   admin              platform counts, never another person's form answers
+import { listMyAppointments, listProfileOfficeVisits } from "@/models/appointment";
 import { countApplicationsByStatus, listMyApplications, listQueue } from "@/models/application";
 import { listForms } from "@/models/service-form";
 import { getAdminOverview } from "@/models/profile";
 import { listDepartmentUsage, listDepartments } from "@/models/department-record";
-import { canReviewApplications, canSaveProgress, isActiveAdmin } from "@/models/roles";
+import { appointmentManageScope, canReviewApplications, canSaveProgress, isActiveAdmin } from "@/models/roles";
 import { listSavedChecklists } from "@/models/service";
 import { parseCompletedKeys } from "@/models/walkthrough";
 import { listSavedWalkthroughs } from "@/models/walkthrough-progress";
@@ -18,6 +19,9 @@ export async function loadDashboard() {
   const { user, profile } = await getSessionProfile();
   const citizen = profile !== null && canSaveProgress(profile);
   const admin = profile !== null && isActiveAdmin(profile);
+  const myVisits = citizen ? await listMyAppointments(user.id) : [];
+  const manageScope = profile ? appointmentManageScope(profile) : undefined;
+  const officeVisits = manageScope === undefined ? [] : await listProfileOfficeVisits(manageScope);
   const departmentUsage = admin ? await listDepartmentUsage() : [];
   const titles = new Map((citizen ? await listForms(true) : []).map(f => [f.slug, f.title]));
   const walkthroughs = citizen ? await listSavedWalkthroughs(user.id) : [];
@@ -44,6 +48,23 @@ export async function loadDashboard() {
     applications: citizen
       ? (await listMyApplications(user.id)).map((a) => ({ ...a, title: titles.get(a.formSlug) ?? a.formSlug }))
       : [],
+    pendingReschedules: myVisits.filter((visit) => visit.reschedulePending).map((visit) => ({
+      id: visit.id,
+      service: visit.service,
+      office: visit.office,
+      when: visit.when,
+    })),
+    documentVisits: myVisits
+      .filter((visit) => visit.upcoming && visit.status !== "DECLINED")
+      .map((visit) => ({
+        id: visit.id,
+        service: visit.service,
+        office: visit.office,
+        when: visit.when,
+        status: visit.status,
+        reschedulePending: visit.reschedulePending,
+      })),
+    officeVisits,
     toReview: profile && canReviewApplications(profile) ? (await listQueue(user.id, profile.department!)).length : null,
   };
 }
