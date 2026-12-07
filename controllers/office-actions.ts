@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { geocodeAddress, getGeoapifyRoute, reverseGeocodeCoords, type RouteGuidance, type RouteMode } from "@/lib/geoapify";
 import { deleteManagedOffice, findOfficeById, saveManagedOffice } from "@/models/office";
-import { officeInputSchema, WEEKDAYS } from "@/models/office-rules";
+import { officeInputSchema, parseClosedDates, WEEKDAYS } from "@/models/office-rules";
 import { officeManagementScope } from "@/models/roles";
 import { requireProfile } from "./session";
 
@@ -120,6 +120,8 @@ export async function saveOfficeAction(_prev: string, formData: FormData): Promi
     longitude: formData.get("longitude") ?? "",
     weeklyHours,
     holidayClosures: String(formData.get("holidayClosures") ?? ""),
+    closedDates: parseClosedDates(String(formData.get("closedDates") ?? "").split("\n")),
+    slotCapacity: formData.get("slotCapacity") ?? "",
     sourceUrl: String(formData.get("sourceUrl") ?? ""),
     verifiedAt: formData.get("verifiedAt") ?? "",
   });

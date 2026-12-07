@@ -31,7 +31,7 @@ export function OfficeLocatorClient({
   offices,
   canManage,
   geoapifyConfigured,
-}: Omit<OfficeLocatorData, "viewer">) {
+}: Omit<OfficeLocatorData, "viewer" | "canAppointments">) {
   const [originState, geocodeAction, geocoding] = useActionState<OriginLookupState, FormData>(
     geocodeOriginAction,
     null,
@@ -479,6 +479,7 @@ export function OfficeLocatorClient({
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-ink">
                       {selectedOffice.holidayClosures || "No holiday closure notes listed."}
+                      {selectedOffice.closedDates.length > 0 && ` Closed on ${selectedOffice.closedDates.join(", ")}.`}
                     </p>
                     <p className="mt-3 text-xs text-secondary">
                       Official source:{" "}

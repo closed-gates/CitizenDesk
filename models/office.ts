@@ -3,7 +3,7 @@
 
 import { prisma } from "@/lib/db";
 import type { Department } from "./departments";
-import { parseWeeklyHours, type OfficeInput, type WeeklyHours } from "./office-rules";
+import { parseClosedDates, parseWeeklyHours, type OfficeInput, type WeeklyHours } from "./office-rules";
 
 export type OfficeRecord = {
   id: string;
@@ -20,6 +20,8 @@ export type OfficeRecord = {
   longitude: number | null;
   weeklyHours: WeeklyHours;
   holidayClosures: string;
+  closedDates: string[];
+  slotCapacity: number;
   sourceUrl: string;
   verifiedAt: Date | null;
   updatedAt: Date;
@@ -52,6 +54,8 @@ function toRecord(row: {
   longitude: number | null;
   weeklyHours: unknown;
   holidayClosures: string;
+  closedDates: unknown;
+  slotCapacity: number;
   sourceUrl: string;
   verifiedAt: Date | null;
   updatedAt: Date;
@@ -71,6 +75,8 @@ function toRecord(row: {
     longitude: row.longitude,
     weeklyHours: parseWeeklyHours(row.weeklyHours),
     holidayClosures: row.holidayClosures,
+    closedDates: parseClosedDates(row.closedDates),
+    slotCapacity: row.slotCapacity,
     sourceUrl: row.sourceUrl,
     verifiedAt: row.verifiedAt,
     updatedAt: row.updatedAt,
@@ -175,6 +181,8 @@ export async function saveManagedOffice(
     longitude: input.longitude,
     weeklyHours: input.weeklyHours,
     holidayClosures: input.holidayClosures,
+    closedDates: input.closedDates,
+    slotCapacity: input.slotCapacity,
     sourceUrl: input.sourceUrl,
     verifiedAt: input.verifiedAt ? new Date(input.verifiedAt) : null,
   };

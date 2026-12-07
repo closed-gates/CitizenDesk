@@ -139,6 +139,9 @@ function CitizenDashboard({
       </p>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <Panel title="Applications">
+          <Link href="/appointments" className="mt-2 inline-block text-sm font-semibold text-primary underline underline-offset-4">
+            My appointments
+          </Link>
           {applications.length === 0 ? (
             <Empty>
               No applications yet.{" "}

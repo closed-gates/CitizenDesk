@@ -7,6 +7,7 @@ import { OfficeLocatorClient } from "./office-locator-client";
 export function OfficeLocatorView({
   viewer,
   canManage,
+  canAppointments,
   geoapifyConfigured,
   selectedService,
   selectedOfficeId,
@@ -24,11 +25,14 @@ export function OfficeLocatorView({
               Select a verified government office, compare distances from your location, and get directions on the map.
             </p>
           </div>
-          {canManage && (
-            <Link href="/offices/manage" className="btn btn-secondary">
-              Manage offices
-            </Link>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {canAppointments && <Link href="/appointments" className="btn btn-secondary">My appointments</Link>}
+            {canManage && (
+              <Link href="/offices/manage" className="btn btn-secondary">
+                Manage offices
+              </Link>
+            )}
+          </div>
         </div>
 
         <OfficeLocatorClient

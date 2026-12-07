@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  appointmentManageScope,
   canManageOfficeDepartment,
+  canOpenAppointments,
   canManageWalkthrough,
   canReviewServiceRules,
   canSaveProgress,
@@ -61,4 +63,14 @@ test("only active admins can manage offices; government employees and citizens a
   assert.equal(canManageOfficeDepartment(nidEmp, "Department of Immigration and Passports"), false);
   assert.equal(canManageOfficeDepartment(pendingEmp, "National Identity Registration Wing"), false);
   assert.equal(canManageOfficeDepartment(citizen, "National Identity Registration Wing"), false);
+});
+
+test("citizens, approved employees, and admins can open appointments", () => {
+  assert.equal(canOpenAppointments({ role: "CITIZEN", status: "ACTIVE", department: null }), true);
+  assert.equal(canOpenAppointments({ role: "ADMIN", status: "ACTIVE", department: null }), true);
+  assert.equal(canOpenAppointments({ role: "GOV_EMPLOYEE", status: "ACTIVE", department: "Bangladesh Police" }), true);
+  assert.equal(canOpenAppointments({ role: "GOV_EMPLOYEE", status: "PENDING", department: "Bangladesh Police" }), false);
+  assert.equal(appointmentManageScope({ role: "ADMIN", status: "ACTIVE", department: null }), null);
+  assert.equal(appointmentManageScope({ role: "GOV_EMPLOYEE", status: "ACTIVE", department: "Bangladesh Police" }), "Bangladesh Police");
+  assert.equal(appointmentManageScope({ role: "CITIZEN", status: "ACTIVE", department: null }), undefined);
 });

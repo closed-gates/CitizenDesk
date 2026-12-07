@@ -265,6 +265,23 @@ export function OfficeEditor({
             className="field-input min-h-20 py-2.5"
           />
         </label>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="field-label">
+            Closed dates
+            <textarea
+              name="closedDates"
+              defaultValue={office?.closedDates.join("\n") ?? ""}
+              placeholder="2026-12-16"
+              className="field-input min-h-20 py-2.5"
+            />
+            <span className="field-hint">One date on each line, as YYYY-MM-DD. Those days offer no appointment times.</span>
+          </label>
+          <label className="field-label">
+            Seats at one time
+            <input name="slotCapacity" type="number" min={1} max={20} defaultValue={office?.slotCapacity ?? 4} className="field-input" />
+            <span className="field-hint">How many citizens can book the same time before it is full.</span>
+          </label>
+        </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="field-label">

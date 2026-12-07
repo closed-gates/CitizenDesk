@@ -67,6 +67,8 @@ export const officeInputSchema = z
     longitude: optionalCoord(-180, 180, "Longitude"),
     weeklyHours: weeklyHoursSchema.default({ sun: "", mon: "", tue: "", wed: "", thu: "", fri: "", sat: "" }),
     holidayClosures: optionalTrimmed(300),
+    closedDates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(60).default([]),
+    slotCapacity: z.coerce.number().int().min(1).max(20).default(4),
     sourceUrl: z
       .string()
       .trim()
@@ -95,6 +97,15 @@ export function parseWeeklyHours(raw: unknown): WeeklyHours {
     if (typeof val === "string" && val.trim()) out[key] = val.trim();
   }
   return out;
+}
+
+export function parseClosedDates(raw: unknown): string[] {
+  const source = Array.isArray(raw) ? raw : [];
+  return source
+    .filter((value): value is string => typeof value === "string")
+    .map((value) => value.trim())
+    .filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value))
+    .slice(0, 60);
 }
 
 export function hasCompleteHours(hours: WeeklyHours): boolean {

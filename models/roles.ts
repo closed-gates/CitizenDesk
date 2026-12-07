@@ -49,6 +49,21 @@ export function canManageOfficeDepartment(
   return scope === null || scope === department;
 }
 
+// Citizens manage their own visits. Approved employees see their department. Admins see every visit.
+export function canOpenAppointments(profile: RoleAndStatus & { department: string | null }) {
+  if (profile.status !== "ACTIVE") return false;
+  if (profile.role === "CITIZEN" || profile.role === "ADMIN") return true;
+  return profile.role === "GOV_EMPLOYEE" && profile.department !== null;
+}
+
+// null: every department (admin). A department string: that department only. undefined: no access.
+export function appointmentManageScope(profile: RoleAndStatus & { department: string | null }) {
+  if (profile.status !== "ACTIVE") return undefined;
+  if (isActiveAdmin(profile)) return null;
+  if (profile.role === "GOV_EMPLOYEE" && profile.department) return profile.department;
+  return undefined;
+}
+
 export function canPayGovernmentFees(profile: RoleAndStatus) {
   return profile.role === "CITIZEN" && profile.status === "ACTIVE";
 }

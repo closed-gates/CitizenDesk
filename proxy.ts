@@ -14,5 +14,6 @@ export const config = {
     "/directory/:path*",
     "/walkthrough/:path*",
     "/offices/:path*",
+    "/appointments/:path*",
   ],
 };

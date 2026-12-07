@@ -164,6 +164,7 @@ model Application {
   approvalNote  String?
 
   documents ApplicationDocument[]
+  appointment Appointment?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -275,12 +276,44 @@ model Office {
   longitude                 Float?
   weeklyHours               Json      @default("{}") // { sun?: string, mon?: string, ... }
   holidayClosures           String    @default("")
+  closedDates               Json      @default("[]") // YYYY-MM-DD dates when no slots are offered
+  slotCapacity              Int       @default(4) // seats at one time
   sourceUrl                 String
   verifiedAt                DateTime?
   createdAt                 DateTime  @default(now())
   updatedAt                 DateTime  @updatedAt
 
+  appointments Appointment[]
+
   @@index([department])
+}
+
+enum AppointmentStatus {
+  SCHEDULED // the citizen has asked for this time
+  CONFIRMED // the office accepted it
+  DECLINED // the office refused it; the time is free again
+}
+
+// One office visit for an approved application. A row with no application is a reserved seat
+// that fills a slot. Rescheduling updates this row and frees the previous time.
+model Appointment {
+  id            String            @id @default(cuid())
+  userId        String
+  applicationId String?           @unique
+  application   Application?      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  officeId      String
+  office        Office            @relation(fields: [officeId], references: [id], onDelete: Cascade)
+  visitOn       DateTime          @db.Date
+  slotStart     String // 24-hour HH:mm
+  status        AppointmentStatus @default(CONFIRMED)
+  reason        String            @default("")
+  remind        Boolean           @default(false)
+  remindOn      DateTime?         @db.Date
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([officeId, visitOn, slotStart])
+  @@index([userId, visitOn])
 }
 
 enum FeePaymentStatus {
