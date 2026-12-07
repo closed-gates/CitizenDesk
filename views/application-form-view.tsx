@@ -90,7 +90,7 @@ export function ApplicationFormView({ viewer, form, isCitizen, editable, publish
             {application.afterApproval === "OFFICE_VISIT" && (
               <VisitBooking
                 applicationId={application.id}
-                formSlug={form.slug}
+                appointmentId={application.appointmentId}
                 booked={application.visitDate ? formatDay(application.visitDate) : null}
               />
             )}

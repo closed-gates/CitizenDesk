@@ -1,6 +1,7 @@
 // CONTROLLER: page loaders for application forms, citizen side. Citizens fill in, save, submit,
 // read the review and book a visit; other roles can open a form to see what it asks.
 import { notFound } from "next/navigation";
+import { findAppointmentForApplication } from "@/models/appointment";
 import { findMyApplication, listMyApplications } from "@/models/application";
 import { documentsWithLinks } from "@/models/application-document";
 import { canCitizenEdit } from "@/models/application-workflow";
@@ -62,6 +63,7 @@ export async function loadForm(slug: string) {
       afterApproval: application.afterApproval,
       readyBy: application.readyBy,
       visitDate: application.visitDate,
+      appointmentId: (await findAppointmentForApplication(application.id))?.id ?? null,
       approvalNote: application.approvalNote,
     },
   };

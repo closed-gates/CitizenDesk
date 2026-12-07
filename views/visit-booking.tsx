@@ -1,58 +1,26 @@
-"use client";
-// VIEW: the citizen picks (or moves) the day of their office visit after an approval.
-
-import { startTransition, useActionState } from "react";
-import { bookVisitAction } from "@/controllers/form-actions";
-import type { DraftState } from "@/controllers/types";
+// VIEW: the approved application points at the visit, which is booked and moved under Appointments.
+import Link from "next/link";
 
 export function VisitBooking({
   applicationId,
-  formSlug,
+  appointmentId,
   booked,
 }: {
   applicationId: string;
-  formSlug: string;
-  booked: string | null; // already formatted
+  appointmentId: string | null;
+  booked: string | null;
 }) {
-  const [state, action, pending] = useActionState<DraftState, FormData>(bookVisitAction, null);
-
-  function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => action(formData));
-  }
-
+  const href = appointmentId ? `/appointments/${appointmentId}` : `/appointments/book/${applicationId}`;
   return (
-    <form onSubmit={submit} className="mt-4 rounded-xl bg-white/[0.13] p-4">
-      <input type="hidden" name="application" value={applicationId} />
-      <input type="hidden" name="form" value={formSlug} />
+    <div className="mt-4 rounded-xl bg-white/[0.13] p-4">
       <p className="text-white">
-        {booked ? (
-          <>
-            Your office visit is booked for <span className="font-semibold">{booked}</span>. Bring your original
-            documents. You can move it below.
-          </>
-        ) : (
-          "Choose the day you will visit the office. Offices are open Sunday to Thursday."
-        )}
+        {booked
+          ? <>Your office visit is set for <span className="font-semibold">{booked}</span>. The office confirms the time, and you can move it from Appointments.</>
+          : "Choose an open day and time at the office that handles this service."}
       </p>
-      <div className="mt-3 flex flex-wrap items-end gap-2.5">
-        <div>
-          <label htmlFor="visitDate" className="block text-sm font-semibold text-timeline-eyebrow">
-            Visit date
-          </label>
-          <input id="visitDate" name="visitDate" type="date" required className="field-input w-auto" />
-        </div>
-        <button type="submit" disabled={pending} className="btn bg-white text-primary">
-          {pending ? "Saving…" : booked ? "Move my visit" : "Book this day"}
-        </button>
-      </div>
-      <p
-        role="alert"
-        className={state?.error ? "mt-3 rounded-lg bg-frame px-3 py-2 text-sm font-medium text-danger" : "sr-only"}
-      >
-        {state?.error}
-      </p>
-    </form>
+      <Link href={href} className="btn mt-3 bg-white text-primary">
+        {appointmentId ? "View this visit" : "Choose a time"}
+      </Link>
+    </div>
   );
 }

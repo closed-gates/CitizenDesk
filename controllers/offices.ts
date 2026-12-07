@@ -11,7 +11,7 @@ import {
   listOfficesForService,
   listServicesForOfficeForm,
 } from "@/models/office";
-import { officeManagementScope } from "@/models/roles";
+import { canOpenAppointments, officeManagementScope } from "@/models/roles";
 import { getSessionProfile, requireProfile } from "./session";
 
 export async function loadLocationSuggestions(query: string) {
@@ -36,6 +36,7 @@ export async function loadOfficeLocator(params: Promise<{ service?: string; offi
   return {
     viewer: { name: profile.name, role: profile.role },
     canManage: officeManagementScope(profile) !== undefined,
+    canAppointments: canOpenAppointments(profile),
     geoapifyConfigured: isGeoapifyConfigured(),
     selectedService,
     selectedOfficeId: requestedOfficeId ?? null,

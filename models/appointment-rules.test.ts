@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buildVisitDays, chooseVisitSlot, dayBefore, declineReason, formatSlotLabel, heldSlotOpen, slotsForHours } from "./appointment-rules.ts";
+
+const hours = { sun: "", mon: "9:00 AM - 11:00 AM", tue: "09:00-11:00", wed: "", thu: "", fri: "Closed", sat: "" };
+
+test("opening hours become 30-minute slots, and closed text does not", () => {
+  assert.deepEqual(slotsForHours("9:00 AM - 11:00 AM"), ["09:00", "09:30", "10:00", "10:30"]);
+  assert.deepEqual(slotsForHours("09:00 to 10:00"), ["09:00", "09:30"]);
+  assert.deepEqual(slotsForHours("Closed"), []);
+  assert.equal(formatSlotLabel("09:30"), "9:30 AM");
+  assert.equal(formatSlotLabel("16:00"), "4:00 PM");
+});
+
+test("the calendar disables closed weekdays, holidays, and full slots", () => {
+  const days = buildVisitDays({
+    today: "2026-12-06",
+    weeklyHours: hours,
+    closedDates: ["2026-12-08"],
+    capacity: 1,
+    taken: [{ date: "2026-12-07", start: "09:00", count: 1 }],
+  });
+  const monday = days.find((day) => day.date === "2026-12-07");
+  const holiday = days.find((day) => day.date === "2026-12-08");
+  const friday = days.find((day) => day.date === "2026-12-11");
+  assert.equal(monday?.slots.find((slot) => slot.start === "09:00")?.full, true);
+  assert.equal(monday?.slots.find((slot) => slot.start === "09:30")?.full, false);
+  assert.equal(holiday?.closed, true);
+  assert.equal(friday?.closed, true);
+  assert.equal(days[0].date, "2026-12-07");
+  assert.equal(days.at(-1)?.date, "2027-02-04");
+});
+
+test("a reschedule must be a free different slot, and the reminder moves to the day before", () => {
+  const days = buildVisitDays({
+    today: "2026-12-06",
+    weeklyHours: hours,
+    closedDates: [],
+    capacity: 2,
+    taken: [],
+  });
+  const crowded = buildVisitDays({
+    today: "2026-12-06",
+    weeklyHours: hours,
+    closedDates: [],
+    capacity: 1,
+    taken: [{ date: "2026-12-07", start: "09:00", count: 1 }],
+  });
+  const same = chooseVisitSlot(crowded, "2026-12-07", "09:00", { date: "2026-12-07", start: "09:00" }, "Bring the original");
+  assert.equal(same.ok && same.unchanged, true);
+  const closed = buildVisitDays({ today: "2026-12-06", weeklyHours: hours, closedDates: ["2026-12-07"], capacity: 1, taken: [] });
+  assert.equal(chooseVisitSlot(closed, "2026-12-07", "09:00", { date: "2026-12-07", start: "09:00" }, "").ok, false);
+  const next = chooseVisitSlot(days, "2026-12-07", "10:00", { date: "2026-12-07", start: "09:00" }, "Travel");
+  assert.equal(next.ok && next.unchanged, false);
+  if (next.ok) {
+    assert.equal(next.data.reason, "Travel");
+    assert.equal(dayBefore(next.data.date), "2026-12-06");
+  }
+  assert.equal(chooseVisitSlot(days, "2026-12-11", "09:00", null, "").ok, false);
+  assert.equal(chooseVisitSlot(days, "2026-12-07", "09:00", null, "x".repeat(301)).ok, false);
+  assert.equal(declineReason("Too short").ok, false);
+  assert.equal(declineReason("   ").ok, false);
+  assert.equal(declineReason("The office cannot take this visit that week.").ok, true);
+});
+
+test("an existing visit can be approved only while that time is still open", () => {
+  const open = { today: "2026-12-07", nowMinutes: 8 * 60, weeklyHours: hours, closedDates: [] as string[] };
+  assert.equal(heldSlotOpen({ ...open, date: "2026-12-07", start: "09:00" }).ok, true);
+  assert.equal(heldSlotOpen({ ...open, nowMinutes: 9 * 60, date: "2026-12-07", start: "09:00" }).ok, false);
+  assert.equal(heldSlotOpen({ ...open, date: "2026-12-06", start: "09:00" }).ok, false);
+  assert.equal(heldSlotOpen({ ...open, date: "2026-12-08", start: "09:00", closedDates: ["2026-12-08"] }).ok, false);
+  assert.equal(heldSlotOpen({ ...open, date: "2026-12-08", start: "12:00" }).ok, false);
+  assert.equal(heldSlotOpen({ ...open, date: "2027-03-01", start: "09:00" }).ok, false);
+});
