@@ -17,6 +17,8 @@ const NAV = {
     ["/offices", "Offices"],
     ["/appointments", "Appointments"],
     ["/forms", "Forms"],
+    ["/scam", "Scam Shield"],
+    ["/complaints", "Complaints"],
     ["/vault", "Document vault"],
   ],
   GOV_EMPLOYEE: [
@@ -28,6 +30,8 @@ const NAV = {
     ["/appointments", "Appointments"],
     ["/forms", "Forms"],
     ["/applications", "Applications"],
+    ["/scam", "Scam Shield"],
+    ["/complaints", "Complaints"],
   ],
   ADMIN: [
     ["/dashboard", "Dashboard"],
@@ -38,6 +42,8 @@ const NAV = {
     ["/appointments", "Appointments"],
     ["/forms", "Forms"],
     ["/applications", "Applications"],
+    ["/scam", "Scam Shield"],
+    ["/complaints", "Complaints"],
     ["/vault/recovery", "Vault recovery"],
   ],
 } as const;

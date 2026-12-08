@@ -521,8 +521,55 @@ try {
       [o.id, o.name, o.department, JSON.stringify(o.serviceSlugs), o.address, o.city, o.latitude, o.longitude, standardHours, o.sourceUrl, NOW],
     );
   }
+
+  // Official .gov.bd domains for Scam Shield. Staff can edit these in /scam/manage; reseeding does not overwrite edits.
+  const officialDomains = [
+    ["epassport.gov.bd", false, "Department of Immigration and Passports", "e-passport"],
+    ["dip.gov.bd", true, "Department of Immigration and Passports", "e-passport"],
+    ["services.nidw.gov.bd", false, "National Identity Registration Wing", "national-id"],
+    ["nidw.gov.bd", true, "National Identity Registration Wing", "national-id"],
+    ["brta.gov.bd", true, "Bangladesh Road Transport Authority (BRTA)", "driving-licence"],
+    ["bdris.gov.bd", true, "Registrar General, Births and Deaths", "birth-certificate"],
+    ["bangladesh.gov.bd", true, "Cabinet Division", null],
+    ["forms.gov.bd", false, "Cabinet Division", null],
+    ["mofa.gov.bd", true, "Ministry of Foreign Affairs", null],
+    ["nbr.gov.bd", true, "National Board of Revenue", null],
+    ["etin.gov.bd", false, "National Board of Revenue", null],
+    ["bbs.gov.bd", true, "Bangladesh Bureau of Statistics", null],
+    ["police.gov.bd", true, "Bangladesh Police", null],
+    ["passport.gov.bd", false, "Department of Immigration and Passports", "e-passport"],
+    ["ecs.gov.bd", true, "Election Commission Bangladesh", "national-id"],
+    ["land.gov.bd", true, "Ministry of Land", null],
+    ["mutation.land.gov.bd", false, "Ministry of Land", null],
+    ["rjsc.gov.bd", true, "Registrar of Joint Stock Companies and Firms", null],
+    ["du.gov.bd", true, "University Grants Commission", null],
+    ["ugc.gov.bd", true, "University Grants Commission", null],
+  ];
+  for (const [domain, includesSubdomains, department, serviceSlug] of officialDomains) {
+    await client.query(
+      `INSERT INTO "OfficialDomain" (id, domain, "includesSubdomains", department, "serviceSlug", "lastVerifiedAt", notes, "createdAt", "updatedAt")
+       VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, '', NOW(), NOW())
+       ON CONFLICT (domain) DO NOTHING`,
+      [domain, includesSubdomains, department, serviceSlug, NOW],
+    );
+  }
+  const officialContacts = [
+    ["EMAIL", "info@dip.gov.bd", "Department of Immigration and Passports", "e-passport", "DIP information"],
+    ["EMAIL", "support@epassport.gov.bd", "Department of Immigration and Passports", "e-passport", "e-Passport support"],
+    ["PHONE", "88029655000", "Department of Immigration and Passports", "e-passport", "DIP hotline"],
+    ["EMAIL", "info@brta.gov.bd", "Bangladesh Road Transport Authority (BRTA)", "driving-licence", "BRTA information"],
+  ];
+  for (const [kind, value, department, serviceSlug, label] of officialContacts) {
+    await client.query(
+      `INSERT INTO "OfficialContact" (id, kind, value, department, "serviceSlug", label, "lastVerifiedAt", "createdAt", "updatedAt")
+       VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, NOW(), NOW())
+       ON CONFLICT (kind, value) DO NOTHING`,
+      [kind, value, department, serviceSlug, label, NOW],
+    );
+  }
+
   await client.query("COMMIT");
-  console.log(`Checked ${services.length} service and form pairs and ${offices.length} offices.`);
+  console.log(`Checked ${services.length} service and form pairs, ${offices.length} offices, and ${officialDomains.length} official domains.`);
 } catch (error) {
   await client.query("ROLLBACK");
   throw error;

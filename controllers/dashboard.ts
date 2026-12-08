@@ -5,6 +5,7 @@
 //   admin              platform counts, never another person's form answers
 import { listMyAppointments, listProfileOfficeVisits } from "@/models/appointment";
 import { countApplicationsByStatus, listMyApplications, listQueue } from "@/models/application";
+import { countOfficeComplaints, listMyComplaints } from "@/models/complaint";
 import { listForms } from "@/models/service-form";
 import { getAdminOverview } from "@/models/profile";
 import { listDepartmentUsage, listDepartments } from "@/models/department-record";
@@ -66,6 +67,11 @@ export async function loadDashboard() {
       })),
     officeVisits,
     toReview: profile && canReviewApplications(profile) ? (await listQueue(user.id, profile.department!)).length : null,
+    complaintsWaiting:
+      profile && canReviewApplications(profile) ? await countOfficeComplaints(profile.department!) : null,
+    myOpenComplaints: citizen
+      ? (await listMyComplaints(user.id)).filter((row) => !["RESOLVED", "REJECTED", "WITHDRAWN"].includes(row.status)).length
+      : null,
   };
 }
 

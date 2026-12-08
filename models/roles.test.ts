@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   appointmentManageScope,
+  canFileComplaint,
   canManageOfficeDepartment,
+  canManageScamLists,
   canOpenAppointments,
+  canOpenComplaints,
   canManageWalkthrough,
   canReviewServiceRules,
   canSaveProgress,
+  canUseScamShield,
   isActiveAdmin,
   officeManagementScope,
 } from "./roles.ts";
@@ -73,4 +77,15 @@ test("citizens, approved employees, and admins can open appointments", () => {
   assert.equal(appointmentManageScope({ role: "ADMIN", status: "ACTIVE", department: null }), null);
   assert.equal(appointmentManageScope({ role: "GOV_EMPLOYEE", status: "ACTIVE", department: "Bangladesh Police" }), "Bangladesh Police");
   assert.equal(appointmentManageScope({ role: "CITIZEN", status: "ACTIVE", department: null }), undefined);
+});
+
+test("scam shield and complaints gates", () => {
+  assert.equal(canUseScamShield({ role: "CITIZEN", status: "ACTIVE" }), true);
+  assert.equal(canUseScamShield({ role: "GOV_EMPLOYEE", status: "PENDING" }), false);
+  assert.equal(canManageScamLists({ role: "ADMIN", status: "ACTIVE" }), true);
+  assert.equal(canManageScamLists({ role: "GOV_EMPLOYEE", status: "ACTIVE" }), false);
+  assert.equal(canFileComplaint({ role: "CITIZEN", status: "ACTIVE" }), true);
+  assert.equal(canFileComplaint({ role: "ADMIN", status: "ACTIVE" }), false);
+  assert.equal(canOpenComplaints({ role: "GOV_EMPLOYEE", status: "ACTIVE", department: "DIP" }), true);
+  assert.equal(canOpenComplaints({ role: "GOV_EMPLOYEE", status: "PENDING", department: "DIP" }), false);
 });
