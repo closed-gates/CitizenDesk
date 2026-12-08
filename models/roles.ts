@@ -67,3 +67,24 @@ export function appointmentManageScope(profile: RoleAndStatus & { department: st
 export function canPayGovernmentFees(profile: RoleAndStatus) {
   return profile.role === "CITIZEN" && profile.status === "ACTIVE";
 }
+
+// Scam Shield link checks and scam reports: any active signed-in account.
+export function canUseScamShield(profile: RoleAndStatus) {
+  return profile.status === "ACTIVE";
+}
+
+// Official domain list, watchlist, and scam-report review: active admins only.
+export function canManageScamLists(profile: RoleAndStatus) {
+  return isActiveAdmin(profile);
+}
+
+// Citizens file and track their own complaints. Approved employees see office-routed ones.
+export function canOpenComplaints(profile: RoleAndStatus & { department: string | null }) {
+  if (profile.status !== "ACTIVE") return false;
+  if (profile.role === "CITIZEN" || profile.role === "ADMIN") return true;
+  return profile.role === "GOV_EMPLOYEE" && profile.department !== null;
+}
+
+export function canFileComplaint(profile: RoleAndStatus) {
+  return profile.role === "CITIZEN" && profile.status === "ACTIVE";
+}

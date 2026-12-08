@@ -23,6 +23,8 @@ export function DashboardView({
   documentVisits,
   officeVisits,
   toReview,
+  complaintsWaiting,
+  myOpenComplaints,
   departments,
 }: DashboardData) {
   const firstName = name.split(" ")[0];
@@ -40,7 +42,7 @@ export function DashboardView({
             {admin ? (
               <AdminDashboard overview={admin} officeVisits={officeVisits} />
             ) : profile.role === "GOV_EMPLOYEE" ? (
-              <EmployeeDashboard profile={profile} toReview={toReview} officeVisits={officeVisits} />
+              <EmployeeDashboard profile={profile} toReview={toReview} officeVisits={officeVisits} complaintsWaiting={complaintsWaiting} />
             ) : (
               <CitizenDashboard
                 profile={profile}
@@ -49,6 +51,7 @@ export function DashboardView({
                 applications={applications}
                 pendingReschedules={pendingReschedules}
                 documentVisits={documentVisits}
+                myOpenComplaints={myOpenComplaints}
               />
             )}
           </>
@@ -133,6 +136,7 @@ function CitizenDashboard({
   applications,
   pendingReschedules,
   documentVisits,
+  myOpenComplaints,
 }: {
   profile: Profile;
   savedChecklists: DashboardData["savedChecklists"];
@@ -140,6 +144,7 @@ function CitizenDashboard({
   applications: DashboardData["applications"];
   pendingReschedules: DashboardData["pendingReschedules"];
   documentVisits: DashboardData["documentVisits"];
+  myOpenComplaints: DashboardData["myOpenComplaints"];
 }) {
   const needsAction = applications.filter(
     (a) => a.status === "REJECTED" || (a.afterApproval === "OFFICE_VISIT" && !a.visitDate),
@@ -161,9 +166,17 @@ function CitizenDashboard({
       </p>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <Panel title="Applications">
-          <Link href="/appointments" className="mt-2 inline-block text-sm font-semibold text-primary underline underline-offset-4">
-            My appointments
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <Link href="/appointments" className="font-semibold text-primary underline underline-offset-4">
+              My appointments
+            </Link>
+            <Link href="/scam" className="font-semibold text-primary underline underline-offset-4">
+              Scam Shield
+            </Link>
+            <Link href="/complaints" className="font-semibold text-primary underline underline-offset-4">
+              {myOpenComplaints ? `${myOpenComplaints} open complaint${myOpenComplaints === 1 ? "" : "s"}` : "Complaints"}
+            </Link>
+          </div>
           {documentVisits.length > 0 && (
             <ul className="mt-3">
               {documentVisits.map((visit) => (
@@ -338,7 +351,17 @@ function OfficeVisits({ visits }: { visits: DashboardData["officeVisits"] }) {
   );
 }
 
-function EmployeeDashboard({ profile, toReview, officeVisits }: { profile: Profile; toReview: number | null; officeVisits: DashboardData["officeVisits"] }) {
+function EmployeeDashboard({
+  profile,
+  toReview,
+  officeVisits,
+  complaintsWaiting,
+}: {
+  profile: Profile;
+  toReview: number | null;
+  officeVisits: DashboardData["officeVisits"];
+  complaintsWaiting: DashboardData["complaintsWaiting"];
+}) {
   const approved = profile.status === "ACTIVE";
   const rejected = profile.status === "REJECTED";
   // Step state: done, current, or upcoming.
@@ -414,7 +437,17 @@ function EmployeeDashboard({ profile, toReview, officeVisits }: { profile: Profi
             </Panel>
             <OfficeVisits visits={officeVisits} />
             <Panel title="Complaints routed to your office">
-              <Empty>No complaints waiting for a reply.</Empty>
+              {complaintsWaiting ? (
+                <p className="mt-2 text-sm text-ink">
+                  <span className="text-2xl text-heading tabular-nums">{complaintsWaiting}</span>{" "}
+                  {complaintsWaiting === 1 ? "complaint needs" : "complaints need"} a response.{" "}
+                  <Link href="/complaints" className="font-semibold text-primary underline underline-offset-4">
+                    Open complaints
+                  </Link>
+                </p>
+              ) : (
+                <Empty>No complaints waiting for a reply.</Empty>
+              )}
             </Panel>
             <Panel title="Your change proposals">
               <Empty>Nothing proposed yet. Changes to steps, fees and timelines go live after admin approval.</Empty>

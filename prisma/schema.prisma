@@ -284,6 +284,8 @@ model Office {
   updatedAt                 DateTime  @updatedAt
 
   appointments Appointment[]
+  complaints   Complaint[] @relation("ComplaintSelectedOffice")
+  routedComplaints Complaint[] @relation("ComplaintRoutedOffice")
 
   @@index([department])
 }
@@ -363,4 +365,177 @@ model FeeCancellation {
 
   @@id([paymentId, department])
   @@index([department, completedAt])
+}
+
+// ---------- Scam Shield & Rights / Complaint Center ----------
+
+model OfficialDomain {
+  id                 String   @id @default(cuid())
+  domain             String   @unique // registrable host, lowercase, no www
+  includesSubdomains Boolean  @default(false)
+  department         String
+  serviceSlug        String?
+  lastVerifiedAt     DateTime
+  notes              String   @default("")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([department])
+}
+
+model OfficialContact {
+  id             String   @id @default(cuid())
+  kind           String // EMAIL | PHONE
+  value          String // normalized email or digits
+  department     String
+  serviceSlug    String?
+  label          String   @default("")
+  lastVerifiedAt DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([kind, value])
+  @@index([department])
+}
+
+model ScamWatchlistEntry {
+  id             String   @id @default(cuid())
+  kind           String // DOMAIN | EMAIL | PHONE
+  value          String
+  reason         String
+  sourceReportId String?
+  createdBy      String
+  createdAt      DateTime @default(now())
+
+  @@unique([kind, value])
+}
+
+enum ScamReportStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ScamReport {
+  id          String           @id @default(cuid())
+  userId      String
+  kind        String // DOMAIN | EMAIL | PHONE | OTHER
+  value       String
+  description String
+  status      ScamReportStatus @default(PENDING)
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+enum DomainLookupVerdict {
+  VERIFIED
+  SCAM
+}
+
+model DomainLookupLog {
+  id         String              @id @default(cuid())
+  userId     String
+  input      String
+  normalized String
+  verdict    DomainLookupVerdict
+  createdAt  DateTime            @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum ComplaintCategory {
+  FAKE_WEBSITE
+  UNOFFICIAL_AGENT
+  BRIBE_DEMAND
+  OVERCHARGING
+  SERVICE_DELAY
+  STAFF_MISCONDUCT
+  OTHER
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  INFO_REQUESTED
+  RESOLVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ComplaintRoute {
+  OFFICE
+  DEPARTMENT_GRIEVANCE
+  ADMIN
+}
+
+model Complaint {
+  id             String            @id @default(cuid())
+  reference      String            @unique
+  userId         String
+  category       ComplaintCategory
+  serviceSlug    String?
+  officeId       String?
+  office         Office?           @relation("ComplaintSelectedOffice", fields: [officeId], references: [id], onDelete: SetNull)
+  incidentOn     DateTime          @db.Date
+  description    String
+  amountCents    Int?
+  anonymous      Boolean           @default(false)
+  status         ComplaintStatus   @default(SUBMITTED)
+  route          ComplaintRoute
+  routedOfficeId String?
+  routedOffice   Office?           @relation("ComplaintRoutedOffice", fields: [routedOfficeId], references: [id], onDelete: SetNull)
+  letterEn       String            @default("")
+  letterBn       String            @default("")
+  statusNote     String            @default("")
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  evidence       ComplaintEvidence[]
+  events         ComplaintEvent[]
+
+  @@index([userId, createdAt])
+  @@index([routedOfficeId, status])
+  @@index([route, status])
+  @@index([status, createdAt])
+}
+
+model ComplaintEvidence {
+  id            String    @id @default(cuid())
+  complaintId   String
+  complaint     Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  kind          String // LINK | FILE
+  url           String?
+  fileName      String?
+  contentType   String?
+  size          Int?
+  storageKey    String?   @unique
+  createdAt     DateTime  @default(now())
+
+  @@index([complaintId])
+}
+
+model ComplaintEvent {
+  id          String           @id @default(cuid())
+  complaintId String
+  complaint   Complaint        @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  fromStatus  ComplaintStatus?
+  toStatus    ComplaintStatus
+  note        String           @default("")
+  actorId     String
+  createdAt   DateTime         @default(now())
+
+  @@index([complaintId, createdAt])
+}
+
+model GrievanceOffice {
+  department String @id
+  officeId   String
+}
+
+model ComplaintSequence {
+  year Int @id
+  last Int
 }

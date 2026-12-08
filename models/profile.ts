@@ -8,6 +8,11 @@ export type { Profile };
 
 export const findProfile = (userId: string) => prisma.profile.findUnique({ where: { userId } });
 
+export async function findProfileEmail(userId: string) {
+  const profile = await prisma.profile.findUnique({ where: { userId }, select: { email: true } });
+  return profile?.email ?? "";
+}
+
 // Creates the profile for a new account. Government employees start PENDING until an admin
 // approves them. If the account already has a profile nothing changes, so this can never be
 // used to switch an existing account's role.
