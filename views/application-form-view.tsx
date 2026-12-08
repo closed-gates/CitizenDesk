@@ -19,6 +19,35 @@ const formatDay = (date: Date) =>
     timeZone: "UTC",
   }).format(date);
 
+function DocumentVisitNote({
+  visit,
+  applicationId,
+}: {
+  visit: NonNullable<FormPageData["application"]>["documentVisit"];
+  applicationId: string;
+}) {
+  if (visit && visit.status !== "DECLINED") {
+    return (
+      <p className="mt-3 text-sm text-notice-ink">
+        Bring the original documents to {visit.office} on {visit.when}. The office confirms this time.{" "}
+        <Link href={`/appointments/${visit.id}`} className="font-semibold text-primary underline underline-offset-4">
+          {visit.reschedulePending ? "Pending reschedule" : "View this visit"}
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <p className="mt-3 text-sm text-notice-ink">
+      {visit?.status === "DECLINED"
+        ? "The office declined the time for bringing the original documents."
+        : "No open time could be reserved for bringing the original documents."}{" "}
+      <Link href={visit ? `/appointments/${visit.id}` : `/appointments/book/${applicationId}`} className="font-semibold text-primary underline underline-offset-4">
+        {visit ? "Request another time" : "Choose a time"}
+      </Link>
+    </p>
+  );
+}
+
 export function ApplicationFormView({ viewer, form, isCitizen, editable, published, application, uploads, vaultDocuments }: FormPageData) {
   return (
     <div className="page-shell">
@@ -61,6 +90,7 @@ export function ApplicationFormView({ viewer, form, isCitizen, editable, publish
               An employee of the {form.department} is checking your answers. You cannot change them while they review
               it. Its status shows here and on your dashboard.
             </p>
+            <DocumentVisitNote visit={application.documentVisit} applicationId={application.id} />
           </section>
         )}
 
@@ -93,6 +123,14 @@ export function ApplicationFormView({ viewer, form, isCitizen, editable, publish
                 appointmentId={application.appointmentId}
                 booked={application.visitDate ? formatDay(application.visitDate) : null}
               />
+            )}
+            {application.afterApproval === "READY_BY_DATE" && application.documentVisit && application.documentVisit.status !== "DECLINED" && (
+              <p className="mt-3 text-white">
+                Bring the original documents to {application.documentVisit.office} on {application.documentVisit.when}.{" "}
+                <Link href={`/appointments/${application.documentVisit.id}`} className="font-semibold underline underline-offset-4">
+                  View this visit
+                </Link>
+              </p>
             )}
           </section>
         )}

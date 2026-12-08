@@ -25,6 +25,7 @@ export function ApplicationReviewView({
   citizen,
   reviewerName,
   canDecide,
+  visit,
 }: ApplicationReviewData) {
   return (
     <div className="page-shell">
@@ -75,6 +76,20 @@ export function ApplicationReviewView({
                   ? `Office visit booked for ${formatDay(application.visitDate)}.`
                   : "Office visit needed. The citizen has not booked a date yet."}
             </p>
+          </section>
+        )}
+
+        {visit && (
+          <section className="panel mt-6 p-5">
+            <h2 className="font-semibold">Original documents</h2>
+            <p className="mt-1 text-sm text-secondary">
+              {visit.office} · {visit.when}.{" "}
+              {visit.reschedulePending ? "Pending reschedule" : visit.status === "SCHEDULED" ? "Scheduled" : visit.status === "CONFIRMED" ? "Confirmed" : "Declined"}.
+              The citizen brings the original documents to this visit.
+            </p>
+            <Link href={`/appointments/${visit.id}`} className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4">
+              Manage this visit
+            </Link>
           </section>
         )}
 

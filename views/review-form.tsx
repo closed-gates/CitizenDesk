@@ -37,7 +37,7 @@ export function ReviewForm({ applicationId }: { applicationId: string }) {
               onChange={() => setDecision("approve")}
               className="mt-1 size-4 accent-selected"
             />
-            <span className="font-semibold text-item">Approve</span>
+            <span className="font-semibold text-item">Accept</span>
           </label>
           <label className={choiceClass}>
             <input
@@ -47,7 +47,7 @@ export function ReviewForm({ applicationId }: { applicationId: string }) {
               onChange={() => setDecision("reject")}
               className="mt-1 size-4 accent-selected"
             />
-            <span className="font-semibold text-item">Do not approve</span>
+            <span className="font-semibold text-item">Decline</span>
           </label>
         </div>
       </fieldset>
@@ -69,7 +69,7 @@ export function ReviewForm({ applicationId }: { applicationId: string }) {
                 <span>
                   <span className="block font-semibold text-item">The citizen visits the office</span>
                   <span className="block text-sm text-secondary">
-                    For photos, fingerprints or original documents. They choose the day.
+                    Accepting schedules the visit. The citizen sees that time and can ask to move it.
                   </span>
                 </span>
               </label>

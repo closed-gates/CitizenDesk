@@ -1,11 +1,28 @@
 "use client";
 // VIEW: account details and identity settings. Server actions enforce ownership and role.
+import Link from "next/link";
 import { useState } from "react";
 import { changeAccountPassword, syncVerifiedAccountEmail, updateAccount } from "@/controllers/account";
+import type { OfficeVisitCard } from "@/models/appointment";
 import type { Profile } from "@/models/profile";
 import { AppHeader, ROLE_LABEL } from "./app-header";
 
-export function AccountView({ profile }: { profile: Profile }) {
+function officeVisitLabel(visit: { status: string; reschedulePending: boolean }) {
+  if (visit.reschedulePending) return "Pending reschedule";
+  if (visit.status === "SCHEDULED") return "Appointment request";
+  if (visit.status === "CONFIRMED") return "Confirmed";
+  return "Declined";
+}
+
+export function AccountView({
+  profile,
+  officeVisits,
+  showOfficeVisits,
+}: {
+  profile: Profile;
+  officeVisits: OfficeVisitCard[];
+  showOfficeVisits: boolean;
+}) {
   const [details, setDetails] = useState("");
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
@@ -59,6 +76,26 @@ export function AccountView({ profile }: { profile: Profile }) {
         <p className="mt-2 text-secondary">Manage the personal information connected to your CitizenDesk account.</p>
       </div>
       <div className="mt-8 grid max-w-3xl gap-5">
+        {showOfficeVisits && (
+          <section className="panel p-5 sm:p-6">
+            <h2 className="text-lg font-semibold text-heading">Office visits</h2>
+            {officeVisits.length === 0 ? (
+              <p className="mt-3 text-sm text-secondary">No appointment requests yet. One appears here when a citizen submits a form for your department.</p>
+            ) : (
+              <ul className="mt-3">
+                {officeVisits.map((visit) => (
+                  <li key={visit.id} className="border-b border-line-item py-2.5 text-sm last:border-0">
+                    <Link href={`/appointments/${visit.id}`} className="font-medium text-primary underline underline-offset-4">
+                      {officeVisitLabel(visit)} · {visit.service}
+                    </Link>
+                    <p className="text-secondary">{visit.citizen ? `${visit.citizen} · ` : ""}{visit.office} · {visit.when}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href="/appointments" className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4">Manage all visits</Link>
+          </section>
+        )}
         <section className="panel p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-heading">Personal information</h2>
           <form action={saveDetails} className="mt-5 grid gap-4 sm:grid-cols-2">

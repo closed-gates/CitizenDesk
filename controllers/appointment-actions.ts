@@ -47,21 +47,25 @@ export async function rescheduleAppointmentAction(_previous: string, data: FormD
     data.get("remind") === "on",
   );
   if (!saved.ok) return saved.error;
-  const subject = saved.reopened
-    ? "Your visit request was received"
-    : saved.unchanged
-      ? "Your visit details were saved"
-      : saved.status === "CONFIRMED" ? "Your office visit was rescheduled" : "Your visit request was updated";
-  const text = saved.reopened
-    ? `Your request for ${saved.when} at ${saved.office} was received. The office will approve or decline it.`
-    : saved.unchanged
-      ? `Your visit at ${saved.office} stays on ${saved.when}.`
-      : saved.status === "CONFIRMED"
-        ? `Your office visit at ${saved.office} was moved.\n\nPrevious: ${saved.previous}\nNew: ${saved.when}\n\nThe previous time is free for someone else.`
-        : `Your requested time at ${saved.office} is now ${saved.when}. It still needs the office to approve it.`;
+  const subject = saved.reschedulePending
+    ? "Your reschedule is pending"
+    : saved.reopened
+      ? "Your visit request was received"
+      : saved.unchanged
+        ? "Your visit details were saved"
+        : saved.status === "CONFIRMED" ? "Your office visit was rescheduled" : "Your visit request was updated";
+  const text = saved.reschedulePending
+    ? `Your request to move the visit at ${saved.office} to ${saved.when} is waiting for the office.`
+    : saved.reopened
+      ? `Your request for ${saved.when} at ${saved.office} was received. The office will approve or decline it.`
+      : saved.unchanged
+        ? `Your visit at ${saved.office} stays on ${saved.when}.`
+        : saved.status === "CONFIRMED"
+          ? `Your office visit at ${saved.office} was moved.\n\nPrevious: ${saved.previous}\nNew: ${saved.when}\n\nThe previous time is free for someone else.`
+          : `Your requested time at ${saved.office} is now ${saved.when}. It still needs the office to approve it.`;
   await mailVisit(profile.email, subject, text);
   refresh(saved.formSlug);
-  const notice = saved.reopened ? "booked" : saved.unchanged ? "updated" : "moved";
+  const notice = saved.reschedulePending ? "pending" : saved.reopened ? "booked" : saved.unchanged ? "updated" : "moved";
   redirect(`/appointments?notice=${notice}`);
 }
 

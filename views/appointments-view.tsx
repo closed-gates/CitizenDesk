@@ -22,8 +22,8 @@ export function AppointmentsView({ viewer, citizen, canManage, demo, notice, app
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{citizen ? "My appointments" : "Office visits"}</h1>
         <p className="page-lead">
           {citizen
-            ? "A requested time waits for the office to approve it. You can change it, and move an approved visit to another open time."
-            : "Open a visit to approve it, decline it, or move it to another open time."}
+            ? "Submitting a form reserves a time to bring the original documents. The office confirms it, and you can ask to move it."
+            : "Each submitted form has a visit for the original documents. Open one to approve it, decline it, or move it."}
         </p>
         {notice && <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{notice}</p>}
 
@@ -37,7 +37,7 @@ export function AppointmentsView({ viewer, citizen, canManage, demo, notice, app
         <section className="mt-6">
           {upcoming.length === 0 ? (
             <p className="panel p-8 text-secondary">
-              {citizen ? "No upcoming visits. When an application is approved for an office visit, you choose a time here." : "No upcoming visits for your department."}
+              {citizen ? "No upcoming visits. Submitting a form reserves a time to bring the original documents." : "No upcoming visits for your department. A visit appears here when a citizen submits a form."}
             </p>
           ) : (
             <ul className="panel divide-y divide-line-item px-5">
@@ -46,11 +46,11 @@ export function AppointmentsView({ viewer, citizen, canManage, demo, notice, app
                   <div>
                     <p className="font-semibold text-ink">{item.service}</p>
                     <p className="text-sm text-secondary">{item.office} · {item.when}</p>
-                    <p className="text-sm text-secondary">{STATUS_LABEL[item.status]}{item.citizen ? ` · ${item.citizen}` : ""}{!item.upcoming && item.status !== "DECLINED" ? " · This time has passed" : ""}{item.remind && item.remindOn ? ` · Reminder ${formatDay(item.remindOn)}` : ""}</p>
+                    <p className="text-sm text-secondary">{item.reschedulePending ? "Pending reschedule" : STATUS_LABEL[item.status]}{item.citizen ? ` · ${item.citizen}` : ""}{!item.upcoming && item.status !== "DECLINED" ? " · This time has passed" : ""}{item.remind && item.remindOn ? ` · Reminder ${formatDay(item.remindOn)}` : ""}</p>
                   </div>
                   {citizen ? (
                     <Link href={`/appointments/${item.id}`} className="btn btn-secondary btn-sm">
-                      {item.status === "DECLINED" ? "Request another time" : item.status === "SCHEDULED" ? "Change request" : "Reschedule"}
+                      {item.reschedulePending ? "Pending reschedule" : item.status === "DECLINED" ? "Request another time" : item.status === "SCHEDULED" ? "Change request" : "Reschedule"}
                     </Link>
                   ) : canManage ? (
                     <Link href={`/appointments/${item.id}`} className="btn btn-secondary btn-sm">Manage</Link>

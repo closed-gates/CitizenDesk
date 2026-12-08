@@ -133,7 +133,7 @@ enum ApplicationStatus {
 }
 
 enum AfterApproval {
-  OFFICE_VISIT // the citizen picks a date to visit the office
+  OFFICE_VISIT // the citizen brings the original documents to the office
   READY_BY_DATE // no visit: the employee gives the date the documents should be ready
 }
 
@@ -294,8 +294,9 @@ enum AppointmentStatus {
   DECLINED // the office refused it; the time is free again
 }
 
-// One office visit for an approved application. A row with no application is a reserved seat
-// that fills a slot. Rescheduling updates this row and frees the previous time.
+// One office visit so the citizen can bring the original documents. It is created when the
+// form is submitted. A row with no application is a reserved seat that fills a slot.
+// Rescheduling updates this row and frees the previous time.
 model Appointment {
   id            String            @id @default(cuid())
   userId        String
@@ -306,6 +307,7 @@ model Appointment {
   visitOn       DateTime          @db.Date
   slotStart     String // 24-hour HH:mm
   status        AppointmentStatus @default(CONFIRMED)
+  reschedulePending Boolean         @default(false) // the citizen asked to move this visit; the office has not accepted the new time
   reason        String            @default("")
   remind        Boolean           @default(false)
   remindOn      DateTime?         @db.Date

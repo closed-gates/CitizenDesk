@@ -28,7 +28,7 @@ export function ApplicationListView({ viewer, mode, queue, reviewed, all }: Appl
               <section className="panel p-5 lg:col-span-7">
                 <h2 className="text-sm font-semibold">Waiting for review</h2>
                 {queue.length === 0 ? (
-                  <p className="mt-3 text-sm text-secondary">Submitted applications assigned to you appear here.</p>
+                  <p className="mt-3 text-sm text-secondary">Submitted applications for your department appear here.</p>
                 ) : (
                   <ul className="mt-2">
                     {queue.map((a) => (
@@ -39,7 +39,6 @@ export function ApplicationListView({ viewer, mode, queue, reviewed, all }: Appl
                           </Link>
                           <p className="text-sm text-secondary">
                             {a.form} · submitted {formatDate(a.submittedAt)}
-                            {!a.mine && " · not assigned yet"}
                           </p>
                         </div>
                         <Link href={`/applications/${a.id}`} className="btn btn-primary btn-sm">

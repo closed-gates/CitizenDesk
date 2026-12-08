@@ -10,6 +10,7 @@ import {
   listReviewedBy,
   profilesByUserId,
 } from "@/models/application";
+import { findAppointmentForApplication } from "@/models/appointment";
 import { documentsWithLinks } from "@/models/application-document";
 import type { FormDefinition } from "@/models/application-form";
 import { listForms, findForm } from "@/models/service-form";
@@ -39,7 +40,6 @@ export async function loadApplicationList() {
         ...a,
         citizen: who(a.userId),
         form: formTitle(a.formSlug),
-        mine: a.assignedTo === profile.userId,
       })),
       reviewed: reviewed.map((a) => ({ ...a, citizen: who(a.userId), form: formTitle(a.formSlug) })),
       all: [],
@@ -85,10 +85,8 @@ export async function loadApplicationReview(id: string) {
     uploads: await documentsWithLinks(application.id),
     citizen: { name: citizen?.name ?? "Unknown citizen", email: citizen?.email ?? "—", phone: citizen?.phone ?? "—" },
     reviewerName: application.reviewedBy ? (people.get(application.reviewedBy)?.name ?? null) : null,
-    canDecide:
-      reviewer &&
-      application.status === "SUBMITTED" &&
-      (application.assignedTo === profile.userId || application.assignedTo === null),
+    canDecide: reviewer && application.status === "SUBMITTED",
+    visit: await findAppointmentForApplication(application.id),
   };
 }
 

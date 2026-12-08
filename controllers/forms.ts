@@ -43,6 +43,7 @@ export async function loadForm(slug: string) {
   if (application && !canCitizenEdit(application.status) && snapshot) form = snapshot;
   if (!form && application) form = snapshot ?? await findForm(slug, true);
   if (!form) notFound();
+  const documentVisit = application ? await findAppointmentForApplication(application.id) : null;
   return {
     viewer: { name: profile.name, role: profile.role },
     form,
@@ -63,7 +64,8 @@ export async function loadForm(slug: string) {
       afterApproval: application.afterApproval,
       readyBy: application.readyBy,
       visitDate: application.visitDate,
-      appointmentId: (await findAppointmentForApplication(application.id))?.id ?? null,
+      appointmentId: documentVisit?.id ?? null,
+      documentVisit,
       approvalNote: application.approvalNote,
     },
   };
