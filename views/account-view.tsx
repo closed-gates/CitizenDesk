@@ -76,6 +76,22 @@ export function AccountView({
         <p className="mt-2 text-secondary">Manage the personal information connected to your CitizenDesk account.</p>
       </div>
       <div className="mt-8 grid max-w-3xl gap-5">
+        {profile.role === "ADMIN" && profile.status === "ACTIVE" && (
+          <section className="panel p-5 sm:p-6">
+            <h2 className="text-lg font-semibold text-heading">Admin content management</h2>
+            <p className="mt-1 text-sm text-secondary">
+              Create, edit, publish, and withdraw Form Guides and Help Center FAQs.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/form-guides/manage" className="btn btn-secondary btn-sm">
+                Manage form guides
+              </Link>
+              <Link href="/help/manage" className="btn btn-secondary btn-sm">
+                Manage Help Center
+              </Link>
+            </div>
+          </section>
+        )}
         {showOfficeVisits && (
           <section className="panel p-5 sm:p-6">
             <h2 className="text-lg font-semibold text-heading">Office visits</h2>

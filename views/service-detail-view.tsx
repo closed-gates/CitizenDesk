@@ -4,7 +4,7 @@ import type { ServiceDetailData } from "@/controllers/directory";
 import { AppHeader } from "./app-header";
 import { VerificationBadge } from "./verification-badge";
 
-export function ServiceDetailView({ viewer, service, related, hasWalkthrough }: ServiceDetailData) {
+export function ServiceDetailView({ viewer, service, related, hasWalkthrough, formGuide }: ServiceDetailData) {
   return (
     <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/directory" />
@@ -44,7 +44,13 @@ export function ServiceDetailView({ viewer, service, related, hasWalkthrough }: 
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link className="btn btn-primary" href={`/forms/${service.slug}`}>Open application form</Link>
                 <Link className="btn btn-secondary" href={`/checklist/${service.slug}`}>View document checklist</Link>
+                {formGuide && (
+                  <Link className="btn btn-secondary" href={`/form-guides/${formGuide.slug}`}>
+                    Form guide
+                  </Link>
+                )}
                 <Link className="btn btn-secondary" href={`/offices?service=${service.slug}`}>Find an office</Link>
+                <Link className="btn btn-secondary" href={`/help?service=${service.slug}`}>Service FAQs</Link>
               </div>
               {hasWalkthrough && (
                 <p className="mt-4">

@@ -37,12 +37,18 @@ export function ChecklistView({
           </a>
           .{!documentsSource.official && " This is not an official government source; check the official portal too."}
         </p>
-        <p className="mt-3">
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
           <Link
             href={`/forms/${service.slug}`}
             className="text-sm font-semibold text-primary underline underline-offset-4"
           >
             Fill in the application form and upload these documents →
+          </Link>
+          <Link
+            href={`/help?service=${service.slug}`}
+            className="text-sm font-semibold text-primary underline underline-offset-4"
+          >
+            Read service &amp; document FAQs →
           </Link>
         </p>
         {!canSave && (

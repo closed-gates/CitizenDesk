@@ -48,7 +48,7 @@ function DocumentVisitNote({
   );
 }
 
-export function ApplicationFormView({ viewer, form, isCitizen, editable, published, application, uploads, vaultDocuments }: FormPageData) {
+export function ApplicationFormView({ viewer, form, formGuide, isCitizen, editable, published, application, uploads, vaultDocuments }: FormPageData) {
   return (
     <div className="page-shell">
       <div className="print:hidden">
@@ -76,7 +76,17 @@ export function ApplicationFormView({ viewer, form, isCitizen, editable, publish
           , checked {formatDate(new Date(form.source.checkedOn))}. Responsible department: {form.department}.
         </p>
 
-        {published ? <Link className="btn btn-secondary mt-4" href={`/checklist/${form.slug}`}>View document checklist</Link> : <p className="mt-4 text-notice-ink">This service has been withdrawn. Your application is available here for reference.</p>}
+        <div className="mt-4 flex flex-wrap gap-3 print:hidden">
+          {published ? <Link className="btn btn-secondary" href={`/checklist/${form.slug}`}>View document checklist</Link> : <p className="text-notice-ink">This service has been withdrawn. Your application is available here for reference.</p>}
+          {formGuide && (
+            <Link className="btn btn-secondary" href={`/form-guides/${formGuide.slug}`}>
+              Read form guide
+            </Link>
+          )}
+          <Link className="btn btn-secondary" href={`/help?service=${form.slug}`}>
+            Need help? View FAQs
+          </Link>
+        </div>
         {!isCitizen && (
           <p className="mt-4 rounded-xl bg-notice px-4 py-3 text-sm text-notice-ink">
             You are viewing this form as a citizen would see it. Only citizen accounts can fill it in.

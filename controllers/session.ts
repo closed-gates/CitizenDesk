@@ -16,6 +16,16 @@ export async function getSessionProfile() {
   return { user, profile: await findProfile(user.id) };
 }
 
+// For public pages that show signed-in navigation when a session exists.
+export async function getOptionalSessionProfile() {
+  await connection();
+  const { data: session } = await auth.getSession();
+  const user = session?.user;
+  if (!user) return null;
+
+  return { user, profile: await findProfile(user.id) };
+}
+
 // For controllers that need a finished account.
 export async function requireProfile() {
   const { profile } = await getSessionProfile();
