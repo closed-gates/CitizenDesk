@@ -63,6 +63,8 @@ model Service {
   sourceLinks           Json @default("[]")
   savedChecklists       SavedChecklist[]
   walkthrough           Walkthrough?
+  faqEntries            FaqEntry[]
+  formGuide             FormGuide?
   walkthroughProgresses WalkthroughProgress[]
 }
 
@@ -538,4 +540,78 @@ model GrievanceOffice {
 model ComplaintSequence {
   year Int @id
   last Int
+}
+
+model FaqEntry {
+  id                     String        @id @default(cuid())
+  slug                   String        @unique
+  question               String
+  answer                 String
+  topic                  FaqTopic      @default(USING_CITIZENDESK)
+  serviceSlug            String?
+  status                 ContentStatus @default(DRAFT)
+  citizendeskPath        String?
+  citizendeskLabel       String        @default("")
+  sourceAgency           String        @default("")
+  sourceUrl              String?
+  lastReviewedAt         DateTime?     @db.Date
+  dependsOnCircumstances Boolean       @default(false)
+  circumstanceNote       String        @default("")
+  sortOrder              Int           @default(0)
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  service                Service?      @relation(fields: [serviceSlug], references: [slug])
+
+  @@index([serviceSlug, status])
+  @@index([status, topic, sortOrder])
+}
+
+model FormGuide {
+  id             String        @id
+  slug           String        @unique
+  serviceSlug    String?       @unique
+  title          String
+  summary        String
+  status         ContentStatus @default(DRAFT)
+  blankFormUrl   String?
+  blankFormLabel String        @default("")
+  blankFormNote  String        @default("")
+  sourceAgency   String        @default("")
+  sourceUrl      String?
+  formVersion    String        @default("")
+  lastReviewedAt DateTime?     @db.Date
+  sampleFields   Json          @default("[]")
+  generalTips    String        @default("")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime
+  service        Service?      @relation(fields: [serviceSlug], references: [slug])
+}
+
+model CitizenQuestion {
+  id         String    @id @default(cuid())
+  userId     String
+  question   String
+  answer     String?
+  answeredBy String?
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([answeredAt, createdAt])
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum FaqTopic {
+  USING_CITIZENDESK
+  DOCUMENTS_AND_CHECKLISTS
+  FEES_AND_PAYMENTS
+  APPLICATIONS_AND_REVIEWS
+  APPOINTMENTS_AND_OFFICES
+  SCAM_SHIELD_AND_COMPLAINTS
+  GOVERNMENT_SERVICES
 }

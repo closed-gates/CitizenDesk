@@ -314,6 +314,20 @@ const services = [
   },
 ];
 
+const faqEntries = [
+  { slug: "faq-what-is-citizendesk", question: "What is CitizenDesk?", answer: "CitizenDesk helps you understand government services by bringing together service requirements, document checklists, fee information, office details, and next steps. The relevant government agency remains responsible for processing applications and making decisions.", topic: "USING_CITIZENDESK", sortOrder: 10 },
+  { slug: "faq-account-required", question: "Do I need an account to use CitizenDesk?", answer: "Yes. Sign in to use the site, save application progress, submit a question privately, and view replies linked to your account.", topic: "USING_CITIZENDESK", sortOrder: 20 },
+  { slug: "faq-find-documents", question: "How do I find the documents I need?", answer: "Open the service you need and use its checklist. Some requirements depend on your answers, so review each item that applies to your situation and check the linked official source for the latest rules.", topic: "DOCUMENTS_AND_CHECKLISTS", sortOrder: 30 },
+  { slug: "faq-service-fees", question: "Are the fees shown on CitizenDesk final?", answer: "Fee information and calculator results are guides. Government fees can change or depend on your circumstances. Confirm the amount with the relevant agency before paying.", topic: "FEES_AND_PAYMENTS", sortOrder: 40 },
+  { slug: "faq-apply-for-service", question: "How do I apply for a government service?", answer: "Open the service page and follow its application steps. If CitizenDesk provides a form, you can complete it here; otherwise, use the official application link shown on the page.", topic: "APPLICATIONS_AND_REVIEWS", sortOrder: 50 },
+  { slug: "faq-save-application", question: "Can I save an application and finish it later?", answer: "Yes. Save your form as a draft, then return to it from your account to continue. Review your answers and required documents before submitting it for review.", topic: "APPLICATIONS_AND_REVIEWS", sortOrder: 60 },
+  { slug: "faq-track-application", question: "Where can I check my application status?", answer: "Sign in and open your dashboard or the application form to see its current status and any review instructions.", topic: "APPLICATIONS_AND_REVIEWS", sortOrder: 70 },
+  { slug: "faq-office-visit", question: "Will I need to visit an office after applying?", answer: "Some services require an office visit to show original documents. Your application will say whether a visit is needed. If it is, use Appointments to choose a time or request a change.", topic: "APPOINTMENTS_AND_OFFICES", sortOrder: 80 },
+  { slug: "faq-upload-documents", question: "Which file types can I upload?", answer: "For application documents, CitizenDesk accepts PDF, JPG, and PNG files up to 5 MB each. Check that each file is readable and matches the document requested by the service.", topic: "DOCUMENTS_AND_CHECKLISTS", sortOrder: 90 },
+  { slug: "faq-bangla-language", question: "How do I read CitizenDesk in Bangla?", answer: "Use the language control at the top right of the site to switch between English and Bangla. The site translates content live; FAQ text is kept in English in the database.", topic: "USING_CITIZENDESK", sortOrder: 100 },
+  { slug: "faq-private-question", question: "Can I ask a question that only the admin and I can see?", answer: "Yes. Use Ask your own question on the FAQ page while signed in. Your question and the admin's reply are shown with your account and are not part of the public FAQ list.", topic: "USING_CITIZENDESK", sortOrder: 110 },
+  { slug: "faq-report-problem", question: "How do I report a problem or suspected scam?", answer: "Use the Complaints area to describe the issue and submit it to the relevant office. Scam Shield can also help you check a website, email, or phone number against the official information listed on CitizenDesk.", topic: "SCAM_SHIELD_AND_COMPLAINTS", sortOrder: 120 },
+];
 const client = new pg.Client({
   connectionString: process.env.DATABASE_URL_UNPOOLED?.replace("sslmode=require", "sslmode=verify-full"),
 });
@@ -568,6 +582,20 @@ try {
     );
   }
 
+  for (const faq of faqEntries) {
+    await client.query(
+      'INSERT INTO "FaqEntry" ("id", "slug", "question", "answer", "topic", "status", "sortOrder", "createdAt", "updatedAt")\n       VALUES (gen_random_uuid()::text, $1, $2, $3, $4::"FaqTopic", $5::"ContentStatus", $6, NOW(), NOW())\n       ON CONFLICT ("slug") DO NOTHING',
+      [faq.slug, faq.question, faq.answer, faq.topic, "PUBLISHED", faq.sortOrder],
+    );
+  }
+  await client.query(
+    'UPDATE "FaqEntry" SET "answer" = $1, "updatedAt" = NOW() WHERE "slug" = $2 AND "answer" = $3',
+    [
+      "Use the language control at the top right of the site to switch between English and Bangla. The site translates content live; FAQ text is kept in English in the database.",
+      "faq-bangla-language",
+      "Use the English · বাংলা control at the top right of the site to switch the page language. The site translates content live; FAQ text is kept in English in the database.",
+    ],
+  );
   await client.query("COMMIT");
   console.log(`Checked ${services.length} service and form pairs, ${offices.length} offices, and ${officialDomains.length} official domains.`);
 } catch (error) {
