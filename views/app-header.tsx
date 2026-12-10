@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { logOut } from "@/controllers/auth";
 import type { Profile } from "@/models/profile";
+import { LanguageToggle } from "./language-toggle";
 import { Logo } from "./logo";
 import { NavMenu, type NavGroup } from "./nav-menu";
 
