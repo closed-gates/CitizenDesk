@@ -121,7 +121,7 @@ function Hero({
       <div className="min-w-0">
         <span className="page-eyebrow">{eyebrow}</span>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          {greeting}, {name}
+          {greeting}, <span data-no-translate>{name}</span>
         </h1>
         <p className="page-lead">{lead}</p>
       </div>
@@ -203,7 +203,7 @@ function ProfileCard({
           {initials}
         </span>
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-bold text-heading">{profile.name}</h2>
+          <h2 className="truncate text-lg font-bold text-heading" data-no-translate>{profile.name}</h2>
           <p className="text-sm text-secondary">
             {ROLE_LABEL[profile.role]} · Member since{" "}
             {new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: "Asia/Dhaka" }).format(profile.createdAt)}
@@ -218,7 +218,7 @@ function ProfileCard({
         ].map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 border-b border-line-item py-2.5 text-sm last:border-0">
             <dt className="text-secondary">{label}</dt>
-            <dd className="min-w-0 truncate font-medium text-ink">{value}</dd>
+            <dd className="min-w-0 truncate font-medium text-ink" data-no-translate>{value}</dd>
           </div>
         ))}
       </dl>
@@ -481,7 +481,7 @@ function CitizenDashboard({
               <path d="m7.2 10 2 2 3.6-3.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
-          <h2 className="mt-3 text-lg font-bold">Your documents stay yours</h2>
+          <h2 className="mt-3 text-lg font-bold text-white">Your documents stay yours</h2>
           <p className="mt-1.5 text-sm text-timeline-detail">
             Files in your vault are encrypted and private to you.
           </p>
@@ -526,7 +526,7 @@ function OfficeVisits({ visits }: { visits: DashboardData["officeVisits"] }) {
                   {officeVisitLabel(visit)} · {visit.service}
                 </Link>
                 <p className="text-secondary">
-                  {visit.citizen ? `${visit.citizen} · ` : ""}
+                  {visit.citizen ? <><span data-no-translate>{visit.citizen}</span> · </> : ""}
                   {visit.office} · {visit.when}
                 </p>
               </li>
@@ -769,8 +769,8 @@ function AdminDashboard({
           <ul className="mt-4 grid gap-x-6 md:grid-cols-2">
             {employees.map((person) => (
               <li key={person.userId} className="border-b border-line-item py-3">
-                <p className="font-medium text-ink">{person.name}</p>
-                <p className="text-sm text-secondary">
+                <p className="font-medium text-ink" data-no-translate>{person.name}</p>
+                <p className="text-sm text-secondary" data-no-translate>
                   {person.email} · {person.department ?? "No department"}
                 </p>
                 <form action={changeEmployeeDepartmentAction} className="mt-2 flex gap-2">
@@ -817,8 +817,8 @@ function AdminDashboard({
                   className="flex flex-wrap items-center justify-between gap-3 border-b border-line-item py-3 last:border-0"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-ink">{person.name}</p>
-                    <p className="truncate text-sm text-secondary">
+                    <p className="truncate font-medium text-ink" data-no-translate>{person.name}</p>
+                    <p className="truncate text-sm text-secondary" data-no-translate>
                       {person.department} · {person.email} · {formatDate(person.createdAt)}
                     </p>
                   </div>
@@ -842,7 +842,7 @@ function AdminDashboard({
           <ul className="mt-2">
             {recent.map((person) => (
               <li key={person.userId} className="flex justify-between gap-3 border-b border-line-item py-2.5 text-sm last:border-0">
-                <span className="min-w-0 truncate font-medium text-ink">{person.name}</span>
+                <span className="min-w-0 truncate font-medium text-ink" data-no-translate>{person.name}</span>
                 <span className="shrink-0 text-secondary">
                   {ROLE_LABEL[person.role]} · {formatDate(person.createdAt)}
                 </span>

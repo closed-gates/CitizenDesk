@@ -16,9 +16,9 @@ export function ComplaintLetterView({ complaint }: ComplaintDetailData) {
       </div>
       <h1 className="text-2xl font-bold">Complaint {complaint.reference}</h1>
       <h2 className="mt-8 text-lg font-semibold">English</h2>
-      <pre className="mt-3 whitespace-pre-wrap font-sans text-base leading-7">{complaint.letterEn}</pre>
+      <pre className="mt-3 whitespace-pre-wrap font-sans text-base leading-7" data-no-translate>{complaint.letterEn}</pre>
       <h2 className="mt-10 text-lg font-semibold">Bangla</h2>
-      <pre className="mt-3 whitespace-pre-wrap font-sans text-base leading-7">{complaint.letterBn}</pre>
+      <pre className="mt-3 whitespace-pre-wrap font-sans text-base leading-7" data-no-translate>{complaint.letterBn}</pre>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { logOut } from "@/controllers/auth";
 import type { Profile } from "@/models/profile";
 import { Logo } from "./logo";
+import { LanguageToggle } from "./language-toggle";
 
 export const ROLE_LABEL = { CITIZEN: "Citizen", GOV_EMPLOYEE: "Government employee", ADMIN: "Admin" } as const;
 
@@ -19,6 +20,7 @@ const NAV = {
     ["/forms", "Forms"],
     ["/scam", "Scam Shield"],
     ["/complaints", "Complaints"],
+    ["/faq", "FAQ"],
     ["/vault", "Document vault"],
   ],
   GOV_EMPLOYEE: [
@@ -32,6 +34,7 @@ const NAV = {
     ["/applications", "Applications"],
     ["/scam", "Scam Shield"],
     ["/complaints", "Complaints"],
+    ["/faq", "FAQ"],
   ],
   ADMIN: [
     ["/dashboard", "Dashboard"],
@@ -44,6 +47,7 @@ const NAV = {
     ["/applications", "Applications"],
     ["/scam", "Scam Shield"],
     ["/complaints", "Complaints"],
+    ["/faq", "FAQ"],
     ["/vault/recovery", "Vault recovery"],
   ],
 } as const;
@@ -59,14 +63,14 @@ export function AppHeader({
 }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line-header bg-frame/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-5 gap-y-0 px-4 py-2 2xl:h-16 2xl:flex-nowrap 2xl:py-0">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-5 gap-y-0 px-4 py-2">
           <Link href="/dashboard" aria-label="CitizenDesk dashboard" className="shrink-0">
             <Logo className="text-brand-ink" />
           </Link>
           {role && (
             <nav
               aria-label="Main"
-              className="order-last -mx-4 flex min-w-0 basis-[calc(100%+2rem)] gap-1 overflow-x-auto border-t border-line-header px-3 pt-2 text-sm [scrollbar-width:thin] 2xl:order-none 2xl:mx-0 2xl:basis-auto 2xl:flex-1 2xl:justify-center 2xl:overflow-visible 2xl:border-0 2xl:px-0 2xl:pt-0"
+              className="order-last -mx-4 flex min-w-0 basis-[calc(100%+2rem)] gap-1 overflow-x-auto border-t border-line-header px-3 pt-2 text-sm [scrollbar-width:thin]"
             >
               {NAV[role].map(([href, label]) => (
                 <Link
@@ -81,8 +85,9 @@ export function AppHeader({
             </nav>
           )}
         <div className="flex shrink-0 items-center gap-2">
+          <LanguageToggle />
           <Link href="/account" className="flex max-w-52 flex-col rounded-lg px-2 py-1 text-sm leading-tight hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" aria-label="Account details">
-            <span className="truncate font-semibold text-ink">{name}</span>
+            <span className="truncate font-semibold text-ink" data-no-translate>{name}</span>
             {role && <span className="hidden text-xs text-secondary sm:block">{ROLE_LABEL[role]}</span>}
           </Link>
           <form action={logOut}>

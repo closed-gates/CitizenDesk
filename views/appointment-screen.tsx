@@ -22,9 +22,9 @@ export function AppointmentRescheduleView({ viewer, visit, notice }: Extract<App
           {visit.reschedulePending
             ? " The office still needs to approve this new time."
             : visit.status === "SCHEDULED" && " The office still needs to approve this time."}
-          {visit.status === "DECLINED" && visit.reason && ` The office declined it: ${visit.reason}`}
+          {visit.status === "DECLINED" && visit.reason && <> The office declined it: <span data-no-translate>{visit.reason}</span></>}
         </p>
-        {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status">{visit.note}</p>}
+        {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status" data-no-translate>{visit.note}</p>}
         {visit.canMove && <AppointmentPicker
           mode="move"
           applicationId={visit.applicationId}
@@ -57,17 +57,17 @@ export function AppointmentManageView({ viewer, visit, notice }: Extract<Appoint
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="text-secondary">{label}</dt>
-              <dd className="font-semibold text-ink">{value}</dd>
+              <dd className="font-semibold text-ink" data-no-translate>{value}</dd>
             </div>
           ))}
           {visit.reason && (
             <div className="sm:col-span-2">
               <dt className="text-secondary">Note</dt>
-              <dd className="font-semibold text-ink">{visit.reason}</dd>
+              <dd className="font-semibold text-ink" data-no-translate>{visit.reason}</dd>
             </div>
           )}
         </dl>
-        {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status">{visit.note}</p>}
+        {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status" data-no-translate>{visit.note}</p>}
         <div className="mt-4">
           <AppointmentDecision id={visit.id} status={visit.status} canApprove={visit.canApprove} reschedulePending={visit.reschedulePending} />
         </div>

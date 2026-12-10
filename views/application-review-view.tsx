@@ -40,7 +40,7 @@ export function ApplicationReviewView({
           ← All applications
         </Link>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{citizen.name}</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl" data-no-translate>{citizen.name}</h1>
           <StatusBadge status={application.status} />
         </div>
         <p className="mt-2 text-lg text-muted">
@@ -48,9 +48,9 @@ export function ApplicationReviewView({
         </p>
         <dl className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="text-secondary">Account email</dt>
-          <dd className="text-ink">{citizen.email}</dd>
+          <dd className="text-ink" data-no-translate>{citizen.email}</dd>
           <dt className="text-secondary">Account phone</dt>
-          <dd className="text-ink">{citizen.phone}</dd>
+          <dd className="text-ink" data-no-translate>{citizen.phone}</dd>
         </dl>
 
         {application.status === "REJECTED" && (
@@ -59,9 +59,9 @@ export function ApplicationReviewView({
               Not approved{reviewerName && ` by ${reviewerName}`} on {formatDate(application.reviewedAt)}
             </h2>
             <h3 className="mt-3 text-sm font-semibold text-heading">Why</h3>
-            <p className="mt-1 whitespace-pre-line">{application.rejectionReason}</p>
+            <p className="mt-1 whitespace-pre-line" data-no-translate>{application.rejectionReason}</p>
             <h3 className="mt-3 text-sm font-semibold text-heading">What the citizen was told to do</h3>
-            <p className="mt-1 whitespace-pre-line">{application.nextSteps}</p>
+            <p className="mt-1 whitespace-pre-line" data-no-translate>{application.nextSteps}</p>
           </section>
         )}
         {application.status === "APPROVED" && (
