@@ -141,8 +141,9 @@ export function AppHeader({
           </Link>
           {role && <NavMenu groups={NAV_GROUPS[role]} current={current} />}
         <div className="flex shrink-0 items-center gap-2">
+          <LanguageToggle />
           <Link href="/account" className="flex max-w-52 flex-col rounded-lg px-2 py-1 text-sm leading-tight hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" aria-label="Account details">
-            <span className="truncate font-semibold text-ink">{name}</span>
+            <span className="truncate font-semibold text-ink" data-no-translate>{name}</span>
             {role && <span className="hidden text-xs text-secondary sm:block">{ROLE_LABEL[role]}</span>}
           </Link>
           <form action={logOut}>

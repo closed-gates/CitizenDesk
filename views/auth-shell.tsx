@@ -1,5 +1,6 @@
 // VIEW: the frame around the log-in and sign-up forms.
 import { Logo } from "./logo";
+import { LanguageToggle } from "./language-toggle";
 
 // The four questions CitizenDesk answers, from the project overview.
 const QUESTIONS = [
@@ -11,7 +12,8 @@ const QUESTIONS = [
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4 sm:p-8">
+    <main className="relative flex min-h-dvh items-center justify-center p-4 sm:p-8">
+      <div className="fixed top-4 right-4 z-50"><LanguageToggle /></div>
       <div className="grid w-full max-w-[1040px] rounded-[28px] bg-frame p-3 shadow-frame lg:grid-cols-[1fr_minmax(0,420px)]">
         <div className="px-5 py-8 sm:px-10 sm:py-10">
           <Logo className="text-brand" />

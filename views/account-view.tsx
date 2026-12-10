@@ -129,7 +129,7 @@ export function AccountView({
             <label className="field-label">New email address<input className="field-input mt-1" type="email" value={emailAddress} onChange={e => setEmailAddress(e.target.value)} required /></label>
             <button className="btn btn-secondary" disabled={sending || emailAddress.toLowerCase() === profile.email.toLowerCase()}>{sending ? "Sending…" : "Send verification code"}</button>
           </form> : <form onSubmit={confirmEmail} className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-            <label className="field-label">Code sent to {emailAddress}<input className="field-input mt-1" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)} required /></label>
+            <label className="field-label">Code sent to <span data-no-translate>{emailAddress}</span><input className="field-input mt-1" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)} required /></label>
             <button className="btn btn-primary" disabled={sending}>{sending ? "Verifying…" : "Verify email"}</button>
           </form>}
           {emailError && <p role="alert" className="mt-3 text-sm text-danger">{emailError}</p>}{email && <p aria-live="polite" className="mt-3 text-sm text-secondary">{email}</p>}

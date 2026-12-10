@@ -63,6 +63,8 @@ model Service {
   sourceLinks           Json @default("[]")
   savedChecklists       SavedChecklist[]
   walkthrough           Walkthrough?
+  faqEntries            FaqEntry[]
+  formGuide             FormGuide?
   walkthroughProgresses WalkthroughProgress[]
   formGuide             FormGuide?
   faqEntries            FaqEntry[]
