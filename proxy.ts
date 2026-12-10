@@ -10,6 +10,7 @@ export const config = {
     "/dashboard/:path*",
     "/checklist/:path*",
     "/forms/:path*",
+    "/form-guides/manage/:path*",
     "/applications/:path*",
     "/directory/:path*",
     "/walkthrough/:path*",
@@ -17,5 +18,6 @@ export const config = {
     "/appointments/:path*",
     "/scam/:path*",
     "/complaints/:path*",
+    "/help/manage/:path*",
   ],
 };

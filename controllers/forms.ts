@@ -7,6 +7,7 @@ import { documentsWithLinks } from "@/models/application-document";
 import { canCitizenEdit } from "@/models/application-workflow";
 import { withFeeChoices, type FormDefinition } from "@/models/application-form";
 import { listForms, findForm } from "@/models/service-form";
+import { getPublishedFormGuideForService } from "@/models/form-guide";
 import { feeChoicesFor } from "@/models/walkthrough-record";
 import { listVaultDocuments } from "@/models/vault";
 import { catalogScope, canSaveProgress } from "@/models/roles";
@@ -43,10 +44,14 @@ export async function loadForm(slug: string) {
   if (application && !canCitizenEdit(application.status) && snapshot) form = snapshot;
   if (!form && application) form = snapshot ?? await findForm(slug, true);
   if (!form) notFound();
-  const documentVisit = application ? await findAppointmentForApplication(application.id) : null;
+  const [documentVisit, formGuide] = await Promise.all([
+    application ? findAppointmentForApplication(application.id) : Promise.resolve(null),
+    getPublishedFormGuideForService(slug),
+  ]);
   return {
     viewer: { name: profile.name, role: profile.role },
     form,
+    formGuide,
     isCitizen,
     published: !!currentForm,
     editable: !!currentForm && isCitizen && (!application || canCitizenEdit(application.status)),

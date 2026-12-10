@@ -11,6 +11,7 @@ import {
   suggestServices,
 } from "@/models/directory";
 import { normaliseQuery } from "@/models/directory-search";
+import { getPublishedFormGuideForService } from "@/models/form-guide";
 import { walkthroughExists } from "@/models/walkthrough-record";
 import { requireProfile } from "./session";
 
@@ -67,13 +68,18 @@ export async function loadServiceDetail(slug: string) {
   const service = await getServiceDetail(slug);
   if (!service) notFound();
 
-  const related = await getRelatedServices(slug, service.category);
+  const [related, hasWalkthrough, formGuide] = await Promise.all([
+    getRelatedServices(slug, service.category),
+    walkthroughExists(slug),
+    getPublishedFormGuideForService(slug),
+  ]);
 
   return {
     viewer: { name: profile.name, role: profile.role },
     service,
     related,
-    hasWalkthrough: await walkthroughExists(slug),
+    hasWalkthrough,
+    formGuide,
   };
 }
 

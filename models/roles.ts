@@ -88,3 +88,8 @@ export function canOpenComplaints(profile: RoleAndStatus & { department: string 
 export function canFileComplaint(profile: RoleAndStatus) {
   return profile.role === "CITIZEN" && profile.status === "ACTIVE";
 }
+
+// Form Guides and FAQ / Help Center content management: active admins only.
+export function canManageHelpContent(profile: RoleAndStatus) {
+  return isActiveAdmin(profile);
+}

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   appointmentManageScope,
   canFileComplaint,
+  canManageHelpContent,
   canManageOfficeDepartment,
   canManageScamLists,
   canOpenAppointments,
@@ -88,4 +89,12 @@ test("scam shield and complaints gates", () => {
   assert.equal(canFileComplaint({ role: "ADMIN", status: "ACTIVE" }), false);
   assert.equal(canOpenComplaints({ role: "GOV_EMPLOYEE", status: "ACTIVE", department: "DIP" }), true);
   assert.equal(canOpenComplaints({ role: "GOV_EMPLOYEE", status: "PENDING", department: "DIP" }), false);
+});
+
+test("only active admins can manage Form Guides and FAQ Help Center content", () => {
+  assert.equal(canManageHelpContent({ role: "ADMIN", status: "ACTIVE" }), true);
+  assert.equal(canManageHelpContent({ role: "ADMIN", status: "PENDING" }), false);
+  assert.equal(canManageHelpContent({ role: "ADMIN", status: "REJECTED" }), false);
+  assert.equal(canManageHelpContent({ role: "GOV_EMPLOYEE", status: "ACTIVE" }), false);
+  assert.equal(canManageHelpContent({ role: "CITIZEN", status: "ACTIVE" }), false);
 });

@@ -717,6 +717,23 @@ function AdminDashboard({
         ]}
       />
 
+      <section className="panel flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+          <h2 className="text-lg font-bold tracking-tight text-heading">Form Guides &amp; Help Center</h2>
+          <p className="mt-1 text-sm text-secondary">
+            Manage annotated form guides, official blank form links, and Help Center FAQs.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/form-guides/manage" className="btn btn-secondary btn-sm">
+            Manage form guides
+          </Link>
+          <Link href="/help/manage" className="btn btn-secondary btn-sm">
+            Manage Help Center
+          </Link>
+        </div>
+      </section>
+
       <section className="panel p-5">
         <h2 className="text-lg font-bold tracking-tight text-heading">Departments and employee access</h2>
         <p className="mt-2 text-sm text-secondary">Departments define which services and forms employees can manage.</p>

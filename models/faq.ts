@@ -1,64 +1,208 @@
+// MODEL: database queries and mutations for FAQ and Help Center entries.
+// Only this file queries the FaqEntry table.
 import { prisma } from "@/lib/db";
-import { randomUUID } from "node:crypto";
-import type { CitizenQuestion, FaqEntry } from "@/lib/generated/prisma/client";
+import type { ContentStatus } from "./form-guide-rules";
+import type { FaqInput, FaqTopicValue } from "./faq-rules";
 
-export type { CitizenQuestion, FaqEntry };
+export type FaqServiceLink = {
+  slug: string;
+  name: string;
+  archived: boolean;
+};
 
-export type FaqInput = { question: string; answer: string; status: "DRAFT" | "PUBLISHED" };
-export function validateFaq(input: FaqInput) {
-  const question = input.question.trim();
-  const answer = input.answer.trim();
-  if (!question || question.length > 240) return { ok: false as const, error: "Enter a question up to 240 characters." };
-  if (!answer || answer.length > 5000) return { ok: false as const, error: "Enter an answer up to 5,000 characters." };
-  if (input.status !== "DRAFT" && input.status !== "PUBLISHED") return { ok: false as const, error: "Choose whether this FAQ is a draft or published." };
-  return { ok: true as const, data: { question, answer, status: input.status } };
+export type FaqRecord = {
+  id: string;
+  slug: string;
+  question: string;
+  answer: string;
+  topic: FaqTopicValue;
+  serviceSlug: string | null;
+  service: FaqServiceLink | null;
+  status: ContentStatus;
+  citizendeskPath: string | null;
+  citizendeskLabel: string;
+  sourceAgency: string;
+  sourceUrl: string | null;
+  lastReviewedAt: Date | null;
+  dependsOnCircumstances: boolean;
+  circumstanceNote: string;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const faqInclude = {
+  service: {
+    select: {
+      slug: true,
+      name: true,
+      archived: true,
+    },
+  },
+} as const;
+
+type FaqRow = {
+  id: string;
+  slug: string;
+  question: string;
+  answer: string;
+  topic: FaqTopicValue;
+  serviceSlug: string | null;
+  status: ContentStatus;
+  citizendeskPath: string | null;
+  citizendeskLabel: string;
+  sourceAgency: string;
+  sourceUrl: string | null;
+  lastReviewedAt: Date | null;
+  dependsOnCircumstances: boolean;
+  circumstanceNote: string;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+  service: {
+    slug: string;
+    name: string;
+    archived: boolean;
+  } | null;
+};
+
+function toRecord(row: FaqRow): FaqRecord {
+  return {
+    id: row.id,
+    slug: row.slug,
+    question: row.question,
+    answer: row.answer,
+    topic: row.topic,
+    serviceSlug: row.serviceSlug,
+    service: row.service,
+    status: row.status,
+    citizendeskPath: row.citizendeskPath,
+    citizendeskLabel: row.citizendeskLabel,
+    sourceAgency: row.sourceAgency,
+    sourceUrl: row.sourceUrl,
+    lastReviewedAt: row.lastReviewedAt,
+    dependsOnCircumstances: row.dependsOnCircumstances,
+    circumstanceNote: row.circumstanceNote,
+    sortOrder: row.sortOrder,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
 }
 
-export function validateCitizenQuestion(value: string) {
-  const question = value.trim();
-  if (question.length < 5 || question.length > 3000) {
-    return { ok: false as const, error: "Write a question between 5 and 3,000 characters." };
-  }
-  return { ok: true as const, question };
+export async function listPublishedFaqs(filters?: {
+  q?: string;
+  topic?: string;
+  serviceSlug?: string;
+}): Promise<FaqRecord[]> {
+  const q = filters?.q?.trim();
+  const topic = filters?.topic?.trim();
+  const serviceSlug = filters?.serviceSlug?.trim();
+
+  const rows = await prisma.faqEntry.findMany({
+    where: {
+      status: "PUBLISHED",
+      ...(topic ? { topic: topic as FaqTopicValue } : {}),
+      ...(serviceSlug ? { serviceSlug } : {}),
+      ...(q
+        ? {
+            OR: [
+              { question: { contains: q, mode: "insensitive" } },
+              { answer: { contains: q, mode: "insensitive" } },
+              { sourceAgency: { contains: q, mode: "insensitive" } },
+              { service: { is: { name: { contains: q, mode: "insensitive" } } } },
+            ],
+          }
+        : {}),
+    },
+    include: faqInclude,
+    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+  });
+
+  return rows.map(toRecord);
 }
 
-export const listFaqEntries = () => prisma.faqEntry.findMany({ orderBy: [{ createdAt: "desc" }] });
-export const listPublishedFaqEntries = () => prisma.faqEntry.findMany({
-  where: { status: "PUBLISHED" },
-  orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-});
-export const saveFaqEntry = (id: string | undefined, data: FaqInput) =>
-  id
-    ? prisma.faqEntry.update({ where: { id }, data })
-    : prisma.faqEntry.create({
-        data: {
-          ...data,
-          slug: `${data.question.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 72) || "faq"}-${randomUUID().slice(0, 8)}`,
-        },
-      });
-export const deleteFaqEntry = (id: string) => prisma.faqEntry.deleteMany({ where: { id } });
-export const createCitizenQuestion = (userId: string, question: string) =>
-  prisma.citizenQuestion.create({ data: { userId, question } });
-export const listMyCitizenQuestions = (userId: string) =>
-  prisma.citizenQuestion.findMany({ where: { userId }, orderBy: { createdAt: "desc" } });
-export const answerCitizenQuestion = (id: string, answer: string, adminId: string) =>
-  prisma.citizenQuestion.update({
+export async function listAllFaqsAdmin(): Promise<FaqRecord[]> {
+  const rows = await prisma.faqEntry.findMany({
+    include: faqInclude,
+    orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
+  });
+  return rows.map(toRecord);
+}
+
+export async function getFaqByIdAdmin(id: string): Promise<FaqRecord | null> {
+  const row = await prisma.faqEntry.findUnique({
     where: { id },
-    data: { answer, answeredBy: adminId, answeredAt: new Date() },
+    include: faqInclude,
   });
-
-export async function listCitizenQuestionsForAdmin() {
-  const questions = await prisma.citizenQuestion.findMany({ orderBy: [{ answeredAt: "asc" }, { createdAt: "desc" }] });
-  const profiles = await prisma.profile.findMany({
-    where: { userId: { in: questions.map((question) => question.userId) } },
-    select: { userId: true, name: true, email: true },
-  });
-  const byId = new Map(profiles.map((profile) => [profile.userId, profile]));
-  return questions.map((question) => ({
-    ...question,
-    citizenName: byId.get(question.userId)?.name ?? "Citizen",
-    citizenEmail: byId.get(question.userId)?.email ?? "",
-  }));
+  return row ? toRecord(row) : null;
 }
 
-export type AdminCitizenQuestion = Awaited<ReturnType<typeof listCitizenQuestionsForAdmin>>[number];
+export async function saveFaqEntry(
+  input: FaqInput,
+  id?: string,
+): Promise<{ ok: true; id: string; slug: string } | { ok: false; error: string }> {
+  const existingSlug = await prisma.faqEntry.findFirst({
+    where: { slug: input.slug, ...(id ? { id: { not: id } } : {}) },
+    select: { id: true },
+  });
+  if (existingSlug) {
+    return { ok: false, error: `An FAQ entry with slug "${input.slug}" already exists.` };
+  }
+
+  if (input.serviceSlug) {
+    const serviceExists = await prisma.service.findUnique({
+      where: { slug: input.serviceSlug },
+      select: { slug: true },
+    });
+    if (!serviceExists) {
+      return { ok: false, error: "The selected government service does not exist." };
+    }
+  }
+
+  const data = {
+    slug: input.slug,
+    question: input.question,
+    answer: input.answer,
+    topic: input.topic,
+    serviceSlug: input.serviceSlug,
+    status: input.status,
+    citizendeskPath: input.citizendeskPath,
+    citizendeskLabel: input.citizendeskLabel,
+    sourceAgency: input.sourceAgency,
+    sourceUrl: input.sourceUrl,
+    lastReviewedAt: input.lastReviewedAt ? new Date(`${input.lastReviewedAt}T00:00:00Z`) : null,
+    dependsOnCircumstances: input.dependsOnCircumstances,
+    circumstanceNote: input.circumstanceNote,
+    sortOrder: input.sortOrder,
+  };
+
+  if (id) {
+    const updated = await prisma.faqEntry.update({
+      where: { id },
+      data,
+      select: { id: true, slug: true },
+    });
+    return { ok: true, ...updated };
+  }
+
+  const created = await prisma.faqEntry.create({
+    data,
+    select: { id: true, slug: true },
+  });
+  return { ok: true, ...created };
+}
+
+export async function setFaqStatus(id: string, status: ContentStatus): Promise<boolean> {
+  const result = await prisma.faqEntry.updateMany({
+    where: { id },
+    data: { status },
+  });
+  return result.count === 1;
+}
+
+export async function deleteFaqEntry(id: string): Promise<boolean> {
+  const result = await prisma.faqEntry.deleteMany({
+    where: { id },
+  });
+  return result.count === 1;
+}
