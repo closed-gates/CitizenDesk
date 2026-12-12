@@ -17,7 +17,8 @@
     "db:deploy": "prisma migrate deploy",
     "make-admin": "node scripts/make-admin.mjs",
     "db:promote": "node scripts/promote-schema.mjs",
-    "db:seed": "node scripts/seed-dev.mjs"
+    "db:seed": "node scripts/seed-dev.mjs",
+    "demo:queue": "node scripts/demo-office-queue.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

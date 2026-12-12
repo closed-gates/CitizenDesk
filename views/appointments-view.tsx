@@ -34,6 +34,7 @@ export function AppointmentsView({ viewer, citizen, canManage, demo, notice, app
           </form>
         )}
 
+        <Link href="/appointments/queue" className="btn btn-secondary mt-5">Today’s office queue</Link>
         <section className="mt-6">
           {upcoming.length === 0 ? (
             <p className="panel p-8 text-secondary">
@@ -50,7 +51,7 @@ export function AppointmentsView({ viewer, citizen, canManage, demo, notice, app
                   </div>
                   {citizen ? (
                     <Link href={`/appointments/${item.id}`} className="btn btn-secondary btn-sm">
-                      {item.reschedulePending ? "Pending reschedule" : item.status === "DECLINED" ? "Request another time" : item.status === "SCHEDULED" ? "Change request" : "Reschedule"}
+                      {item.reschedulePending ? "Pending reschedule" : item.status === "DECLINED" ? "Request another time" : item.status === "SCHEDULED" ? "Change request" : "Open visit"}
                     </Link>
                   ) : canManage ? (
                     <Link href={`/appointments/${item.id}`} className="btn btn-secondary btn-sm">Manage</Link>

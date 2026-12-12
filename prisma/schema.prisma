@@ -286,6 +286,8 @@ model Office {
   updatedAt                 DateTime  @updatedAt
 
   appointments Appointment[]
+  queueTokens QueueToken[]
+  queueMinutes Int?
   complaints   Complaint[] @relation("ComplaintSelectedOffice")
   routedComplaints Complaint[] @relation("ComplaintRoutedOffice")
 
@@ -302,6 +304,8 @@ enum AppointmentStatus {
 // form is submitted. A row with no application is a reserved seat that fills a slot.
 // Rescheduling updates this row and frees the previous time.
 model Appointment {
+  queueTokens QueueToken[]
+  queueCompletedOn DateTime? @db.Date
   id            String            @id @default(cuid())
   userId        String
   applicationId String?           @unique
@@ -320,6 +324,43 @@ model Appointment {
 
   @@index([officeId, visitOn, slotStart])
   @@index([userId, visitOn])
+}
+
+enum QueueStage {
+  WAITING
+  CALLED
+  IN_SERVICE
+  COMPLETED
+  CANCELLED
+}
+
+model QueueToken {
+  id            Int         @id @default(autoincrement())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  officeId      String
+  office        Office      @relation(fields: [officeId], references: [id], onDelete: Cascade)
+  day           DateTime    @db.Date
+  prioritySlot  String
+  queuedAt      DateTime    @default(now())
+  stage         QueueStage  @default(WAITING)
+  desk          Int?
+  minutes       Int?
+  events        QueueEvent[]
+
+  @@unique([appointmentId, day])
+  @@index([officeId, day, stage])
+}
+
+model QueueEvent {
+  id      Int        @id @default(autoincrement())
+  tokenId Int
+  token   QueueToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  stage   QueueStage
+  at      DateTime   @default(now())
+  desk    Int?
+
+  @@index([tokenId, id])
 }
 
 enum FeePaymentStatus {
