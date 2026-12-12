@@ -3,7 +3,7 @@ import Link from "next/link";
 import { logIn } from "@/controllers/auth";
 import { AuthForm } from "./auth-form";
 
-export function LoginView() {
+export function LoginView({ callbackURL }: { callbackURL?: string }) {
   return (
     <>
       <h1 className="text-3xl font-bold tracking-tight">Log in to CitizenDesk</h1>
@@ -11,6 +11,7 @@ export function LoginView() {
 
       <AuthForm action={logIn} submitLabel="Log in" pendingLabel="Logging in…">
         <>
+          {callbackURL && <input type="hidden" name="callbackURL" value={callbackURL} />}
           <div>
             <label htmlFor="email" className="field-label">
               Email

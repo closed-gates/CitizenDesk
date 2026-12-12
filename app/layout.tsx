@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: { default: "CitizenDesk", template: "%s · CitizenDesk" },
   description:
     "One desk for every government service: what you need, what it costs, where to go and what happens next.",
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -822,4 +822,33 @@ export async function createDemoVisit(userId: string) {
   return { ok: true as const, id: created.id };
 }
 
+/** Fields needed after a visit write to enqueue confirm / reminder emails. */
+export async function appointmentNotifyFields(appointmentId: string) {
+  const row = await prisma.appointment.findUnique({
+    where: { id: appointmentId },
+    select: {
+      id: true,
+      userId: true,
+      visitOn: true,
+      slotStart: true,
+      status: true,
+      office: { select: { name: true } },
+      application: { select: { formSlug: true } },
+    },
+  });
+  if (!row) return null;
+  const names = await serviceNames(row.application ? [row.application.formSlug] : []);
+  return {
+    appointmentId: row.id,
+    userId: row.userId,
+    visitOn: isoDate(row.visitOn),
+    slotStart: row.slotStart,
+    status: row.status,
+    officeName: row.office.name,
+    serviceName: row.application
+      ? (names.get(row.application.formSlug) ?? row.application.formSlug)
+      : "Office visit",
+  };
+}
+
 export type { VisitDay };

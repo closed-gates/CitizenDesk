@@ -5,6 +5,7 @@ import type { Profile } from "@/models/profile";
 import { LanguageToggle } from "./language-toggle";
 import { Logo } from "./logo";
 import { NavMenu, type NavGroup } from "./nav-menu";
+import { NotificationBell } from "./notification-bell";
 
 export const ROLE_LABEL = { CITIZEN: "Citizen", GOV_EMPLOYEE: "Government employee", ADMIN: "Admin" } as const;
 
@@ -28,6 +29,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
         { href: "/forms", label: "Application forms" },
         { href: "/form-guides", label: "Form guides" },
         { href: "/vault", label: "Document vault" },
+        { href: "/documents", label: "Deadlines" },
       ],
     },
     {
@@ -122,6 +124,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
       items: [
         { href: "/scam", label: "Scam Shield" },
         { href: "/complaints", label: "Complaints" },
+        { href: "/notifications/admin", label: "Notifications" },
         { href: "/help", label: "Help Center & FAQs" },
       ],
     },
@@ -150,6 +153,7 @@ export function AppHeader({
             <span className="truncate font-semibold text-ink" data-no-translate>{name}</span>
             {role && <span className="hidden text-xs text-secondary sm:block">{ROLE_LABEL[role]}</span>}
           </Link>
+          <NotificationBell />
           <form action={logOut}>
             <button type="submit" className="btn btn-secondary btn-sm">
               Log out

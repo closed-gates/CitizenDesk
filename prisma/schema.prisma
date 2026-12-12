@@ -646,3 +646,195 @@ model FaqEntry {
   @@index([status, topic, sortOrder])
   @@index([serviceSlug, status])
 }
+
+// --- Automated deadline reminders & notifications ---
+
+enum TrackedDocumentType {
+  VEHICLE_FITNESS
+  TRADE_LICENCE
+  PASSPORT
+  CUSTOM
+}
+
+enum TrackedDocumentStatus {
+  ACTIVE
+  EXPIRED
+  RENEWED
+  ARCHIVED
+}
+
+enum NotificationChannelKind {
+  EMAIL
+  PUSH
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  SENDING
+  SENT
+  DELIVERED
+  BOUNCED
+  FAILED
+  SKIPPED
+  CANCELLED
+}
+
+enum EmailTemplateKey {
+  FORM_ACCEPTED
+  PAYMENT_SUCCESSFUL
+  APPOINTMENT_CONFIRMED
+  APPOINTMENT_RESCHEDULED
+  APPOINTMENT_CANCELLED
+  APPOINTMENT_REMINDER_24H
+  APPOINTMENT_REMINDER_2H
+  DOCUMENT_EXPIRY_FALLBACK
+}
+
+model TrackedDocument {
+  id              String                @id @default(cuid())
+  userId          String
+  type            TrackedDocumentType
+  title           String
+  referenceMasked String
+  referenceHash   String
+  issueOn         DateTime              @db.Date
+  expiryOn        DateTime              @db.Date
+  status          TrackedDocumentStatus @default(ACTIVE)
+  cycleId         String
+  renewedFromId   String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@index([userId, status])
+  @@index([expiryOn, status])
+  @@index([cycleId])
+  @@index([userId, referenceHash])
+}
+
+model NotificationPreference {
+  userId              String   @id
+  pushEnabled         Boolean  @default(true)
+  timezone            String   @default("Asia/Dhaka")
+  sendHour            Int      @default(9)
+  quietStartMinute    Int?
+  quietEndMinute      Int?
+  emailExpiryFallback Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model NotificationOutbox {
+  id                String                     @id @default(cuid())
+  uniqueKey         String                     @unique
+  userId            String
+  channel           NotificationChannelKind
+  notificationType  String
+  sourceKind        String
+  sourceId          String
+  cycleId           String?
+  dueAt             DateTime
+  payload           Json
+  status            NotificationDeliveryStatus @default(PENDING)
+  attempts          Int                        @default(0)
+  nextAttemptAt     DateTime                   @default(now())
+  lockedAt          DateTime?
+  lockedBy          String?
+  lastError         String?
+  providerMessageId String?
+  templateKey       EmailTemplateKey?
+  templateVersionId String?
+  renderedSubject   String?
+  renderedHtml      String?
+  renderedText      String?
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  logs              NotificationDeliveryLog[]
+
+  @@index([status, nextAttemptAt, dueAt])
+  @@index([userId, createdAt])
+  @@index([cycleId, status])
+}
+
+model NotificationDeliveryLog {
+  id              String                     @id @default(cuid())
+  outboxId        String
+  outbox          NotificationOutbox         @relation(fields: [outboxId], references: [id], onDelete: Cascade)
+  status          NotificationDeliveryStatus
+  detail          String?
+  providerEventId String?                    @unique
+  at              DateTime                   @default(now())
+
+  @@index([outboxId, at])
+}
+
+model EmailSuppression {
+  email  String   @id
+  reason String
+  at     DateTime @default(now())
+}
+
+model EmailTemplate {
+  key         EmailTemplateKey       @id
+  subject     String
+  bodyHtml    String
+  version     Int                    @default(1)
+  updatedAt   DateTime               @updatedAt
+  updatedBy   String?
+  updateToken String
+  versions    EmailTemplateVersion[]
+}
+
+model EmailTemplateVersion {
+  id        String           @id @default(cuid())
+  key       EmailTemplateKey
+  template  EmailTemplate    @relation(fields: [key], references: [key], onDelete: Cascade)
+  version   Int
+  subject   String
+  bodyHtml  String
+  changedBy String
+  changedAt DateTime         @default(now())
+  note      String?
+
+  @@unique([key, version])
+}
+
+model NotificationJobRun {
+  id         String    @id @default(cuid())
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  claimed    Int       @default(0)
+  sent       Int       @default(0)
+  failed     Int       @default(0)
+  detail     String?
+}
+
+/// One inbox row per logical event (not per channel/device). Visible when dueAt <= now.
+model InAppNotification {
+  id               String    @id @default(cuid())
+  userId           String
+  eventKey         String
+  notificationType String
+  sourceKind       String
+  sourceId         String
+  title            String
+  body             String
+  href             String
+  dueAt            DateTime
+  readAt           DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@unique([userId, eventKey])
+  @@index([userId, dueAt, createdAt])
+  @@index([userId, readAt, dueAt])
+}

@@ -30,7 +30,7 @@ export async function recordStripeFeeEvent(event: Stripe.Event, session: Stripe.
   const id = session.metadata?.feePaymentId;
   if (!id || session.client_reference_id !== id || event.livemode || session.livemode) return;
 
-  await prisma.$transaction(async tx => {
+  return await prisma.$transaction(async tx => {
     const payment = await tx.feePayment.findUnique({ where: { id } });
     if (!payment) return;
     if (payment.totalCents !== session.amount_total || payment.currency.toLowerCase() !== session.currency ||
@@ -60,6 +60,7 @@ export async function recordStripeFeeEvent(event: Stripe.Event, session: Stripe.
         ? { status, paidAt: new Date(event.created * 1000), stripeIntentId: session.payment_intent as string }
         : { status },
     });
+    return { paymentId: id, userId: payment.userId, status, totalCents: payment.totalCents, currency: payment.currency, serviceNames: payment.serviceNames };
   });
 }
 

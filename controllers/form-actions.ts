@@ -8,6 +8,7 @@ import { bookVisit, ensureMyApplication, saveMyValues, submitApplication } from 
 import { listDocuments, removeDocument, removeDocumentsExcept, storeDocument } from "@/models/application-document";
 import { applicableDocuments, cleanDraft, missingDocuments } from "@/models/application-form";
 import { canCitizenEdit, todayInDhaka, validateVisitDate } from "@/models/application-workflow";
+import { notifyApplicationSubmitted } from "@/models/notification-events";
 import { findForm } from "@/models/service-form";
 import { loadPublishedForm } from "./forms";
 import { canSaveProgress } from "@/models/roles";
@@ -50,6 +51,12 @@ export async function saveDraftAction(_prev: DraftState, formData: FormData): Pr
 
   if (!(await submitApplication(profile.userId, form)))
     return { error: "This application has already been submitted." };
+  await notifyApplicationSubmitted({
+    userId: profile.userId,
+    applicationId: application.id,
+    serviceName: form.title,
+    formSlug: form.slug,
+  });
   revalidatePath("/dashboard");
   revalidatePath("/applications");
   redirect(`/forms/${form.slug}`);

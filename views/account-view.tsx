@@ -6,6 +6,7 @@ import { changeAccountPassword, syncVerifiedAccountEmail, updateAccount } from "
 import type { OfficeVisitCard } from "@/models/appointment";
 import type { Profile } from "@/models/profile";
 import { AppHeader, ROLE_LABEL } from "./app-header";
+import { AccountNotificationSettings } from "./account-notification-settings";
 
 function officeVisitLabel(visit: { status: string; reschedulePending: boolean }) {
   if (visit.reschedulePending) return "Pending reschedule";
@@ -18,10 +19,23 @@ export function AccountView({
   profile,
   officeVisits,
   showOfficeVisits,
+  notificationSettings,
 }: {
   profile: Profile;
   officeVisits: OfficeVisitCard[];
   showOfficeVisits: boolean;
+  notificationSettings: {
+    preference: {
+      pushEnabled: boolean;
+      timezone: string;
+      sendHour: number;
+      quietStartMinute: number | null;
+      quietEndMinute: number | null;
+      emailExpiryFallback: boolean;
+    };
+    subscriptions: { id: string; endpoint: string; userAgent: string | null; createdAt: Date }[];
+    vapidPublicKey: string;
+  } | null;
 }) {
   const [details, setDetails] = useState("");
   const [password, setPassword] = useState("");
@@ -135,6 +149,13 @@ export function AccountView({
           {emailError && <p role="alert" className="mt-3 text-sm text-danger">{emailError}</p>}{email && <p aria-live="polite" className="mt-3 text-sm text-secondary">{email}</p>}
         </section>
 
+        {notificationSettings && (
+          <AccountNotificationSettings
+            preference={notificationSettings.preference}
+            subscriptions={notificationSettings.subscriptions}
+            vapidPublicKey={notificationSettings.vapidPublicKey}
+          />
+        )}
         <section className="panel p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-heading">Password</h2>
           <form action={savePassword} className="mt-4 grid gap-4 sm:grid-cols-2">

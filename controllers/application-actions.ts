@@ -4,10 +4,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { sendEmail } from "@/lib/email";
 import { releaseDocumentVisit, scheduleDocumentVisit } from "@/models/appointment";
 import { findApplicationById, recordReview } from "@/models/application";
 import { todayInDhaka, validateReview } from "@/models/application-workflow";
+import { enqueueNotification } from "@/models/notification-outbox";
+import { notifyFormAccepted } from "@/models/notification-events";
 import { canReviewApplications } from "@/models/roles";
 import { requireProfile } from "./session";
 import type { DraftState } from "./types";
@@ -26,10 +27,29 @@ export async function reviewApplicationAction(_prev: DraftState, formData: FormD
 
   if (!(await recordReview(id, profile.userId, profile.department!, review.data)))
     return { error: "This application was already reviewed. Reload the page." };
-  if (review.data.decision === "approve") await scheduleDocumentVisit(application.userId, id);
+  if (review.data.decision === "approve") {
+    await scheduleDocumentVisit(application.userId, id);
+    await notifyFormAccepted({
+      userId: application.userId,
+      applicationId: id,
+      serviceName: application.formSlug,
+      formSlug: application.formSlug,
+    });
+  }
   if (review.data.decision === "reject") {
-    const cancelled = await releaseDocumentVisit(id, profile.department!);
-    if (cancelled) await sendEmail(cancelled.email, "Your office token was cancelled", "Your office visit is no longer required. Open your application to read the review.");
+    await releaseDocumentVisit(id, profile.department!);
+    await enqueueNotification({
+      userId: application.userId,
+      channel: "PUSH",
+      notificationType: "MISSING_INFORMATION",
+      sourceKind: "application",
+      sourceId: `${id}:reject`,
+      dueAt: new Date(),
+      payload: {
+        title: "Application needs changes",
+        body: "Open your form to see what to fix, then submit again.",
+      },
+    });
   }
   revalidatePath("/applications");
   revalidatePath("/appointments");
