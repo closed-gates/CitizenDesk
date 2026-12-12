@@ -4,6 +4,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { sendEmail } from "@/lib/email";
 import { releaseDocumentVisit, scheduleDocumentVisit } from "@/models/appointment";
 import { findApplicationById, recordReview } from "@/models/application";
 import { todayInDhaka, validateReview } from "@/models/application-workflow";
@@ -26,7 +27,10 @@ export async function reviewApplicationAction(_prev: DraftState, formData: FormD
   if (!(await recordReview(id, profile.userId, profile.department!, review.data)))
     return { error: "This application was already reviewed. Reload the page." };
   if (review.data.decision === "approve") await scheduleDocumentVisit(application.userId, id);
-  if (review.data.decision === "reject") await releaseDocumentVisit(id);
+  if (review.data.decision === "reject") {
+    const cancelled = await releaseDocumentVisit(id, profile.department!);
+    if (cancelled) await sendEmail(cancelled.email, "Your office token was cancelled", "Your office visit is no longer required. Open your application to read the review.");
+  }
   revalidatePath("/applications");
   revalidatePath("/appointments");
   revalidatePath("/dashboard");

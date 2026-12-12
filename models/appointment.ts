@@ -26,6 +26,13 @@ const DEMO_HOLD = "demo-hold";
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const isoDate = (value: Date) => value.toISOString().slice(0, 10);
 
+function queueLocksVisit(row: { visitOn: Date; queueCompletedOn: Date | null; queueTokens: { day: Date; stage: string }[] }) {
+  return row.queueCompletedOn?.getTime() === +row.visitOn ||
+    row.queueTokens.some(token => +token.day === +row.visitOn && token.stage !== "CANCELLED");
+}
+
+const queueState = { select: { day: true, stage: true } } as const;
+
 export type AppointmentSummary = {
   id: string;
   status: AppointmentStatus;
@@ -250,7 +257,7 @@ async function takenSlots(officeId: string, exceptId?: string) {
 export async function loadOwnedVisit(userId: string, appointmentId: string) {
   const row = await prisma.appointment.findFirst({
     where: { id: appointmentId, userId, status: { in: VISIBLE } },
-    include: includeVisit,
+    include: { ...includeVisit, queueTokens: queueState },
   });
   if (!row?.application || row.application.userId !== userId || !row.applicationId) return null;
   const names = await serviceNames([row.application.formSlug]);
@@ -269,7 +276,7 @@ export async function loadOwnedVisit(userId: string, appointmentId: string) {
     reason: row.reason,
     remind: row.remind,
     note: hold.note,
-    canMove: hold.applicationOk,
+    canMove: hold.applicationOk && !queueLocksVisit(row),
     days: hold.applicationOk ? officeCalendar(row.office, await takenSlots(row.officeId, row.id)) : [],
   };
 }
@@ -308,9 +315,10 @@ type Saved = {
   formSlug: string;
 };
 
-type WriteFail = "taken" | "gone" | "declined" | "changed" | "application";
+type WriteFail = "taken" | "gone" | "declined" | "changed" | "application" | "checkedIn";
 
 const WRITE_FAIL: Record<WriteFail, string> = {
+  checkedIn: "This visit is already checked in or completed. Leave the queue before moving a waiting visit.",
   taken: "That time was just taken. Choose another one.",
   gone: "This visit can no longer be moved.",
   declined: "The office declined this visit. Request another time from the appointment page.",
@@ -400,9 +408,10 @@ async function writeVisit(input: {
     if (input.appointmentId) {
       const owned = await tx.appointment.findFirst({
         where: { id: input.appointmentId, userId: input.userId },
-        select: { id: true, status: true, applicationId: true },
+        select: { id: true, status: true, applicationId: true, visitOn: true, queueCompletedOn: true, queueTokens: queueState },
       });
       if (!owned || owned.applicationId !== input.applicationId || !input.baseStatus) return "gone";
+      if (queueLocksVisit(owned)) return "checkedIn";
       const status = keepStatus(owned.status, outcome.status, input.baseStatus, outcome.reschedulePending);
       if (status === "declined" || status === "changed") return status;
       await tx.appointment.update({
@@ -544,13 +553,13 @@ export async function scheduleDocumentVisit(userId: string, applicationId: strin
 }
 
 // Frees the seat when the application is not approved. The citizen gets a new time if they submit again.
-export async function releaseDocumentVisit(applicationId: string) {
+export async function releaseDocumentVisit(applicationId: string, department: string) {
   const current = await prisma.appointment.findUnique({
-    where: { applicationId },
-    select: { id: true, status: true, officeId: true },
+    where: { applicationId, office: { department } },
+    select: { id: true, status: true, officeId: true, visitOn: true, userId: true },
   });
   if (!current || current.status === "DECLINED") return;
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT 1 FROM "Office" WHERE id = ${current.officeId} FOR UPDATE`;
     const { count } = await tx.appointment.updateMany({
       where: { id: current.id, status: { in: ACTIVE } },
@@ -560,7 +569,12 @@ export async function releaseDocumentVisit(applicationId: string) {
         reschedulePending: false,
       },
     });
-    if (count === 1) await tx.application.update({ where: { id: applicationId }, data: { visitDate: null } });
+    if (count !== 1) return;
+    await tx.application.update({ where: { id: applicationId }, data: { visitDate: null } });
+    const token = await tx.queueToken.findFirst({ where: { appointmentId: current.id, office: { department }, day: current.visitOn, stage: { in: ["WAITING", "CALLED", "IN_SERVICE"] } } });
+    if (!token) return;
+    await tx.queueToken.update({ where: { id: token.id, office: { department } }, data: { stage: "CANCELLED", desk: null, events: { create: { stage: "CANCELLED" } } } });
+    return tx.profile.findUnique({ where: { userId: current.userId }, select: { email: true } });
   });
 }
 
@@ -612,7 +626,7 @@ function departmentWhere(scope: string | null) {
 export async function loadManagedVisit(appointmentId: string, scope: string | null) {
   const row = await prisma.appointment.findFirst({
     where: { id: appointmentId, userId: { not: DEMO_HOLD }, ...departmentWhere(scope) },
-    include: includeVisit,
+    include: { ...includeVisit, queueTokens: queueState },
   });
   if (!row?.application || !row.applicationId) return null;
   const [names, citizens] = await Promise.all([serviceNames([row.application.formSlug]), citizenNames([row.userId])]);
@@ -634,7 +648,8 @@ export async function loadManagedVisit(appointmentId: string, scope: string | nu
     remind: row.remind,
     note: hold.note,
     canApprove: row.status === "SCHEDULED" && hold.canApprove,
-    canMove: hold.applicationOk && row.status !== "DECLINED",
+    queueLocked: queueLocksVisit(row),
+    canMove: hold.applicationOk && row.status !== "DECLINED" && !queueLocksVisit(row),
     days: hold.applicationOk && row.status !== "DECLINED" ? officeCalendar(row.office, await takenSlots(row.officeId, row.id)) : [],
   };
 }
@@ -676,7 +691,9 @@ export async function declineAppointment(appointmentId: string, scope: string | 
   const declined = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT 1 FROM "Office" WHERE id = ${current.office.id} FOR UPDATE`;
     const { count } = await tx.appointment.updateMany({
-      where: { id: current.id, status: { in: ACTIVE } },
+      where: { id: current.id, ...departmentWhere(scope), status: { in: ACTIVE },
+        OR: [{ queueCompletedOn: null }, { queueCompletedOn: { not: current.visitOn } }],
+        queueTokens: { none: { day: current.visitOn, stage: { not: "CANCELLED" } } } },
       data: { status: "DECLINED", reason: reason.data, reschedulePending: false },
     });
     if (count !== 1) return false;

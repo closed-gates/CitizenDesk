@@ -9,6 +9,7 @@ import {
 } from "@/models/appointment";
 import { appointmentManageScope, canOpenAppointments, canSaveProgress } from "@/models/roles";
 import { requireProfile } from "./session";
+import { readQueue } from "@/models/office-queue";
 
 async function requireAppointments() {
   const profile = await requireProfile();
@@ -39,7 +40,7 @@ export async function loadAppointmentPage(id: string, params: Promise<{ notice?:
   if (canSaveProgress(profile)) {
     const visit = await loadOwnedVisit(profile.userId, id);
     if (!visit) notFound();
-    return { kind: "citizen" as const, viewer: { name: profile.name, role: profile.role }, visit, notice: appointmentNotice(notice) };
+    return { kind: "citizen" as const, viewer: { name: profile.name, role: profile.role }, visit, queue: await readQueue(profile, false, id), notice: appointmentNotice(notice) };
   }
   const scope = appointmentManageScope(profile);
   if (scope === undefined) notFound();

@@ -36,6 +36,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
       items: [
         { href: "/offices", label: "Office locator" },
         { href: "/appointments", label: "Appointments" },
+        { href: "/appointments/queue", label: "Office queue" },
       ],
     },
     {
@@ -73,6 +74,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
       items: [
         { href: "/offices", label: "Office locator" },
         { href: "/appointments", label: "Appointments" },
+        { href: "/appointments/queue", label: "Office queue" },
       ],
     },
     {
@@ -111,6 +113,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
       items: [
         { href: "/offices", label: "Office locator" },
         { href: "/appointments", label: "Appointments" },
+        { href: "/appointments/queue", label: "Office queue" },
       ],
     },
     {
