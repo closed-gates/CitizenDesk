@@ -19,5 +19,8 @@ export const config = {
     "/scam/:path*",
     "/complaints/:path*",
     "/help/manage/:path*",
+    "/notifications/:path*",
+    "/documents/:path*",
+    "/account/:path*",
   ],
 };

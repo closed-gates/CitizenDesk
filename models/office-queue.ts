@@ -64,7 +64,7 @@ export async function readQueue(actor: Actor, history = false, appointmentId?: s
 }
 
 type Command = { intent: string; appointment: string; office: string; token: number; version: number; value: number };
-type Result = { error?: string; email?: string; message?: string };
+type Result = { error?: string; email?: string; message?: string; userId?: string };
 export async function changeQueue(actor: Actor, command: Command): Promise<Result> {
   const { intent, appointment, token, value } = command;
   if (!canOpenAppointments(actor)) return { error: "Office queue unavailable." };
@@ -151,7 +151,11 @@ export async function changeQueue(actor: Actor, command: Command): Promise<Resul
     }
     const recipient = await tx.profile.findUnique({ where: { userId: visit.userId }, select: { email: true } });
     const status = intent === "missed" ? "Missed call · Returned to the end of the queue" : stageLabel[stage];
-    return { email: recipient?.email, message: `Token ${id}: ${status}${desk ? " · Desk " + desk : ""}. Open your CitizenDesk queue for the latest update.` };
+    return {
+      userId: visit.userId,
+      email: recipient?.email,
+      message: `Token ${id}: ${status}${desk ? " · Desk " + desk : ""}. Open your CitizenDesk queue for the latest update.`,
+    };
   });
 }
 

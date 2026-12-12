@@ -3,14 +3,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { sendEmail } from "@/lib/email";
 import {
   createComplaint,
   getComplaintForViewer,
   transitionComplaint,
   updateComplaintLetters,
 } from "@/models/complaint";
-import { findProfileEmail } from "@/models/profile";
+import { enqueueNotification } from "@/models/notification-outbox";
 import { canFileComplaint, canOpenComplaints, isActiveAdmin } from "@/models/roles";
 import { STATUS_LABELS, type ComplaintStatus } from "@/models/scam-rules";
 import { requireProfile } from "./session";
@@ -49,11 +48,18 @@ export async function fileComplaintAction(_prev: DraftState, formData: FormData)
   });
   if (!saved.ok) return { error: saved.error };
 
-  await sendEmail(
-    profile.email,
-    "CitizenDesk complaint received",
-    `Your complaint was received.\n\nReference: ${saved.reference}\n\nSign in to CitizenDesk to track its status. This message does not include the complaint details.`,
-  );
+  await enqueueNotification({
+    userId: profile.userId,
+    channel: "PUSH",
+    notificationType: "APPLICATION_STATUS_UPDATE",
+    sourceKind: "complaint",
+    sourceId: saved.id,
+    dueAt: new Date(),
+    payload: {
+      title: "Complaint received",
+      body: `Reference ${saved.reference}. Sign in to track status.`,
+    },
+  });
 
   revalidatePath("/complaints");
   revalidatePath("/dashboard");
@@ -101,14 +107,18 @@ export async function changeComplaintStatusAction(_prev: DraftState, formData: F
   });
   if (!saved.ok) return { error: saved.error };
 
-  const email = await findProfileEmail(saved.userId);
-  if (email) {
-    await sendEmail(
-      email,
-      "CitizenDesk complaint update",
-      `Your complaint ${saved.reference} is now ${STATUS_LABELS[toStatus]}.\n\nSign in to CitizenDesk for details. This message does not include the complaint contents.`,
-    );
-  }
+  await enqueueNotification({
+    userId: saved.userId,
+    channel: "PUSH",
+    notificationType: "APPLICATION_STATUS_UPDATE",
+    sourceKind: "complaint",
+      sourceId: `${id}:${toStatus}`,
+    dueAt: new Date(),
+    payload: {
+      title: "Complaint update",
+      body: `${saved.reference} is now ${STATUS_LABELS[toStatus]}.`,
+    },
+  });
 
   revalidatePath("/complaints");
   revalidatePath(`/complaints/${id}`);

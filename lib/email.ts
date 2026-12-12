@@ -3,7 +3,7 @@
 
 export async function sendEmail(to: string, subject: string, text: string): Promise<"sent" | "skipped" | "failed"> {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM;
+  const from = process.env.EMAIL_FROM || process.env.RESEND_FROM;
   if (!key || !from || !to) return "skipped";
   try {
     const response = await fetch("https://api.resend.com/emails", {
