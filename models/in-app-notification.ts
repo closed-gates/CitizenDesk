@@ -170,6 +170,14 @@ export async function markAllInAppRead(userId: string, now = new Date()) {
   return result.count;
 }
 
+export async function markAllInAppUnread(userId: string, now = new Date()) {
+  const result = await prisma.inAppNotification.updateMany({
+    where: { userId, readAt: { not: null }, dueAt: { lte: now } },
+    data: { readAt: null },
+  });
+  return result.count;
+}
+
 async function ownedTargetPath(userId: string, sourceKind: string, sourceId: string, provisional: string) {
   const id = sourceEntityId(sourceId);
   if (sourceKind === "application") {
@@ -181,7 +189,16 @@ async function ownedTargetPath(userId: string, sourceKind: string, sourceId: str
     return `/forms/${app.formSlug}`;
   }
   if (sourceKind === "appointment") {
-    const visit = await prisma.appointment.findFirst({ where: { id, userId }, select: { id: true } });
+    const visit = await prisma.appointment.findFirst({
+      where: {
+        id,
+        userId,
+        status: { in: ["SCHEDULED", "CONFIRMED", "DECLINED"] },
+        applicationId: { not: null },
+        application: { userId },
+      },
+      select: { id: true },
+    });
     return visit ? `/appointments/${visit.id}` : null;
   }
   if (sourceKind === "document") {

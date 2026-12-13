@@ -7,8 +7,7 @@ import { redirect } from "next/navigation";
 import { releaseDocumentVisit, scheduleDocumentVisit } from "@/models/appointment";
 import { findApplicationById, recordReview } from "@/models/application";
 import { todayInDhaka, validateReview } from "@/models/application-workflow";
-import { enqueueNotification } from "@/models/notification-outbox";
-import { notifyFormAccepted } from "@/models/notification-events";
+import { notifyFormAccepted, notifyInAppOnly } from "@/models/notification-events";
 import { canReviewApplications } from "@/models/roles";
 import { requireProfile } from "./session";
 import type { DraftState } from "./types";
@@ -38,13 +37,11 @@ export async function reviewApplicationAction(_prev: DraftState, formData: FormD
   }
   if (review.data.decision === "reject") {
     await releaseDocumentVisit(id, profile.department!);
-    await enqueueNotification({
+    await notifyInAppOnly({
       userId: application.userId,
-      channel: "PUSH",
       notificationType: "MISSING_INFORMATION",
       sourceKind: "application",
       sourceId: `${id}:reject`,
-      dueAt: new Date(),
       payload: {
         title: "Application needs changes",
         body: "Open your form to see what to fix, then submit again.",

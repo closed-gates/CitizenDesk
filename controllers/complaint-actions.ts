@@ -9,7 +9,7 @@ import {
   transitionComplaint,
   updateComplaintLetters,
 } from "@/models/complaint";
-import { enqueueNotification } from "@/models/notification-outbox";
+import { notifyInAppOnly } from "@/models/notification-events";
 import { canFileComplaint, canOpenComplaints, isActiveAdmin } from "@/models/roles";
 import { STATUS_LABELS, type ComplaintStatus } from "@/models/scam-rules";
 import { requireProfile } from "./session";
@@ -48,13 +48,11 @@ export async function fileComplaintAction(_prev: DraftState, formData: FormData)
   });
   if (!saved.ok) return { error: saved.error };
 
-  await enqueueNotification({
+  await notifyInAppOnly({
     userId: profile.userId,
-    channel: "PUSH",
     notificationType: "APPLICATION_STATUS_UPDATE",
     sourceKind: "complaint",
     sourceId: saved.id,
-    dueAt: new Date(),
     payload: {
       title: "Complaint received",
       body: `Reference ${saved.reference}. Sign in to track status.`,
@@ -107,13 +105,11 @@ export async function changeComplaintStatusAction(_prev: DraftState, formData: F
   });
   if (!saved.ok) return { error: saved.error };
 
-  await enqueueNotification({
+  await notifyInAppOnly({
     userId: saved.userId,
-    channel: "PUSH",
     notificationType: "APPLICATION_STATUS_UPDATE",
     sourceKind: "complaint",
-      sourceId: `${id}:${toStatus}`,
-    dueAt: new Date(),
+    sourceId: `${id}:${toStatus}`,
     payload: {
       title: "Complaint update",
       body: `${saved.reference} is now ${STATUS_LABELS[toStatus]}.`,

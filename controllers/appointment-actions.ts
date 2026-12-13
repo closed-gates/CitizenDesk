@@ -12,8 +12,7 @@ import {
   rescheduleAppointment,
   rescheduleForDepartment,
 } from "@/models/appointment";
-import { enqueueNotification } from "@/models/notification-outbox";
-import { notifyAppointmentLifecycle } from "@/models/notification-events";
+import { notifyAppointmentLifecycle, notifyInAppOnly } from "@/models/notification-events";
 import { appointmentManageScope, canSaveProgress } from "@/models/roles";
 import { requireProfile } from "./session";
 
@@ -23,15 +22,13 @@ function refresh(formSlug?: string) {
   if (formSlug) revalidatePath(`/forms/${formSlug}`);
 }
 
-async function pushStatus(userId: string, appointmentId: string, title: string, body: string) {
-  await enqueueNotification({
+async function inboxStatus(userId: string, appointmentId: string, title: string, body: string) {
+  await notifyInAppOnly({
     userId,
-    channel: "PUSH",
     notificationType: "APPLICATION_STATUS_UPDATE",
     sourceKind: "appointment",
-    sourceId: `${appointmentId}:${title}`,
+    sourceId: appointmentId,
     cycleId: appointmentId,
-    dueAt: new Date(),
     payload: { title, body },
   });
 }
@@ -48,7 +45,7 @@ export async function bookAppointmentAction(_previous: string, data: FormData): 
     data.get("remind") === "on",
   );
   if (!saved.ok) return saved.error;
-  await pushStatus(profile.userId, saved.id, "Visit request received", `${saved.when} at ${saved.office}`);
+  await inboxStatus(profile.userId, saved.id, "Visit request received", `${saved.when} at ${saved.office}`);
   refresh(saved.formSlug);
   redirect("/appointments?notice=booked");
 }
@@ -69,7 +66,7 @@ export async function rescheduleAppointmentAction(_previous: string, data: FormD
 
   const fields = await appointmentNotifyFields(saved.id);
   if (saved.reschedulePending || saved.reopened || saved.status !== "CONFIRMED") {
-    await pushStatus(
+    await inboxStatus(
       profile.userId,
       saved.id,
       saved.reschedulePending ? "Reschedule pending" : "Visit request updated",
@@ -84,6 +81,7 @@ export async function rescheduleAppointmentAction(_previous: string, data: FormD
       officeName: fields.officeName,
       visitOn: fields.visitOn,
       slotStart: fields.slotStart,
+      remind: fields.remind,
     });
   }
 
@@ -110,6 +108,7 @@ export async function decideAppointmentAction(_previous: string, data: FormData)
         officeName: fields.officeName,
         visitOn: fields.visitOn,
         slotStart: fields.slotStart,
+        remind: fields.remind,
       });
     }
     refresh(saved.formSlug);
@@ -128,6 +127,7 @@ export async function decideAppointmentAction(_previous: string, data: FormData)
         officeName: fields.officeName,
         visitOn: fields.visitOn,
         slotStart: fields.slotStart,
+        remind: fields.remind,
       });
     }
     refresh(saved.formSlug);
@@ -160,6 +160,7 @@ export async function staffRescheduleAction(_previous: string, data: FormData): 
       officeName: fields.officeName,
       visitOn: fields.visitOn,
       slotStart: fields.slotStart,
+      remind: fields.remind,
     });
   } else if (fields) {
     await notifyAppointmentLifecycle({
@@ -170,6 +171,7 @@ export async function staffRescheduleAction(_previous: string, data: FormData): 
       officeName: fields.officeName,
       visitOn: fields.visitOn,
       slotStart: fields.slotStart,
+      remind: fields.remind,
     });
   }
   refresh(saved.formSlug);

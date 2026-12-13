@@ -71,33 +71,60 @@ export function inboxCopy(
       return { title: "Payment failed", body: str("body") || "Your payment did not go through." };
     case "APPOINTMENT_CONFIRMED":
       return {
-        title: "Visit confirmed",
-        body: [str("office_name"), str("appointment_date"), str("appointment_time")].filter(Boolean).join(" · "),
+        title: "Office visit confirmed",
+        body:
+          [
+            str("service_name"),
+            str("office_name"),
+            str("appointment_date"),
+            str("appointment_time"),
+            "Bring original documents",
+          ]
+            .filter(Boolean)
+            .join(" · ") || "Your office visit is confirmed. Bring your original documents.",
       };
     case "APPOINTMENT_RESCHEDULED":
       return {
-        title: "Visit rescheduled",
-        body: [str("office_name"), str("appointment_date"), str("appointment_time")].filter(Boolean).join(" · "),
+        title: "Office visit rescheduled",
+        body: [str("service_name"), str("office_name"), str("appointment_date"), str("appointment_time")]
+          .filter(Boolean)
+          .join(" · "),
       };
     case "APPOINTMENT_CANCELLED":
       return {
-        title: "Visit cancelled",
+        title: "Office visit cancelled",
         body: [str("office_name"), str("appointment_date")].filter(Boolean).join(" · ") || "Your office visit was cancelled.",
       };
     case "APPOINTMENT_REMINDER_24H":
       return {
-        title: "Visit tomorrow",
-        body: [str("office_name"), str("appointment_time")].filter(Boolean).join(" · ") || "Your office visit is in 24 hours.",
+        title: "Office visit in 24 hours",
+        body:
+          [str("service_name"), str("office_name"), str("appointment_time"), "Bring original documents"]
+            .filter(Boolean)
+            .join(" · ") || "Your office visit is in 24 hours. Bring your original documents.",
       };
     case "APPOINTMENT_REMINDER_2H":
       return {
-        title: "Visit in 2 hours",
-        body: [str("office_name"), str("appointment_time")].filter(Boolean).join(" · ") || "Your office visit is soon.",
+        title: "Office visit in 2 hours",
+        body:
+          [str("service_name"), str("office_name"), str("appointment_time"), "Bring original documents"]
+            .filter(Boolean)
+            .join(" · ") || "Your office visit is soon. Bring your original documents.",
+      };
+    case "APPOINTMENT_REMINDER_DAY_BEFORE":
+      return {
+        title: "Office visit tomorrow",
+        body:
+          [str("service_name"), str("office_name"), str("appointment_date"), str("appointment_time"), "Bring original documents"]
+            .filter(Boolean)
+            .join(" · ") || "Your office visit is tomorrow. Bring your original documents.",
       };
     case "DOCUMENT_EXPIRY":
       return {
-        title: "Document deadline",
-        body: [str("document_type"), str("expiry_date")].filter(Boolean).join(" · ") || "A tracked document needs attention.",
+        title: str("document_type") ? `Renew your ${str("document_type")}` : "Document deadline",
+        body: str("expiry_date")
+          ? `Your ${str("document_type") || "document"} expires on ${str("expiry_date")}. Renew it before it expires.`
+          : "A tracked document is near expiry. Renew it before the deadline.",
       };
     case "APPLICATION_STATUS_UPDATE":
       return { title: str("title") || "Status update", body: str("body") || "Open CitizenDesk for details." };
@@ -129,7 +156,7 @@ export function provisionalInboxHref(input: {
     case "appointment":
       return id ? `/appointments/${id}` : "/appointments";
     case "document":
-      return "/documents";
+      return typeof payload.form_slug === "string" ? `/forms/${payload.form_slug}` : "/documents";
     case "complaint":
       return id ? `/complaints/${id}` : "/complaints";
     case "queue":

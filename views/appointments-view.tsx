@@ -51,7 +51,13 @@ export function AppointmentsView({ viewer, citizen, canManage, demo, notice, app
                   </div>
                   {citizen ? (
                     <Link href={`/appointments/${item.id}`} className="btn btn-secondary btn-sm">
-                      {item.reschedulePending ? "Pending reschedule" : item.status === "DECLINED" ? "Request another time" : item.status === "SCHEDULED" ? "Change request" : "Open visit"}
+                      {item.reschedulePending
+                        ? "Pending reschedule"
+                        : item.status === "DECLINED" && !item.citizenRescheduleUsed
+                          ? "Request another time"
+                          : item.status === "SCHEDULED" && !item.citizenRescheduleUsed
+                            ? "Change request"
+                            : "Open visit"}
                     </Link>
                   ) : canManage ? (
                     <Link href={`/appointments/${item.id}`} className="btn btn-secondary btn-sm">Manage</Link>

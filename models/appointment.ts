@@ -7,6 +7,8 @@ import {
   applicationAllowsVisit,
   buildVisitDays,
   chooseVisitSlot,
+  citizenMayChangeVisit,
+  citizenRescheduleBlockedReason,
   citizenRescheduleOutcome,
   closedDatesFrom,
   dayBefore,
@@ -37,6 +39,7 @@ export type AppointmentSummary = {
   id: string;
   status: AppointmentStatus;
   reschedulePending: boolean;
+  citizenRescheduleUsed: boolean;
   service: string;
   office: string;
   department: string;
@@ -61,6 +64,7 @@ function toSummary(row: {
   userId: string;
   status: AppointmentStatus;
   reschedulePending: boolean;
+  citizenRescheduleUsed: boolean;
   visitOn: Date;
   slotStart: string;
   reason: string;
@@ -76,6 +80,7 @@ function toSummary(row: {
     id: row.id,
     status: row.status,
     reschedulePending: row.reschedulePending,
+    citizenRescheduleUsed: row.citizenRescheduleUsed,
     service: reserved ? "Reserved seat" : (row.application?.serviceName ?? row.application?.formSlug ?? "Office visit"),
     office: row.office.name,
     department: row.office.department,
@@ -262,6 +267,13 @@ export async function loadOwnedVisit(userId: string, appointmentId: string) {
   if (!row?.application || row.application.userId !== userId || !row.applicationId) return null;
   const names = await serviceNames([row.application.formSlug]);
   const hold = visitHold(row);
+  const queueLocked = queueLocksVisit(row);
+  const canMove = citizenMayChangeVisit({
+    reschedulePending: row.reschedulePending,
+    citizenRescheduleUsed: row.citizenRescheduleUsed,
+    applicationOk: hold.applicationOk,
+    queueLocked,
+  });
   return {
     id: row.id,
     applicationId: row.applicationId,
@@ -273,11 +285,16 @@ export async function loadOwnedVisit(userId: string, appointmentId: string) {
     slot: row.slotStart,
     status: row.status,
     reschedulePending: row.reschedulePending,
+    citizenRescheduleUsed: row.citizenRescheduleUsed,
     reason: row.reason,
     remind: row.remind,
     note: hold.note,
-    canMove: hold.applicationOk && !queueLocksVisit(row),
-    days: hold.applicationOk ? officeCalendar(row.office, await takenSlots(row.officeId, row.id)) : [],
+    moveBlocked: canMove ? null : citizenRescheduleBlockedReason({
+      reschedulePending: row.reschedulePending,
+      citizenRescheduleUsed: row.citizenRescheduleUsed,
+    }),
+    canMove,
+    days: canMove ? officeCalendar(row.office, await takenSlots(row.officeId, row.id)) : [],
   };
 }
 
@@ -315,7 +332,7 @@ type Saved = {
   formSlug: string;
 };
 
-type WriteFail = "taken" | "gone" | "declined" | "changed" | "application" | "checkedIn";
+type WriteFail = "taken" | "gone" | "declined" | "changed" | "application" | "checkedIn" | "rescheduleUsed";
 
 const WRITE_FAIL: Record<WriteFail, string> = {
   checkedIn: "This visit is already checked in or completed. Leave the queue before moving a waiting visit.",
@@ -324,6 +341,7 @@ const WRITE_FAIL: Record<WriteFail, string> = {
   declined: "The office declined this visit. Request another time from the appointment page.",
   changed: "This visit changed while you were saving it. Reload the page and try again.",
   application: "This application is not waiting for an office visit.",
+  rescheduleUsed: "You have already used your one reschedule request for this visit. Ask the office if you need another time.",
 };
 
 function keepStatus(row: AppointmentStatus, requested: AppointmentStatus, base: AppointmentStatus, reschedulePending: boolean): AppointmentStatus | "declined" | "changed" {
@@ -368,9 +386,26 @@ async function writeVisit(input: {
   const current = input.appointmentId
     ? await prisma.appointment.findFirst({
       where: { id: input.appointmentId, userId: input.userId },
-      select: { visitOn: true, slotStart: true, status: true, reschedulePending: true, reason: true, remind: true },
+      select: {
+        visitOn: true,
+        slotStart: true,
+        status: true,
+        reschedulePending: true,
+        citizenRescheduleUsed: true,
+        reason: true,
+        remind: true,
+        queueCompletedOn: true,
+        queueTokens: queueState,
+      },
     })
     : null;
+  if (input.citizen && current) {
+    const blocked = citizenRescheduleBlockedReason({
+      reschedulePending: current.reschedulePending,
+      citizenRescheduleUsed: current.citizenRescheduleUsed,
+    });
+    if (blocked) return { ok: false, error: blocked };
+  }
   const chosen = chooseVisitSlot(
     days,
     input.date,
@@ -385,6 +420,7 @@ async function writeVisit(input: {
   const outcome = input.citizen && current
     ? citizenRescheduleOutcome({ status: current.status, reschedulePending: current.reschedulePending, timeChanged: !chosen.unchanged })
     : { status: input.status, reschedulePending: false };
+  const markCitizenRescheduleUsed = Boolean(input.citizen && outcome.reschedulePending);
   const capacity = Math.min(20, Math.max(1, office.slotCapacity || 4));
 
   const saved = await prisma.$transaction(async (tx): Promise<{ id: string; status: AppointmentStatus } | WriteFail> => {
@@ -408,10 +444,20 @@ async function writeVisit(input: {
     if (input.appointmentId) {
       const owned = await tx.appointment.findFirst({
         where: { id: input.appointmentId, userId: input.userId },
-        select: { id: true, status: true, applicationId: true, visitOn: true, queueCompletedOn: true, queueTokens: queueState },
+        select: {
+          id: true,
+          status: true,
+          applicationId: true,
+          visitOn: true,
+          reschedulePending: true,
+          citizenRescheduleUsed: true,
+          queueCompletedOn: true,
+          queueTokens: queueState,
+        },
       });
       if (!owned || owned.applicationId !== input.applicationId || !input.baseStatus) return "gone";
       if (queueLocksVisit(owned)) return "checkedIn";
+      if (input.citizen && (owned.reschedulePending || owned.citizenRescheduleUsed)) return "rescheduleUsed";
       const status = keepStatus(owned.status, outcome.status, input.baseStatus, outcome.reschedulePending);
       if (status === "declined" || status === "changed") return status;
       await tx.appointment.update({
@@ -425,6 +471,7 @@ async function writeVisit(input: {
           remindOn,
           status,
           reschedulePending: outcome.reschedulePending,
+          ...(markCitizenRescheduleUsed ? { citizenRescheduleUsed: true } : {}),
         },
       });
       await tx.application.update({ where: { id: input.applicationId }, data: { visitDate: asDate(chosen.data.date) } });
@@ -601,9 +648,21 @@ export async function bookAppointment(userId: string, applicationId: string, off
 export async function rescheduleAppointment(userId: string, appointmentId: string, date: string, start: string, reason: string, remind: boolean) {
   const current = await prisma.appointment.findFirst({
     where: { id: appointmentId, userId, status: { in: VISIBLE }, applicationId: { not: null } },
-    select: { id: true, applicationId: true, officeId: true, status: true },
+    select: {
+      id: true,
+      applicationId: true,
+      officeId: true,
+      status: true,
+      reschedulePending: true,
+      citizenRescheduleUsed: true,
+    },
   });
   if (!current?.applicationId) return { ok: false as const, error: "This visit can no longer be moved." };
+  const blocked = citizenRescheduleBlockedReason({
+    reschedulePending: current.reschedulePending,
+    citizenRescheduleUsed: current.citizenRescheduleUsed,
+  });
+  if (blocked) return { ok: false as const, error: blocked };
   return writeVisit({
     userId,
     applicationId: current.applicationId,
@@ -832,6 +891,7 @@ export async function appointmentNotifyFields(appointmentId: string) {
       visitOn: true,
       slotStart: true,
       status: true,
+      remind: true,
       office: { select: { name: true } },
       application: { select: { formSlug: true } },
     },
@@ -844,6 +904,7 @@ export async function appointmentNotifyFields(appointmentId: string) {
     visitOn: isoDate(row.visitOn),
     slotStart: row.slotStart,
     status: row.status,
+    remind: row.remind,
     officeName: row.office.name,
     serviceName: row.application
       ? (names.get(row.application.formSlug) ?? row.application.formSlug)

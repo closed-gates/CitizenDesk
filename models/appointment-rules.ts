@@ -143,6 +143,31 @@ export function citizenRescheduleOutcome(input: {
   return { status: "SCHEDULED" as const, reschedulePending: true };
 }
 
+/** Citizens get one reschedule request per visit; while it is pending they cannot change it again. */
+export function citizenMayChangeVisit(input: {
+  reschedulePending: boolean;
+  citizenRescheduleUsed: boolean;
+  applicationOk: boolean;
+  queueLocked: boolean;
+}) {
+  if (!input.applicationOk || input.queueLocked) return false;
+  if (input.reschedulePending || input.citizenRescheduleUsed) return false;
+  return true;
+}
+
+export function citizenRescheduleBlockedReason(input: {
+  reschedulePending: boolean;
+  citizenRescheduleUsed: boolean;
+}) {
+  if (input.reschedulePending) {
+    return "Your reschedule request is waiting for the office. You cannot change it again.";
+  }
+  if (input.citizenRescheduleUsed) {
+    return "You have already used your one reschedule request for this visit. Ask the office if you need another time.";
+  }
+  return null;
+}
+
 export function declineReason(value: string) {
   const reason = value.trim();
   if (reason.length < 10) return { ok: false as const, error: "Say why this visit is declined, in at least 10 characters." };

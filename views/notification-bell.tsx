@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import {
-  markAllInAppReadServerAction,
-  markInAppReadServerAction,
+  markAllInAppUnreadServerAction,
   pollInAppInboxAction,
+  resolveInAppNotificationAction,
 } from "@/controllers/in-app-notifications";
 import { bellKeyboardNext, formatUnreadBadge } from "@/models/in-app-notification-rules";
 
@@ -115,25 +115,32 @@ export function NotificationBell() {
 
   function openRow(id: string) {
     start(async () => {
-      try {
-        apply(await markInAppReadServerAction(id));
-      } catch {
-        /* ignore */
-      }
       setOpen(false);
-      router.push(`/notifications/go/${id}`);
+      try {
+        const result = await resolveInAppNotificationAction(id);
+        if (result.ok) {
+          apply(await pollInAppInboxAction());
+          router.push(result.href);
+          return;
+        }
+        router.push(`/notifications?notice=${encodeURIComponent(result.error)}`);
+      } catch {
+        router.push(`/notifications/go/${id}`);
+      }
     });
   }
 
-  function markAll() {
+  function markAllUnread() {
     start(async () => {
       try {
-        apply(await markAllInAppReadServerAction());
+        apply(await markAllInAppUnreadServerAction());
       } catch {
         /* ignore */
       }
     });
   }
+
+  const hasRead = items.some((row) => row.read);
 
   const badge = formatUnreadBadge(unread);
 
@@ -149,7 +156,7 @@ export function NotificationBell() {
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onBellKeyDown}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-ink">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-brand-ink">
           <path
             d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 1 0-14 0v5l-2 2v1h18v-1l-2-2Z"
             stroke="currentColor"
@@ -179,10 +186,10 @@ export function NotificationBell() {
             <button
               type="button"
               className="text-xs font-semibold text-primary underline underline-offset-4 disabled:opacity-50"
-              onClick={markAll}
-              disabled={pending || unread === 0}
+              onClick={markAllUnread}
+              disabled={pending || !hasRead}
             >
-              Mark all as read
+              Mark all as unread
             </button>
           </div>
           <div className="max-h-80 overflow-y-auto" role="list">
@@ -196,13 +203,29 @@ export function NotificationBell() {
                   key={row.id}
                   type="button"
                   role="listitem"
+                  aria-current={!row.read ? true : undefined}
                   tabIndex={focusIndex === index ? 0 : -1}
-                  className={`block w-full border-b border-line-item px-4 py-3 text-left last:border-0 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${row.read ? "opacity-80" : "bg-hover/40"}`}
+                  className={`block w-full border-b border-line-item px-4 py-3 text-left last:border-0 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${
+                    row.read
+                      ? "border-l-2 border-l-transparent bg-frame"
+                      : "border-l-2 border-l-primary bg-hover"
+                  }`}
                   onClick={() => openRow(row.id)}
                   onKeyDown={onBellKeyDown}
                 >
-                  <p className="text-sm font-semibold text-heading">{row.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-secondary">{row.body}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className={`text-sm font-semibold ${row.read ? "text-secondary" : "text-heading"}`}>
+                      {row.title}
+                    </p>
+                    {!row.read && (
+                      <span className="mt-0.5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-frame">
+                        New
+                      </span>
+                    )}
+                  </div>
+                  <p className={`mt-0.5 line-clamp-2 text-xs ${row.read ? "text-muted" : "text-secondary"}`}>
+                    {row.body}
+                  </p>
                   <p className="mt-1 text-[11px] text-muted">{formatWhen(row.at)}</p>
                 </button>
               ))

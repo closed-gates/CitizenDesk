@@ -156,6 +156,7 @@ export function ApplicationFormView({ viewer, form, formGuide, isCitizen, editab
           uploads={uploads}
           vaultDocuments={vaultDocuments}
           resubmit={application?.status === "REJECTED"}
+          status={application?.status ?? null}
         />}
       </main>
     </div>

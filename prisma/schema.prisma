@@ -317,6 +317,7 @@ model Appointment {
   slotStart     String // 24-hour HH:mm
   status        AppointmentStatus @default(CONFIRMED)
   reschedulePending Boolean         @default(false) // the citizen asked to move this visit; the office has not accepted the new time
+  citizenRescheduleUsed Boolean     @default(false) // one citizen-initiated reschedule request per visit
   reason        String            @default("")
   remind        Boolean           @default(false)
   remindOn      DateTime?         @db.Date
@@ -659,6 +660,7 @@ enum TrackedDocumentType {
   VEHICLE_FITNESS
   TRADE_LICENCE
   PASSPORT
+  DRIVING_LICENCE
   CUSTOM
 }
 
@@ -693,12 +695,14 @@ enum EmailTemplateKey {
   APPOINTMENT_CANCELLED
   APPOINTMENT_REMINDER_24H
   APPOINTMENT_REMINDER_2H
+  APPOINTMENT_REMINDER_DAY_BEFORE
   DOCUMENT_EXPIRY_FALLBACK
 }
 
 model TrackedDocument {
   id              String                @id @default(cuid())
   userId          String
+  serviceSlug     String?               // published CitizenDesk service this document belongs to
   type            TrackedDocumentType
   title           String
   referenceMasked String
@@ -715,6 +719,7 @@ model TrackedDocument {
   @@index([expiryOn, status])
   @@index([cycleId])
   @@index([userId, referenceHash])
+  @@index([userId, serviceSlug])
 }
 
 model NotificationPreference {

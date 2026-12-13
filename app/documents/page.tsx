@@ -9,5 +9,5 @@ export const instant = false;
 export default async function DocumentsPage() {
   const data = await loadTrackedDocumentsPage();
   if (data.forbidden) notFound();
-  return <TrackedDocumentsView name={data.name} rows={data.rows} />;
+  return <TrackedDocumentsView name={data.name} services={data.services} today={data.today} />;
 }

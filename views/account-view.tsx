@@ -33,8 +33,6 @@ export function AccountView({
       quietEndMinute: number | null;
       emailExpiryFallback: boolean;
     };
-    subscriptions: { id: string; endpoint: string; userAgent: string | null; createdAt: Date }[];
-    vapidPublicKey: string;
   } | null;
 }) {
   const [details, setDetails] = useState("");
@@ -150,11 +148,7 @@ export function AccountView({
         </section>
 
         {notificationSettings && (
-          <AccountNotificationSettings
-            preference={notificationSettings.preference}
-            subscriptions={notificationSettings.subscriptions}
-            vapidPublicKey={notificationSettings.vapidPublicKey}
-          />
+          <AccountNotificationSettings preference={notificationSettings.preference} />
         )}
         <section className="panel p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-heading">Password</h2>

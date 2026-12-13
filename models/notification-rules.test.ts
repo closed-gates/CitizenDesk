@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 import {
   ROUTING,
   allowsChannel,
+  appointmentDayBeforeReminderDue,
   appointmentReminderDue,
   channelsFor,
   claimBatchSize,
+  documentExpiryReminderCopy,
   expiryOffsets,
   hashReference,
   inQuietHours,
@@ -32,6 +34,7 @@ describe("routing table", () => {
       "APPOINTMENT_CANCELLED",
       "APPOINTMENT_REMINDER_24H",
       "APPOINTMENT_REMINDER_2H",
+      "APPOINTMENT_REMINDER_DAY_BEFORE",
       "DOCUMENT_EXPIRY_FALLBACK",
     ];
     for (const type of emailTypes) assert.deepEqual(channelsFor(type), ["EMAIL"]);
@@ -55,19 +58,47 @@ describe("routing table", () => {
 });
 
 describe("expiry offsets", () => {
-  it("includes passport long lead times", () => {
-    assert.ok(expiryOffsets("PASSPORT").includes(-270));
-    assert.ok(expiryOffsets("PASSPORT").includes(-180));
-    assert.equal(expiryOffsets("TRADE_LICENCE").includes(-270), false);
+  it("uses Bangladesh lead times per document kind, always including the near-term 30/14/7/1 window", () => {
+    assert.deepEqual([...expiryOffsets("PASSPORT")], [-365, -180, -30, -14, -7, -1]);
+    assert.deepEqual([...expiryOffsets("TRADE_LICENCE")], [-60, -30, -14, -7, -3, -1]);
+    assert.deepEqual([...expiryOffsets("DRIVING_LICENCE")], [-60, -30, -14, -7, -1]);
+    assert.deepEqual([...expiryOffsets("VEHICLE_FITNESS")], [-30, -14, -7, -1]);
+    assert.deepEqual([...expiryOffsets("CUSTOM")], [-30, -14, -7, -1]);
+    for (const kind of ["PASSPORT", "TRADE_LICENCE", "DRIVING_LICENCE", "VEHICLE_FITNESS", "CUSTOM"] as const) {
+      for (const day of [-30, -14, -7, -1]) assert.ok(expiryOffsets(kind).includes(day), `${kind} missing ${day}`);
+    }
+  });
+
+  it("names the expiry date and asks the citizen to renew", () => {
+    const copy = documentExpiryReminderCopy({
+      documentType: "Passport",
+      expiryOn: "2027-01-20",
+      offsetDays: -7,
+    });
+    assert.equal(copy.title, "Renew your Passport");
+    assert.match(copy.body, /20 January 2027/);
+    assert.match(copy.body, /in 7 days/i);
+    assert.match(copy.body, /Renew it before it expires/i);
+    const sixMonths = documentExpiryReminderCopy({
+      documentType: "Passport",
+      expiryOn: "2027-06-20",
+      offsetDays: -180,
+    });
+    assert.match(sixMonths.body, /about 6 months/i);
   });
 });
 
 describe("document dates", () => {
-  it("rejects invalid and inverted dates, accepts leap day", () => {
+  it("rejects invalid, inverted, and future issue dates, accepts leap day", () => {
     assert.equal(parseIsoDate("2024-02-29")?.toISOString().slice(0, 10), "2024-02-29");
     assert.equal(parseIsoDate("2023-02-29"), null);
-    assert.ok(validateDocumentDates("2026-01-01", "2025-01-01"));
-    assert.equal(validateDocumentDates("2024-02-29", "2028-02-29"), null);
+    assert.ok(validateDocumentDates("2026-01-01", "2025-01-01", "2026-12-13"));
+    assert.equal(validateDocumentDates("2024-02-29", "2028-02-29", "2026-12-13"), null);
+    assert.match(
+      validateDocumentDates("2026-12-20", "2027-12-20", "2026-12-13") ?? "",
+      /Issue date cannot be in the future/i,
+    );
+    assert.equal(validateDocumentDates("2026-12-13", "2027-12-13", "2026-12-13"), null);
   });
 });
 
@@ -115,6 +146,14 @@ describe("appointment reminders", () => {
     assert.ok(r2);
     assert.ok(r24!.getTime() < r2!.getTime());
   });
+
+  it("schedules the opted-in day-before morning reminder", () => {
+    const confirmed = zonedWallTimeToUtc("2026-06-01", 9, 0, "Asia/Dhaka")!;
+    const due = appointmentDayBeforeReminderDue("2026-06-10", "Asia/Dhaka", 9, confirmed);
+    assert.ok(due);
+    const confirmedLate = zonedWallTimeToUtc("2026-06-09", 12, 0, "Asia/Dhaka")!;
+    assert.equal(appointmentDayBeforeReminderDue("2026-06-10", "Asia/Dhaka", 9, confirmedLate), null);
+  });
 });
 
 describe("stale and backoff", () => {
@@ -123,6 +162,15 @@ describe("stale and backoff", () => {
     const dueAt = new Date("2026-06-09T04:00:00.000Z");
     assert.equal(
       isStaleReminder({ type: "APPOINTMENT_REMINDER_24H", dueAt, now: new Date("2026-06-10T05:00:00.000Z"), visitAt }),
+      true,
+    );
+    assert.equal(
+      isStaleReminder({
+        type: "APPOINTMENT_REMINDER_DAY_BEFORE",
+        dueAt,
+        now: new Date("2026-06-10T05:00:00.000Z"),
+        visitAt,
+      }),
       true,
     );
   });

@@ -10,6 +10,7 @@ export type EmailNotificationType =
   | "APPOINTMENT_CANCELLED"
   | "APPOINTMENT_REMINDER_24H"
   | "APPOINTMENT_REMINDER_2H"
+  | "APPOINTMENT_REMINDER_DAY_BEFORE"
   | "DOCUMENT_EXPIRY_FALLBACK";
 
 export type PushNotificationType =
@@ -23,7 +24,39 @@ export type PushNotificationType =
 
 export type NotificationType = PushNotificationType;
 
-export type DocumentKind = "VEHICLE_FITNESS" | "TRADE_LICENCE" | "PASSPORT" | "CUSTOM";
+export type DocumentKind = "VEHICLE_FITNESS" | "TRADE_LICENCE" | "PASSPORT" | "DRIVING_LICENCE" | "CUSTOM";
+
+/** Bangladesh agency practice: typical validity and why we remind when we do. */
+export const BANGLADESH_DOCUMENT_RULES: Record<
+  DocumentKind,
+  { label: string; validity: string; source: string }
+> = {
+  PASSPORT: {
+    label: "Passport",
+    validity: "5 or 10 years (under 18: 5 years). Missions allow reissue with under 1 year left; many destinations need 6 months validity.",
+    source: "DIP / Bangladesh missions (epassport.gov.bd)",
+  },
+  TRADE_LICENCE: {
+    label: "Trade licence",
+    validity: "Valid through the Bangladesh fiscal year to 30 June. Renew before expiry (apply at least 3 working days prior where required).",
+    source: "Local government / BEZA trade licence practice",
+  },
+  VEHICLE_FITNESS: {
+    label: "Vehicle fitness certificate",
+    validity: "1, 2 or 5 years by vehicle type and manufacture year. BRTA requires renewal before the certificate expires.",
+    source: "BRTA fitness renewal",
+  },
+  DRIVING_LICENCE: {
+    label: "Driving licence",
+    validity: "Amateur 10 years; professional 5 years. Late renewal attracts a fee after 15 days past expiry.",
+    source: "BRTA driving licence renewal",
+  },
+  CUSTOM: {
+    label: "Other document",
+    validity: "Use the expiry printed on the document. Reminders follow the standard near-expiry schedule.",
+    source: "Citizen-entered",
+  },
+};
 
 /** Central routing: which channel may carry each event. */
 export const ROUTING: Record<NotificationType, readonly Channel[]> = {
@@ -34,6 +67,7 @@ export const ROUTING: Record<NotificationType, readonly Channel[]> = {
   APPOINTMENT_CANCELLED: ["EMAIL"],
   APPOINTMENT_REMINDER_24H: ["EMAIL"],
   APPOINTMENT_REMINDER_2H: ["EMAIL"],
+  APPOINTMENT_REMINDER_DAY_BEFORE: ["EMAIL"],
   DOCUMENT_EXPIRY_FALLBACK: ["EMAIL"],
   APPLICATION_SUBMITTED: ["PUSH"],
   APPLICATION_STATUS_UPDATE: ["PUSH"],
@@ -51,11 +85,59 @@ export function allowsChannel(type: NotificationType, channel: Channel): boolean
   return ROUTING[type].includes(channel);
 }
 
-/** Days relative to expiry (negative = before). */
+/**
+ * Days relative to expiry (negative = before), aligned to Bangladesh renewal / travel practice.
+ * Near-term 30/14/7/1 applies to every timed document; longer leads are type-specific.
+ */
 export function expiryOffsets(kind: DocumentKind): readonly number[] {
-  const common = [-30, -7, -1, 0, 1, 7] as const;
-  if (kind === "PASSPORT") return [-270, -180, ...common];
-  return common;
+  const near = [-30, -14, -7, -1] as const;
+  switch (kind) {
+    case "PASSPORT":
+      // 1 year (reissue window) + 6 months (common travel validity) + near-term.
+      return [-365, -180, ...near];
+    case "TRADE_LICENCE":
+      // Annual / fiscal-year licence; BEZA and local bodies expect renewal before 30 June (≥3 working days).
+      return [-60, -30, -14, -7, -3, -1];
+    case "DRIVING_LICENCE":
+      // Multi-year BRTA licence; remind from 60 days so the citizen renews before the 15-day grace ends.
+      return [-60, -30, -14, -7, -1];
+    case "VEHICLE_FITNESS":
+    case "CUSTOM":
+      return near;
+  }
+}
+
+function describeDaysBefore(days: number): string {
+  if (days <= 0) return "today";
+  if (days === 1) return "in 1 day";
+  if (days === 365 || days === 366) return "in 1 year";
+  if (days === 180) return "in about 6 months";
+  if (days === 270) return "in about 9 months";
+  if (days === 60) return "in 60 days";
+  if (days === 30) return "in 30 days";
+  return `in ${days} days`;
+}
+
+/** Human calendar day for expiry copy (UTC date column). */
+export function formatExpiryDateLabel(expiryOn: string): string {
+  const day = parseIsoDate(expiryOn);
+  if (!day) return expiryOn;
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(day);
+}
+
+/** Inbox / email wording: exact expiry date and a clear renew prompt. */
+export function documentExpiryReminderCopy(input: {
+  documentType: string;
+  expiryOn: string;
+  offsetDays: number;
+}): { title: string; body: string } {
+  const label = input.documentType.trim() || "document";
+  const expiryLabel = formatExpiryDateLabel(input.expiryOn);
+  const when = describeDaysBefore(Math.abs(input.offsetDays));
+  return {
+    title: `Renew your ${label}`,
+    body: `Your ${label} expires on ${expiryLabel} (${when}). Renew it before it expires.`,
+  };
 }
 
 export type Clock = { now(): Date };
@@ -82,11 +164,19 @@ export function addUtcDays(day: string, days: number): string | null {
   return base.toISOString().slice(0, 10);
 }
 
-export function validateDocumentDates(issueOn: string, expiryOn: string): string | null {
+export function validateDocumentDates(
+  issueOn: string,
+  expiryOn: string,
+  today = calendarDateInZone(new Date(), "Asia/Dhaka"),
+): string | null {
   const issue = parseIsoDate(issueOn);
   const expiry = parseIsoDate(expiryOn);
+  const todayDate = parseIsoDate(today);
   if (!issue) return "Issue date must be a real calendar day (YYYY-MM-DD).";
   if (!expiry) return "Expiry date must be a real calendar day (YYYY-MM-DD).";
+  if (todayDate && issue.getTime() > todayDate.getTime()) {
+    return "Issue date cannot be in the future.";
+  }
   if (expiry.getTime() < issue.getTime()) return "Expiry date cannot be before the issue date.";
   return null;
 }
@@ -147,6 +237,22 @@ export function appointmentReminderDue(
   if (!visit) return null;
   const due = new Date(visit.getTime() - hoursBefore * 3_600_000);
   // If confirmed after the reminder moment, skip (already past).
+  if (confirmedAt.getTime() > due.getTime()) return null;
+  return due;
+}
+
+/** Morning-of-day-before reminder when the citizen (or staff) opted in with "remind me the day before". */
+export function appointmentDayBeforeReminderDue(
+  visitOn: string,
+  timeZone: string,
+  sendHour: number,
+  confirmedAt: Date,
+): Date | null {
+  const day = addUtcDays(visitOn, -1);
+  if (!day) return null;
+  const hour = Math.min(23, Math.max(0, Math.trunc(sendHour)));
+  const due = zonedWallTimeToUtc(day, hour, 0, timeZone);
+  if (!due) return null;
   if (confirmedAt.getTime() > due.getTime()) return null;
   return due;
 }
@@ -245,7 +351,11 @@ export function isStaleReminder(input: {
   now: Date;
   visitAt?: Date | null;
 }): boolean {
-  if (input.type === "APPOINTMENT_REMINDER_24H" || input.type === "APPOINTMENT_REMINDER_2H") {
+  if (
+    input.type === "APPOINTMENT_REMINDER_24H" ||
+    input.type === "APPOINTMENT_REMINDER_2H" ||
+    input.type === "APPOINTMENT_REMINDER_DAY_BEFORE"
+  ) {
     if (input.visitAt && input.now.getTime() >= input.visitAt.getTime()) return true;
     if (input.dueAt.getTime() < input.now.getTime() - 30 * 60_000) return true; // >30m late → skip
   }

@@ -13,6 +13,14 @@ import { CitizenQueue } from "./queue-view";
 const formatDate = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(date);
 
+const formatDayMonthYear = (date: Date) =>
+  new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+
 export function DashboardView({
   name,
   greeting,
@@ -255,31 +263,34 @@ function HelpFab() {
 
 /* ---------- citizen ---------- */
 
-function RenewalDeadlines({ renewals }: { renewals: DashboardData["renewals"] }) {
+function ExpiryReminders({ renewals }: { renewals: DashboardData["renewals"] }) {
   const { upcoming, overdue } = renewals;
   return <section className="panel p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-lg font-bold tracking-tight text-heading">Renewal deadlines</h2>
+      <h2 className="text-lg font-bold tracking-tight text-heading">Expiry reminders</h2>
       <Link href="/documents" className="text-sm font-semibold text-primary underline underline-offset-4">
-        Manage tracked documents
+        Add a reminder
       </Link>
     </div>
     {overdue > 0 && <p className="mt-3 text-sm font-semibold text-danger">
-      {overdue === 1 ? "1 document is overdue for renewal." : overdue + " documents are overdue for renewal."}
+      {overdue === 1 ? "1 document is past its expiry date." : overdue + " documents are past their expiry date."}
     </p>}
     {upcoming.length === 0 ? <Empty>
-      {overdue > 0 ? "No upcoming deadlines." : "No upcoming deadlines. Add a document to track its expiry."}
+      {overdue > 0 ? "No upcoming expiry reminders." : "No expiry reminders yet. Add one from Tracked documents."}
     </Empty> : <ul className="mt-3 divide-y divide-line-item">
-      {upcoming.map(document => <li key={document.id} className="py-3">
-        <Link href={`/documents#document-${document.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <span className="min-w-0 break-words font-semibold text-heading underline-offset-4 hover:underline" data-no-translate>{document.title}</span>
-          <span className="text-sm text-secondary">
-            <time dateTime={document.expiryOn}>{formatDate(new Date(document.expiryOn + "T00:00:00Z"))}</time>
-            {" / "}
-            {document.daysUntil === 0 ? "Due today" : document.daysUntil === 1 ? "Due tomorrow" : "In " + document.daysUntil + " days"}
-          </span>
-        </Link>
-      </li>)}
+      {upcoming.map(document => {
+        const href = document.serviceSlug ? `/forms/${document.serviceSlug}` : "/documents";
+        return <li key={document.id} className="py-3">
+          <Link href={href} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <span className="min-w-0 break-words font-semibold text-heading underline-offset-4 hover:underline" data-no-translate>{document.title}</span>
+            <span className="text-sm text-secondary">
+              Expires <time dateTime={document.expiryOn}>{formatDayMonthYear(new Date(document.expiryOn + "T00:00:00Z"))}</time>
+              {" · "}
+              {document.daysUntil === 0 ? "Due today" : document.daysUntil === 1 ? "Due tomorrow" : "In " + document.daysUntil + " days"}
+            </span>
+          </Link>
+        </li>;
+      })}
     </ul>}
   </section>;
 }
@@ -364,7 +375,7 @@ function CitizenDashboard({
 
       <DashboardAppsFilter applications={applications} />
 
-      <RenewalDeadlines renewals={renewals} />
+      <ExpiryReminders renewals={renewals} />
 
       <section className="panel p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
