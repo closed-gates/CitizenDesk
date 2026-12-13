@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { stripeTestSettings } from "@/lib/stripe";
 import { approveFeeCancellation, finishFeeCancellation, requestFeeCancellation } from "@/models/fee-cancellations";
-import { canDeleteCancelledCheckout } from "@/models/fee-payment-rules";
+import { canDeleteCancelledCheckout, parseCancellationReason } from "@/models/fee-payment-rules";
 import { canPayGovernmentFees, canReviewApplications } from "@/models/roles";
 import { requireProfile } from "./session";
 
@@ -10,7 +10,9 @@ export async function requestCancellation(_previous: string | null, form: FormDa
   const profile = await requireProfile();
   const id = form.get("id");
   if (!canPayGovernmentFees(profile) || typeof id !== "string") return "Choose one of your pending payments.";
-  if (!await requestFeeCancellation(id, profile.userId)) {
+  const reason = parseCancellationReason(form.get("reason"));
+  if (!reason) return "Enter a cancellation reason of 1 to 500 characters.";
+  if (!await requestFeeCancellation(id, profile.userId, reason)) {
     return "This payment is no longer pending or its service department could not be verified.";
   }
   revalidatePath("/fees");

@@ -51,6 +51,8 @@ export function FeeCalculatorView({ viewer, schedules, canManage, payments, pend
             <div>
               <p className="font-semibold">{new Intl.NumberFormat("en-BD", { style: "currency", currency: payment.currency }).format(payment.totalCents / 100)}</p>
               <p className="break-all text-sm text-secondary">Payment reference {payment.id}</p>
+              <p className="mt-2 text-sm font-semibold">Cancellation reason</p>
+              <p className="whitespace-pre-wrap break-words text-sm text-secondary">{payment.reason ?? "No reason provided"}</p>
             </div>
             <FeeCancellationForm id={payment.id} review approved={payment.approved} />
           </li>)}</ul>}
