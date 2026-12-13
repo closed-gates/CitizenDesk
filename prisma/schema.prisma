@@ -57,6 +57,7 @@ model Service {
   sourceUrl             String // the official page for the service
   verifiedAt            DateTime? // null until someone checks the listing against sourceUrl
   feeSchedule           FeeSchedule?
+  prerequisitePlan      PrerequisitePlan?
   form                  ServiceForm?
   archived              Boolean @default(false)
   agency                String @default("")
@@ -841,4 +842,10 @@ model InAppNotification {
   @@unique([userId, eventKey])
   @@index([userId, dueAt, createdAt])
   @@index([userId, readAt, dueAt])
+}
+
+model PrerequisitePlan {
+  slug      String  @id
+  service   Service @relation(fields: [slug], references: [slug], onDelete: Cascade)
+  questions Json
 }
