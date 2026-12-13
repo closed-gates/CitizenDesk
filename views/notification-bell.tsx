@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import {
-  markAllInAppUnreadServerAction,
+  markAllInAppReadServerAction,
   pollInAppInboxAction,
   resolveInAppNotificationAction,
 } from "@/controllers/in-app-notifications";
@@ -130,17 +130,15 @@ export function NotificationBell() {
     });
   }
 
-  function markAllUnread() {
+  function markAllRead() {
     start(async () => {
       try {
-        apply(await markAllInAppUnreadServerAction());
+        apply(await markAllInAppReadServerAction());
       } catch {
         /* ignore */
       }
     });
   }
-
-  const hasRead = items.some((row) => row.read);
 
   const badge = formatUnreadBadge(unread);
 
@@ -186,10 +184,10 @@ export function NotificationBell() {
             <button
               type="button"
               className="text-xs font-semibold text-primary underline underline-offset-4 disabled:opacity-50"
-              onClick={markAllUnread}
-              disabled={pending || !hasRead}
+              onClick={markAllRead}
+              disabled={pending || unread === 0}
             >
-              Mark all as unread
+              Mark all as read
             </button>
           </div>
           <div className="max-h-80 overflow-y-auto" role="list">

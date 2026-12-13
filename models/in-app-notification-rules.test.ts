@@ -75,6 +75,16 @@ describe("deep links and ownership helpers", () => {
       }),
       "/forms/e-passport",
     );
+    assert.equal(
+      provisionalInboxHref({
+        sourceKind: "document",
+        sourceId: "doc1:-30",
+        notificationType: "DOCUMENT_EXPIRY",
+        payload: { form_slug: "e-passport" },
+      }),
+      "/dashboard?section=expiry-reminders",
+    );
+    assert.equal(isInternalPath("/dashboard?section=expiry-reminders"), true);
     assert.equal(pushOpenPath("n1"), "/notifications/go/n1");
     assert.equal(loginWithReturn("/notifications/go/n1"), "/login?callbackURL=%2Fnotifications%2Fgo%2Fn1");
   });

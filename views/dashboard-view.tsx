@@ -7,7 +7,9 @@ import { AccountTypeFields, PhoneField } from "./account-fields";
 import { AuthForm } from "./auth-form";
 import Link from "next/link";
 import { AppHeader, ROLE_LABEL } from "./app-header";
+import { Suspense } from "react";
 import { DashboardAppsFilter } from "./dashboard-apps-filter";
+import { DashboardSectionFocus } from "./dashboard-section-focus";
 import { CitizenQueue } from "./queue-view";
 
 const formatDate = (date: Date) =>
@@ -265,34 +267,60 @@ function HelpFab() {
 
 function ExpiryReminders({ renewals }: { renewals: DashboardData["renewals"] }) {
   const { upcoming, overdue } = renewals;
-  return <section className="panel p-5">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-lg font-bold tracking-tight text-heading">Expiry reminders</h2>
-      <Link href="/documents" className="text-sm font-semibold text-primary underline underline-offset-4">
-        Add a reminder
-      </Link>
-    </div>
-    {overdue > 0 && <p className="mt-3 text-sm font-semibold text-danger">
-      {overdue === 1 ? "1 document is past its expiry date." : overdue + " documents are past their expiry date."}
-    </p>}
-    {upcoming.length === 0 ? <Empty>
-      {overdue > 0 ? "No upcoming expiry reminders." : "No expiry reminders yet. Add one from Tracked documents."}
-    </Empty> : <ul className="mt-3 divide-y divide-line-item">
-      {upcoming.map(document => {
-        const href = document.serviceSlug ? `/forms/${document.serviceSlug}` : "/documents";
-        return <li key={document.id} className="py-3">
-          <Link href={href} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span className="min-w-0 break-words font-semibold text-heading underline-offset-4 hover:underline" data-no-translate>{document.title}</span>
-            <span className="text-sm text-secondary">
-              Expires <time dateTime={document.expiryOn}>{formatDayMonthYear(new Date(document.expiryOn + "T00:00:00Z"))}</time>
-              {" · "}
-              {document.daysUntil === 0 ? "Due today" : document.daysUntil === 1 ? "Due tomorrow" : "In " + document.daysUntil + " days"}
-            </span>
-          </Link>
-        </li>;
-      })}
-    </ul>}
-  </section>;
+  return (
+    <section id="expiry-reminders" className="panel scroll-mt-24 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold tracking-tight text-heading">Expiry reminders</h2>
+        <Link href="/documents" className="text-sm font-semibold text-primary underline underline-offset-4">
+          Add a reminder
+        </Link>
+      </div>
+      {overdue > 0 && (
+        <p className="mt-3 text-sm font-semibold text-danger">
+          {overdue === 1
+            ? "1 document is past its expiry date."
+            : overdue + " documents are past their expiry date."}
+        </p>
+      )}
+      {upcoming.length === 0 ? (
+        <Empty>
+          {overdue > 0
+            ? "No upcoming expiry reminders."
+            : "No expiry reminders yet. Add one from Tracked documents."}
+        </Empty>
+      ) : (
+        <ul className="mt-3 divide-y divide-line-item">
+          {upcoming.map((document) => {
+            const href = document.serviceSlug ? `/forms/${document.serviceSlug}` : "/documents";
+            return (
+              <li key={document.id} className="py-3">
+                <Link href={href} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <span
+                    className="min-w-0 break-words font-semibold text-heading underline-offset-4 hover:underline"
+                    data-no-translate
+                  >
+                    {document.title}
+                  </span>
+                  <span className="text-sm text-secondary">
+                    Expires{" "}
+                    <time dateTime={document.expiryOn}>
+                      {formatDayMonthYear(new Date(document.expiryOn + "T00:00:00Z"))}
+                    </time>
+                    {" · "}
+                    {document.daysUntil === 0
+                      ? "Due today"
+                      : document.daysUntil === 1
+                        ? "Due tomorrow"
+                        : "In " + document.daysUntil + " days"}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 function CitizenDashboard({
@@ -336,6 +364,9 @@ function CitizenDashboard({
 
   return (
     <div className="space-y-6">
+      <Suspense fallback={null}>
+        <DashboardSectionFocus />
+      </Suspense>
       <Hero
         eyebrow="Citizen dashboard"
         greeting={greeting}

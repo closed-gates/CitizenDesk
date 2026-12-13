@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { createTrackedDocumentAction } from "@/controllers/tracked-documents";
 import { AppHeader } from "./app-header";
+import { TrackedDocumentForm } from "./tracked-document-form";
 
 type TrackableService = {
   slug: string;
@@ -14,10 +14,12 @@ export function TrackedDocumentsView({
   name,
   services,
   today,
+  notice,
 }: {
   name: string;
   services: TrackableService[];
   today: string;
+  notice?: string;
 }) {
   return (
     <div className="page-shell">
@@ -27,65 +29,66 @@ export function TrackedDocumentsView({
           <span className="page-eyebrow">Deadlines</span>
           <h1 className="text-3xl font-bold tracking-tight">Tracked documents</h1>
           <p className="page-lead">
-            Choose a government service already listed on CitizenDesk, enter the issue and expiry dates printed on
-            your document, then save. Your reminder appears on the dashboard under Expiry reminders.
+            Choose a government service already listed on CitizenDesk, or Others if yours is not on the list. Enter the
+            issue and expiry dates printed on your document, then save. Your reminder appears on the dashboard under
+            Expiry reminders.
           </p>
         </header>
 
+        {notice && (
+          <p role="status" className="rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger">
+            {notice}
+          </p>
+        )}
+
         <section className="panel p-5">
           <h2 className="text-lg font-bold text-heading">Save and start a reminder</h2>
-          {services.length === 0 ? (
-            <p className="mt-3 text-sm text-secondary">No trackable services are published right now.</p>
-          ) : (
-            <form action={createTrackedDocumentAction} className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="field-label sm:col-span-2">
-                Service
-                <select name="service" className="field-input" required defaultValue={services[0]?.slug}>
-                  {services.map((service) => (
-                    <option key={service.slug} value={service.slug}>
-                      {service.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p className="sm:col-span-2 text-sm text-secondary">
-                Use the exact issue and expiry dates printed on your document. Reminder timing depends on which service
-                you choose; see the list below for Bangladesh validity notes.
-              </p>
-              <label className="field-label">
-                Document reference
-                <input name="reference" className="field-input" required placeholder="Number on your document" />
-              </label>
-              <label className="field-label">
-                Issue date
-                <input name="issueOn" type="date" className="field-input" required max={today} />
-              </label>
-              <label className="field-label">
-                Expiry date
-                <input name="expiryOn" type="date" className="field-input" required />
-              </label>
-              <div className="sm:col-span-2">
-                <button type="submit" className="btn btn-primary">
-                  Save and start reminders
-                </button>
-              </div>
-            </form>
-          )}
+          <TrackedDocumentForm services={services} today={today} />
         </section>
 
         <section className="panel p-5">
           <h2 className="text-lg font-bold text-heading">Services with expiry deadlines</h2>
-          <ul className="mt-3 space-y-3 text-sm">
-            {services.map((service) => (
-              <li key={service.slug} className="border-b border-line pb-3 last:border-0">
-                <Link href={`/forms/${service.slug}`} className="font-semibold text-primary underline underline-offset-4">
-                  {service.name}
-                </Link>
-                <p className="mt-1 text-secondary">{service.validity}</p>
-                <p className="text-muted">{service.reminders}</p>
-              </li>
-            ))}
-          </ul>
+          {services.length === 0 ? (
+            <p className="mt-3 text-sm text-secondary">
+              No listed services are published right now. Choose Others above and type the service name yourself.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line-item">
+              {services.map((service) => (
+                <li key={service.slug}>
+                  <details className="group">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 transition-colors hover:bg-hover/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0 font-semibold text-heading">{service.name}</span>
+                      <span
+                        aria-hidden="true"
+                        className="shrink-0 rounded-full border border-line-choice bg-frame p-1.5 text-nav transition-transform duration-150 group-open:rotate-180"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                          <path
+                            d="M4 6l4 4 4-4"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </span>
+                    </summary>
+                    <div className="space-y-2 pb-3 text-sm">
+                      <p className="text-secondary">{service.validity}</p>
+                      <p className="text-muted">{service.reminders}</p>
+                      <Link
+                        href={`/forms/${service.slug}`}
+                        className="inline-block font-semibold text-primary underline underline-offset-4"
+                      >
+                        Open service form
+                      </Link>
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </main>
     </div>

@@ -156,7 +156,7 @@ export function provisionalInboxHref(input: {
     case "appointment":
       return id ? `/appointments/${id}` : "/appointments";
     case "document":
-      return typeof payload.form_slug === "string" ? `/forms/${payload.form_slug}` : "/documents";
+      return "/dashboard?section=expiry-reminders";
     case "complaint":
       return id ? `/complaints/${id}` : "/complaints";
     case "queue":

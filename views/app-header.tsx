@@ -30,7 +30,6 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
         { href: "/forms", label: "Application forms" },
         { href: "/form-guides", label: "Form guides" },
         { href: "/vault", label: "Document vault" },
-        { href: "/documents", label: "Deadlines" },
       ],
     },
     {
@@ -48,6 +47,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
       items: [
         { href: "/scam", label: "Scam Shield" },
         { href: "/complaints", label: "Complaints" },
+        { href: "/documents", label: "Deadlines" },
         { href: "/help", label: "Help Center & FAQs" },
       ],
     },

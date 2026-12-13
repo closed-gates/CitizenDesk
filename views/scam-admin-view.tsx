@@ -1,7 +1,7 @@
 "use client";
 // VIEW: admin maintenance for official domains, contacts, watchlist, reports, grievance routing.
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { ScamManageData } from "@/controllers/scam";
 import {
   addWatchlistAction,
@@ -18,6 +18,140 @@ import { AppHeader } from "./app-header";
 
 function isoDay(value: Date | string) {
   return new Date(value).toISOString().slice(0, 10);
+}
+
+function OfficialDomainEditor({
+  domains,
+  departments,
+  services,
+  action,
+  pending,
+  state,
+}: {
+  domains: ScamManageData["domains"];
+  departments: ScamManageData["departments"];
+  services: ScamManageData["services"];
+  action: (payload: FormData) => void;
+  pending: boolean;
+  state: DraftState;
+}) {
+  const [editing, setEditing] = useState<(typeof domains)[number] | null>(null);
+
+  useEffect(() => {
+    if (state?.savedAt) setEditing(null);
+  }, [state?.savedAt]);
+
+  return (
+    <section className="panel mt-8 p-5 sm:p-6">
+      <h2 className="text-lg font-semibold">Official domains</h2>
+      <form key={editing?.id ?? "new"} action={action} className="mt-4 grid gap-3 sm:grid-cols-2">
+        {editing && <input type="hidden" name="id" value={editing.id} />}
+        <label className="field-label">
+          Domain
+          <input
+            className="field-input mt-1"
+            name="domain"
+            required
+            placeholder="epassport.gov.bd"
+            defaultValue={editing?.domain ?? ""}
+          />
+        </label>
+        <label className="field-label">
+          Department
+          <select className="field-input mt-1" name="department" required defaultValue={editing?.department ?? ""}>
+            <option value="" disabled>
+              Choose…
+            </option>
+            {departments.map((department) => (
+              <option key={department} value={department}>
+                {department}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-label">
+          Linked service
+          <select className="field-input mt-1" name="serviceSlug" defaultValue={editing?.serviceSlug ?? ""}>
+            <option value="">None</option>
+            {services.map((service) => (
+              <option key={service.slug} value={service.slug}>
+                {service.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-label">
+          Last verified
+          <input
+            className="field-input mt-1"
+            type="date"
+            name="lastVerifiedAt"
+            required
+            defaultValue={editing ? isoDay(editing.lastVerifiedAt) : ""}
+          />
+        </label>
+        <label className="field-label sm:col-span-2">
+          Notes
+          <input className="field-input mt-1" name="notes" maxLength={500} defaultValue={editing?.notes ?? ""} />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
+          <input
+            type="checkbox"
+            name="includesSubdomains"
+            className="size-4 accent-selected"
+            defaultChecked={editing?.includesSubdomains ?? false}
+          />
+          Include subdomains of this domain
+        </label>
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          <button className="btn btn-primary" disabled={pending}>
+            {pending ? "Saving…" : editing ? "Save changes" : "Add domain"}
+          </button>
+          {editing && (
+            <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)}>
+              Cancel
+            </button>
+          )}
+        </div>
+        {editing && (
+          <p className="text-sm text-secondary sm:col-span-2">
+            Editing {editing.domain}. Change the host, department, or whether its subdomains also verify.
+          </p>
+        )}
+        {state?.error && (
+          <p className="text-sm text-danger sm:col-span-2" role="alert">
+            {state.error}
+          </p>
+        )}
+      </form>
+      <ul className="mt-4 divide-y divide-line-item">
+        {domains.map((row) => (
+          <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+            <div>
+              <p className="font-medium text-ink">
+                {row.domain}
+                {row.includesSubdomains ? " · subdomains included" : ""}
+              </p>
+              <p className="text-secondary">
+                {row.department} · verified {isoDay(row.lastVerifiedAt)}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(row)}>
+                Edit
+              </button>
+              <form action={deleteOfficialDomainAction}>
+                <input type="hidden" name="id" value={row.id} />
+                <button className="btn btn-secondary btn-sm" type="submit">
+                  Remove
+                </button>
+              </form>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export function ScamAdminView({
@@ -45,46 +179,14 @@ export function ScamAdminView({
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Scam Shield management</h1>
         <p className="page-lead">Maintain the official domain list, contacts, watchlist, scam reports, and department grievance offices.</p>
 
-        <section className="panel mt-8 p-5 sm:p-6">
-          <h2 className="text-lg font-semibold">Official domains</h2>
-          <form action={domainAction} className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="field-label">Domain<input className="field-input mt-1" name="domain" required placeholder="epassport.gov.bd" /></label>
-            <label className="field-label">Department
-              <select className="field-input mt-1" name="department" required defaultValue="">
-                <option value="" disabled>Choose…</option>
-                {departments.map((department) => <option key={department} value={department}>{department}</option>)}
-              </select>
-            </label>
-            <label className="field-label">Linked service
-              <select className="field-input mt-1" name="serviceSlug" defaultValue="">
-                <option value="">None</option>
-                {services.map((service) => <option key={service.slug} value={service.slug}>{service.title}</option>)}
-              </select>
-            </label>
-            <label className="field-label">Last verified<input className="field-input mt-1" type="date" name="lastVerifiedAt" required /></label>
-            <label className="field-label sm:col-span-2">Notes<input className="field-input mt-1" name="notes" maxLength={500} /></label>
-            <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
-              <input type="checkbox" name="includesSubdomains" className="size-4 accent-selected" />
-              Include subdomains of this domain
-            </label>
-            <button className="btn btn-primary sm:col-span-2 sm:justify-self-start" disabled={domainPending}>{domainPending ? "Saving…" : "Add domain"}</button>
-            {domainState?.error && <p className="text-sm text-danger sm:col-span-2" role="alert">{domainState.error}</p>}
-          </form>
-          <ul className="mt-4 divide-y divide-line-item">
-            {domains.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                <div>
-                  <p className="font-medium text-ink">{row.domain}{row.includesSubdomains ? " · subdomains included" : ""}</p>
-                  <p className="text-secondary">{row.department} · verified {isoDay(row.lastVerifiedAt)}</p>
-                </div>
-                <form action={deleteOfficialDomainAction}>
-                  <input type="hidden" name="id" value={row.id} />
-                  <button className="btn btn-secondary btn-sm" type="submit">Remove</button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <OfficialDomainEditor
+          domains={domains}
+          departments={departments}
+          services={services}
+          action={domainAction}
+          pending={domainPending}
+          state={domainState}
+        />
 
         <section className="panel mt-4 p-5 sm:p-6">
           <h2 className="text-lg font-semibold">Official contacts</h2>

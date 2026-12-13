@@ -111,6 +111,7 @@ export async function restoreEmailTemplateVersion(key: TemplateKey, version: num
 
 export async function resetEmailTemplateToDefault(key: TemplateKey, actorId: string, updateToken: string) {
   const def = DEFAULT_TEMPLATES[key];
+  if (!def) return { ok: false as const, error: "Unknown template." };
   return updateEmailTemplate({
     key,
     subject: def.subject,

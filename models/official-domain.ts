@@ -31,10 +31,19 @@ export async function upsertOfficialDomain(input: {
     lastVerifiedAt: new Date(`${input.lastVerifiedAt}T00:00:00Z`),
     notes: input.notes.trim().slice(0, 500),
   };
-  if (input.id) {
-    await prisma.officialDomain.update({ where: { id: input.id }, data });
-  } else {
-    await prisma.officialDomain.create({ data });
+  try {
+    if (input.id) {
+      const current = await prisma.officialDomain.findUnique({ where: { id: input.id }, select: { id: true } });
+      if (!current) return { ok: false as const, error: "That official domain is no longer on the list." };
+      await prisma.officialDomain.update({ where: { id: input.id }, data });
+    } else {
+      await prisma.officialDomain.create({ data });
+    }
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") {
+      return { ok: false as const, error: "That domain is already on the official list." };
+    }
+    throw error;
   }
   return { ok: true as const };
 }
