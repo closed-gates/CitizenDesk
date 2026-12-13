@@ -46,12 +46,30 @@ export const TRACKABLE_SERVICE_DEADLINES: Record<
   },
 };
 
+/** Sentinel select value: citizen names a service that is not on the published list. */
+export const OTHER_TRACKED_SERVICE = "others";
+
 export function isTrackableServiceSlug(slug: string): boolean {
   return Object.hasOwn(TRACKABLE_SERVICE_DEADLINES, slug);
 }
 
+export function isOtherTrackedService(slug: string): boolean {
+  return slug.trim().toLowerCase() === OTHER_TRACKED_SERVICE;
+}
+
 export function documentKindForService(slug: string): DocumentKind | null {
+  if (isOtherTrackedService(slug)) return "CUSTOM";
   return TRACKABLE_SERVICE_DEADLINES[slug]?.kind ?? null;
+}
+
+/** Name typed when the citizen picks Others. */
+export function validateOtherServiceName(raw: string): string | null {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) return "Type the name of the service or document.";
+  if (name.length < 2) return "Use at least 2 characters for the service name.";
+  if (name.length > 80) return "Keep the service name to 80 characters or fewer.";
+  if (/[\u0000-\u001f\u007f]/.test(name)) return "Remove control characters from the service name.";
+  return null;
 }
 
 export function reminderOffsetSummary(kind: DocumentKind): string {

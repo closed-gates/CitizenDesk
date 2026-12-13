@@ -145,7 +145,7 @@ try {
       await db.query(
         `INSERT INTO "InAppNotification"
           (id, "userId", "eventKey", "notificationType", "sourceKind", "sourceId", title, body, href, "dueAt", "createdAt")
-         VALUES ($1,$2,$3,'DOCUMENT_EXPIRY','document',$4,$5,$6,'/documents',$7,now())
+         VALUES ($1,$2,$3,'DOCUMENT_EXPIRY','document',$4,$5,$6,'/dashboard?section=expiry-reminders',$7,now())
          ON CONFLICT ("userId", "eventKey") DO UPDATE SET
            title = EXCLUDED.title, body = EXCLUDED.body, href = EXCLUDED.href, "dueAt" = EXCLUDED."dueAt", "readAt" = NULL`,
         [randomUUID(), lucia.userId, eventKey, sourceId, copy.title, copy.body, dueAt.toISOString()],

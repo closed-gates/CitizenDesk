@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { loginWithReturn, pushOpenPath } from "@/models/in-app-notification-rules";
 import {
+  countUnreadInApp,
   inboxSnapshot,
   listInAppPage,
   markAllInAppRead,
@@ -15,8 +16,11 @@ import { getOptionalSessionProfile, requireProfile } from "./session";
 
 export async function loadNotificationsInboxPage(page: number) {
   const profile = await requireProfile();
-  const data = await listInAppPage(profile.userId, page);
-  return { name: profile.name, role: profile.role, ...data };
+  const [data, unreadCount] = await Promise.all([
+    listInAppPage(profile.userId, page),
+    countUnreadInApp(profile.userId),
+  ]);
+  return { name: profile.name, role: profile.role, unreadCount, ...data };
 }
 
 export async function pollInAppInboxAction() {
@@ -44,6 +48,7 @@ export async function markInAppReadServerAction(id: string) {
 export async function markAllInAppReadServerAction() {
   const profile = await requireProfile();
   await markAllInAppRead(profile.userId);
+  revalidatePath("/notifications");
   return pollInAppInboxAction();
 }
 

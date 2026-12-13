@@ -40,9 +40,25 @@ export function EmailTemplateEditorView({
 }) {
   const [subject, setSubject] = useState(template.subject);
   const [bodyHtml, setBodyHtml] = useState(template.bodyHtml);
+  const [updateToken, setUpdateToken] = useState(template.updateToken);
   const [preview, setPreview] = useState<{ subject: string; html: string; text: string } | null>(null);
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
+
+  function applyWrite(
+    result: { ok: true; subject: string; bodyHtml: string; updateToken: string } | { ok: false; error: string },
+    success: string,
+  ) {
+    if (!result.ok) {
+      setMessage(result.error);
+      return;
+    }
+    setSubject(result.subject);
+    setBodyHtml(result.bodyHtml);
+    setUpdateToken(result.updateToken);
+    setPreview(null);
+    setMessage(success);
+  }
 
   function sampleVars() {
     const data = new FormData();
@@ -78,7 +94,19 @@ export function EmailTemplateEditorView({
             Body HTML
             <textarea className="field-input min-h-48" value={bodyHtml} onChange={(e) => setBodyHtml(e.target.value)} />
           </label>
-          {message && <p className="text-sm text-danger">{message}</p>}
+          {message && (
+            <p
+              className={`text-sm ${
+                /failed|error|reload|cannot|missing|unknown|empty/i.test(message) ||
+                message.includes("placeholder")
+                  ? "text-danger"
+                  : "text-secondary"
+              }`}
+              role="status"
+            >
+              {message}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -91,13 +119,8 @@ export function EmailTemplateEditorView({
                   data.set("key", template.key);
                   data.set("subject", subject);
                   data.set("bodyHtml", bodyHtml);
-                  data.set("updateToken", template.updateToken);
-                  try {
-                    await saveEmailTemplateAction(data);
-                    setMessage("Saved.");
-                  } catch (error) {
-                    setMessage(error instanceof Error ? error.message : "Save failed.");
-                  }
+                  data.set("updateToken", updateToken);
+                  applyWrite(await saveEmailTemplateAction(data), "Saved.");
                 })
               }
             >
@@ -147,13 +170,8 @@ export function EmailTemplateEditorView({
                 start(async () => {
                   const data = new FormData();
                   data.set("key", template.key);
-                  data.set("updateToken", template.updateToken);
-                  try {
-                    await resetEmailTemplateAction(data);
-                    setMessage("Reset to default.");
-                  } catch (error) {
-                    setMessage(error instanceof Error ? error.message : "Reset failed.");
-                  }
+                  data.set("updateToken", updateToken);
+                  applyWrite(await resetEmailTemplateAction(data), "Reset to default.");
                 })
               }
             >
@@ -194,15 +212,8 @@ export function EmailTemplateEditorView({
                         const data = new FormData();
                         data.set("key", template.key);
                         data.set("version", String(version.version));
-                        data.set("updateToken", template.updateToken);
-                        try {
-                          await restoreEmailTemplateAction(data);
-                          setSubject(version.subject);
-                          setBodyHtml(version.bodyHtml);
-                          setMessage(`Restored v${version.version}.`);
-                        } catch (error) {
-                          setMessage(error instanceof Error ? error.message : "Restore failed.");
-                        }
+                        data.set("updateToken", updateToken);
+                        applyWrite(await restoreEmailTemplateAction(data), `Restored v${version.version}.`);
                       })
                     }
                   >

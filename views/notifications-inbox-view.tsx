@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Profile } from "@/models/profile";
 import type { InboxItem } from "@/models/in-app-notification";
 import { AppHeader } from "./app-header";
+import { MarkAllNotificationsRead } from "./mark-all-notifications-read";
 import { NotificationInboxLink } from "./notification-inbox-link";
 
 function formatWhen(date: Date) {
@@ -20,6 +21,7 @@ export function NotificationsInboxView({
   page,
   pageSize,
   totalPages,
+  unreadCount,
   notice,
 }: {
   name: string;
@@ -29,16 +31,20 @@ export function NotificationsInboxView({
   page: number;
   pageSize: number;
   totalPages: number;
+  unreadCount: number;
   notice?: string;
 }) {
   return (
     <div className="page-shell">
       <AppHeader name={name} role={role} current="/notifications" />
       <main className="page-main space-y-4">
-        <header>
-          <span className="page-eyebrow">Inbox</span>
-          <h1 className="text-3xl font-bold tracking-tight">Notifications</h1>
-          <p className="page-lead">Every update about your services in one place.</p>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <span className="page-eyebrow">Inbox</span>
+            <h1 className="text-3xl font-bold tracking-tight">Notifications</h1>
+            <p className="page-lead">Every update about your services in one place.</p>
+          </div>
+          {items.length > 0 && <MarkAllNotificationsRead unreadCount={unreadCount} />}
         </header>
         {notice && (
           <p role="status" className="rounded-xl bg-muted-surface px-4 py-3 text-sm text-secondary">

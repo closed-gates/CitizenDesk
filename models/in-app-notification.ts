@@ -203,7 +203,7 @@ async function ownedTargetPath(userId: string, sourceKind: string, sourceId: str
   }
   if (sourceKind === "document") {
     const doc = await prisma.trackedDocument.findFirst({ where: { id, userId }, select: { id: true } });
-    return doc ? "/documents" : null;
+    return doc ? "/dashboard?section=expiry-reminders" : null;
   }
   if (sourceKind === "complaint") {
     const complaint = await prisma.complaint.findFirst({ where: { id, userId }, select: { id: true } });

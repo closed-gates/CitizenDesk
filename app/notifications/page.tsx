@@ -22,6 +22,7 @@ export default async function NotificationsPage({
       page={data.page}
       pageSize={data.pageSize}
       totalPages={data.totalPages}
+      unreadCount={data.unreadCount}
       notice={params.notice}
     />
   );

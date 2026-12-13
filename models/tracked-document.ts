@@ -16,15 +16,18 @@ import {
 } from "./notification-rules";
 import {
   documentKindForService,
+  isOtherTrackedService,
   isTrackableServiceSlug,
   reminderOffsetSummary,
   TRACKABLE_SERVICE_DEADLINES,
+  validateOtherServiceName,
 } from "./tracked-document-rules";
 import { randomUUID } from "node:crypto";
 
 export type DocumentInput = {
   userId: string;
   serviceSlug: string;
+  otherServiceName?: string;
   reference: string;
   issueOn: string;
   expiryOn: string;
@@ -121,16 +124,33 @@ export async function listTrackedDocuments(userId: string) {
 
 export async function createTrackedDocument(input: DocumentInput) {
   const serviceSlug = input.serviceSlug.trim();
-  if (!isTrackableServiceSlug(serviceSlug)) {
-    return { ok: false as const, error: "Choose a listed service that has a government expiry or renewal deadline." };
+  const other = isOtherTrackedService(serviceSlug);
+  if (!other && !isTrackableServiceSlug(serviceSlug)) {
+    return {
+      ok: false as const,
+      error: "Choose a listed service, or Others if yours is not on the list.",
+    };
   }
   const kind = documentKindForService(serviceSlug);
   if (!kind) return { ok: false as const, error: "That service cannot be tracked for expiry." };
-  const service = await prisma.service.findFirst({
-    where: { slug: serviceSlug, archived: false, form: { isNot: null } },
-    select: { name: true },
-  });
-  if (!service) return { ok: false as const, error: "That service is no longer listed on CitizenDesk." };
+
+  let title: string;
+  let storedSlug: string | null;
+  if (other) {
+    const nameError = validateOtherServiceName(input.otherServiceName ?? "");
+    if (nameError) return { ok: false as const, error: nameError };
+    title = (input.otherServiceName ?? "").trim().replace(/\s+/g, " ");
+    storedSlug = null;
+  } else {
+    const service = await prisma.service.findFirst({
+      where: { slug: serviceSlug, archived: false, form: { isNot: null } },
+      select: { name: true },
+    });
+    if (!service) return { ok: false as const, error: "That service is no longer listed on CitizenDesk." };
+    title = service.name;
+    storedSlug = serviceSlug;
+  }
+
   const dateError = validateDocumentDates(input.issueOn, input.expiryOn);
   if (dateError) return { ok: false as const, error: dateError };
   const reference = input.reference.trim();
@@ -139,9 +159,9 @@ export async function createTrackedDocument(input: DocumentInput) {
   const row = await prisma.trackedDocument.create({
     data: {
       userId: input.userId,
-      serviceSlug,
+      serviceSlug: storedSlug,
       type: kind as TrackedDocumentType,
-      title: service.name,
+      title,
       referenceMasked: maskReference(reference),
       referenceHash: hashReference(reference),
       issueOn: new Date(`${input.issueOn}T00:00:00Z`),
@@ -152,7 +172,7 @@ export async function createTrackedDocument(input: DocumentInput) {
   await scheduleExpiry({
     id: row.id,
     userId: row.userId,
-    serviceSlug,
+    serviceSlug: storedSlug,
     type: kind,
     title: row.title,
     referenceMasked: row.referenceMasked,
@@ -171,9 +191,11 @@ export async function renewTrackedDocument(userId: string, id: string, input: Om
     where: { id },
     data: { status: "RENEWED" },
   });
+  const slug = input.serviceSlug || current.serviceSlug || "";
   return createTrackedDocument({
     userId,
-    serviceSlug: input.serviceSlug || current.serviceSlug || "",
+    serviceSlug: slug || "others",
+    otherServiceName: slug ? input.otherServiceName : current.title,
     reference: input.reference,
     issueOn: input.issueOn,
     expiryOn: input.expiryOn,

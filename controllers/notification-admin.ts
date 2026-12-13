@@ -45,7 +45,24 @@ export async function loadEmailTemplateEditor(key: string) {
   };
 }
 
-export async function saveEmailTemplateAction(formData: FormData): Promise<void> {
+export type EmailTemplateWriteResult =
+  | { ok: true; subject: string; bodyHtml: string; updateToken: string; version: number }
+  | { ok: false; error: string };
+
+function templateWriteResult(
+  result: Awaited<ReturnType<typeof updateEmailTemplate>>,
+): EmailTemplateWriteResult {
+  if (!result.ok) return { ok: false, error: result.error };
+  return {
+    ok: true,
+    subject: result.row.subject,
+    bodyHtml: result.row.bodyHtml,
+    updateToken: result.row.updateToken,
+    version: result.row.version,
+  };
+}
+
+export async function saveEmailTemplateAction(formData: FormData): Promise<EmailTemplateWriteResult> {
   const profile = await requireAdmin();
   const key = String(formData.get("key") ?? "") as TemplateKey;
   const result = await updateEmailTemplate({
@@ -55,12 +72,14 @@ export async function saveEmailTemplateAction(formData: FormData): Promise<void>
     updateToken: String(formData.get("updateToken") ?? ""),
     actorId: profile.userId,
   });
-  if (!result.ok) throw new Error(result.error);
-  revalidatePath("/notifications/admin");
-  revalidatePath(`/notifications/admin/templates/${key}`);
+  if (result.ok) {
+    revalidatePath("/notifications/admin");
+    revalidatePath(`/notifications/admin/templates/${key}`);
+  }
+  return templateWriteResult(result);
 }
 
-export async function restoreEmailTemplateAction(formData: FormData): Promise<void> {
+export async function restoreEmailTemplateAction(formData: FormData): Promise<EmailTemplateWriteResult> {
   const profile = await requireAdmin();
   const key = String(formData.get("key") ?? "") as TemplateKey;
   const version = Number(formData.get("version") ?? 0);
@@ -70,16 +89,19 @@ export async function restoreEmailTemplateAction(formData: FormData): Promise<vo
     profile.userId,
     String(formData.get("updateToken") ?? ""),
   );
-  if (!result.ok) throw new Error(result.error);
-  revalidatePath(`/notifications/admin/templates/${key}`);
+  if (result.ok) revalidatePath(`/notifications/admin/templates/${key}`);
+  return templateWriteResult(result);
 }
 
-export async function resetEmailTemplateAction(formData: FormData): Promise<void> {
+export async function resetEmailTemplateAction(formData: FormData): Promise<EmailTemplateWriteResult> {
   const profile = await requireAdmin();
   const key = String(formData.get("key") ?? "") as TemplateKey;
   const result = await resetEmailTemplateToDefault(key, profile.userId, String(formData.get("updateToken") ?? ""));
-  if (!result.ok) throw new Error(result.error);
-  revalidatePath(`/notifications/admin/templates/${key}`);
+  if (result.ok) {
+    revalidatePath("/notifications/admin");
+    revalidatePath(`/notifications/admin/templates/${key}`);
+  }
+  return templateWriteResult(result);
 }
 
 export async function previewEmailTemplateAction(formData: FormData) {
