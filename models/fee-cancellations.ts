@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 
-export async function requestFeeCancellation(id: string, userId: string) {
+export async function requestFeeCancellation(id: string, userId: string, reason: string) {
   return prisma.$transaction(async tx => {
     const where = { id, userId, status: "PENDING" as const, stripeSessionId: { not: null } };
     // Lock the pending payment while the department assignments are recorded.
@@ -26,7 +26,7 @@ export async function requestFeeCancellation(id: string, userId: string) {
     if (!departments.length || departments.some(department => !department)) return false;
 
     await tx.feeCancellation.createMany({
-      data: [...new Set(departments)].map(department => ({ paymentId: id, department: department! })),
+      data: [...new Set(departments)].map(department => ({ paymentId: id, department: department!, reason })),
       skipDuplicates: true,
     });
     return true;
@@ -44,9 +44,11 @@ export async function listFeeCancellationQueue(department: string) {
     where: { id: { in: requests.map(request => request.paymentId) }, status: { in: ["PENDING", "EXPIRED"] } },
     select: { id: true, totalCents: true, currency: true },
   });
-  return payments.map(payment => ({
-    ...payment, approved: requests.some(request => request.paymentId === payment.id && request.approvedAt),
-  }));
+  const requestsByPayment = new Map(requests.map(request => [request.paymentId, request]));
+  return payments.map(payment => {
+    const request = requestsByPayment.get(payment.id);
+    return { ...payment, approved: !!request?.approvedAt, reason: request?.reason ?? null };
+  });
 }
 
 export async function approveFeeCancellation(id: string, department: string, reviewer: string) {

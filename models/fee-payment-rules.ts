@@ -15,3 +15,9 @@ export function paymentStatus(event: string, paymentStatus: string) {
 export function canDeleteCancelledCheckout(status: string | null, paymentStatus: string) {
   return status === "expired" && paymentStatus === "unpaid";
 }
+
+export function parseCancellationReason(value: unknown) {
+  if (typeof value !== "string") return null;
+  const reason = value.trim();
+  return reason && reason.length <= 500 ? reason : null;
+}
