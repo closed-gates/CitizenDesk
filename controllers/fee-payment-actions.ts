@@ -1,5 +1,4 @@
 "use server";
-import { initSslFeeCheckout } from "./fee-sslcommerz-checkout";
 import { redirect } from "next/navigation";
 import Stripe from "stripe";
 import { stripeTestSettings } from "@/lib/stripe";
@@ -13,17 +12,12 @@ export async function startFeeCheckout(_previous: string | null, form: FormData)
   const id = form.get("id");
   if (typeof id !== "string" || !/^[a-z0-9-]{1,64}$/i.test(id)) return "Choose a fee estimate first.";
 
+  const settings = stripeTestSettings();
+  if (!settings) return "Stripe test checkout is unavailable.";
   const payment = await ownFeePayment(id, profile.userId);
   if (!payment) return "This payment could not be found.";
   const path = `/fees/payments/${payment.id}`;
   if (payment.status !== "PENDING") redirect(path);
-  if (payment.provider === "SSLCOMMERZ") {
-    const result = await initSslFeeCheckout(payment, profile, form);
-    if (result.url) redirect(result.url);
-    return result.error ?? "Checkout could not open.";
-  }
-  const settings = stripeTestSettings();
-  if (!settings) return "Legacy Stripe checkout is unavailable.";
 
   const created = Math.floor(payment.createdAt.getTime() / 1000);
   const now = Math.floor(Date.now() / 1000);

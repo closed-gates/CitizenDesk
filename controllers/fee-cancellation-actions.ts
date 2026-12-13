@@ -1,6 +1,5 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { querySslPayment, sslcommerzSettings } from "@/lib/sslcommerz";
 import { stripeTestSettings } from "@/lib/stripe";
 import { approveFeeCancellation, finishFeeCancellation, requestFeeCancellation } from "@/models/fee-cancellations";
 import { canDeleteCancelledCheckout } from "@/models/fee-payment-rules";
@@ -30,23 +29,6 @@ export async function approveCancellation(_previous: string | null, form: FormDa
   revalidatePath("/fees");
   if (approval.remaining) return "Approved. Another service department still needs to review this request.";
 
-  if (approval.provider === "SSLCOMMERZ") {
-    const settings = sslcommerzSettings();
-    if (!settings) return "SSLCOMMERZ is unavailable. Retry after restoring the connection.";
-    try {
-      const transaction = await querySslPayment(settings, approval.sessionId);
-      if (transaction.tran_id !== id || transaction.status !== "CANCELLED" || transaction.bank_tran_id) {
-        return "SSLCOMMERZ has not confirmed an unpaid cancellation. Ask the citizen to cancel from the gateway and check again.";
-      }
-      if (!await finishFeeCancellation(id, approval.sessionId, "SSLCOMMERZ")) {
-        return "The payment changed while the request was being reviewed.";
-      }
-      revalidatePath("/fees");
-      return "Cancellation approved. The pending payment was removed.";
-    } catch {
-      return "SSLCOMMERZ could not confirm cancellation. Check again later.";
-    }
-  }
   const settings = stripeTestSettings();
   if (!settings) return "Stripe Checkout is unavailable. Retry when the connection is restored.";
   try {

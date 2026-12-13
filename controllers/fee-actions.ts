@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { sslcommerzSettings } from "@/lib/sslcommerz";
+import { stripeTestSettings } from "@/lib/stripe";
 
 import { parseFeeSelection } from "@/models/fee-calculation";
 import { createCombinedFeeEstimate, deleteOwnFeeEstimate } from "@/models/fees";
@@ -25,7 +25,7 @@ export async function calculateFeeAction(_previous: FeeState, form: FormData): P
   try {
     const estimate = await createCombinedFeeEstimate(
       input, canSaveProgress(profile) ? profile.userId : null,
-      canPayGovernmentFees(profile) && !!sslcommerzSettings(),
+      canPayGovernmentFees(profile) && !!stripeTestSettings(),
     );
     revalidatePath("/fees");
     return estimate ? { estimate } : { error: "Select services with available fee schedules in the same currency." };

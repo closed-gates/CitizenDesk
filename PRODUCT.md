@@ -38,7 +38,7 @@ so a citizen does not need a middleman.
   government employee registrations.
 - Planned (see the PDF): service directory and search, step-by-step walkthroughs, document
   checklist, fee and timeline calculator, office locator (Geoapify), appointments, encrypted
-  document vault, fee payments (SSLCOMMERZ sandbox), form guide, plain-language translator (Gemini),
+  document vault, fee payments (Stripe), form guide, plain-language translator (Gemini),
   prerequisite analyzer, scam shield and complaints, queue tracker, FAQ, deadline reminders
   (Resend).
 - Access rules: government employees cannot see citizens' vault documents or other departments'
