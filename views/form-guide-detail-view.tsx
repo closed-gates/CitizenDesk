@@ -64,7 +64,7 @@ export function FormGuideDetailView({ viewer, canManage, guide }: FormGuideDetai
                 remains available for reference.
               </p>
             </section>
-          ) : viewer?.role !== "ADMIN" ? (
+          ) : viewer?.role !== "ADMIN" && viewer?.role !== "CITIZEN" ? (
             <section className="panel mt-6 p-5 print:hidden">
               <h2 className="text-base font-semibold text-heading">Related service and tools</h2>
               <p className="mt-1 text-sm text-secondary">
@@ -91,6 +91,10 @@ export function FormGuideDetailView({ viewer, canManage, guide }: FormGuideDetai
               </div>
             </section>
           ) : null
+        ) : guide.customService ? (
+          <section className="mt-6 rounded-2xl border border-line bg-frame p-4 text-sm text-secondary print:hidden">
+            Service: <strong className="text-heading">{guide.customService}</strong>
+          </section>
         ) : guide.serviceSlug === null ? (
           <section className="mt-6 rounded-2xl border border-line bg-frame p-4 text-sm text-secondary print:hidden">
             This guide is not linked to an active CitizenDesk application form.{" "}

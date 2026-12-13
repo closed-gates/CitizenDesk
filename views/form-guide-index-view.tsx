@@ -88,6 +88,11 @@ export function FormGuideIndexView({ viewer, canManage, q, category, categories,
                         {guide.service.category}
                       </span>
                     )}
+                    {!guide.service && guide.customService && (
+                      <span className="rounded-full border border-line-choice bg-accent-surface px-2.5 py-0.5 text-label">
+                        {guide.customService}
+                      </span>
+                    )}
                     {guide.blankFormUrl && (
                       <span className="rounded-full border border-line-choice bg-notice px-2.5 py-0.5 text-strong">
                         Official blank form

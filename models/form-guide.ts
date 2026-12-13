@@ -22,6 +22,7 @@ export type FormGuideRecord = {
   id: string;
   slug: string;
   serviceSlug: string | null;
+  customService: string;
   service: FormGuideServiceLink | null;
   title: string;
   summary: string;
@@ -57,6 +58,7 @@ type GuideRow = {
   id: string;
   slug: string;
   serviceSlug: string | null;
+  customService: string;
   title: string;
   summary: string;
   status: ContentStatus;
@@ -87,6 +89,7 @@ function toRecord(row: GuideRow): FormGuideRecord {
     id: row.id,
     slug: row.slug,
     serviceSlug: row.serviceSlug,
+    customService: row.customService,
     service: row.service
       ? {
           slug: row.service.slug,
@@ -213,6 +216,7 @@ export async function saveFormGuide(
   const data = {
     slug: input.slug,
     serviceSlug: input.serviceSlug,
+    customService: input.customService,
     title: input.title,
     summary: input.summary,
     status: input.status,

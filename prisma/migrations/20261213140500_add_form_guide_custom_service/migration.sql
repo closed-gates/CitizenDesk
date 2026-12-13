@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "FormGuide" ADD COLUMN IF NOT EXISTS "customService" TEXT NOT NULL DEFAULT '';

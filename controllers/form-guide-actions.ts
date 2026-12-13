@@ -20,6 +20,7 @@ export async function saveFormGuideAction(_prev: DraftState, formData: FormData)
   const parsed = validateFormGuideInput({
     slug: String(formData.get("slug") ?? ""),
     serviceSlug: String(formData.get("serviceSlug") ?? ""),
+    customService: String(formData.get("customService") ?? ""),
     title: String(formData.get("title") ?? ""),
     summary: String(formData.get("summary") ?? ""),
     status: String(formData.get("status") ?? "DRAFT"),
