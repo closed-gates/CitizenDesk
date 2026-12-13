@@ -46,8 +46,8 @@ export function ComplaintDetailView({ viewer, complaint }: ComplaintDetailData) 
         <p className="page-lead">{complaint.categoryLabel}. Incident on {complaint.incidentOn}.</p>
 
         <dl className="panel mt-6 grid gap-3 p-5 text-sm sm:grid-cols-2">
-          <div><dt className="text-secondary">Citizen</dt><dd className="font-semibold text-ink" data-no-translate>{complaint.citizen.name}</dd></div>
-          <div><dt className="text-secondary">Contact</dt><dd className="font-semibold text-ink" data-no-translate>{complaint.citizen.email} · {complaint.citizen.phone}</dd></div>
+          <div><dt className="text-secondary">Citizen</dt><dd className="font-semibold text-ink" data-person-name>{complaint.citizen.name}</dd></div>
+          <div><dt className="text-secondary">Contact</dt><dd className="font-semibold text-ink">{complaint.citizen.email} · {complaint.citizen.phone}</dd></div>
           <div><dt className="text-secondary">Service</dt><dd className="font-semibold text-ink">{complaint.serviceName ?? "—"}</dd></div>
           <div><dt className="text-secondary">Office</dt><dd className="font-semibold text-ink">{complaint.office?.name ?? "—"}</dd></div>
           <div><dt className="text-secondary">Routed to</dt><dd className="font-semibold text-ink">{complaint.route === "ADMIN" ? "Admin queue" : complaint.routedOffice?.name ?? "—"}</dd></div>
@@ -56,11 +56,11 @@ export function ComplaintDetailView({ viewer, complaint }: ComplaintDetailData) 
 
         <section className="panel mt-4 p-5">
           <h2 className="text-lg font-semibold">Description</h2>
-          <p className="mt-2 whitespace-pre-line text-ink" data-no-translate>{complaint.description}</p>
+          <p className="mt-2 whitespace-pre-line text-ink">{complaint.description}</p>
           {complaint.amountCents !== null && (
             <p className="mt-3 text-sm text-secondary">Amount recorded: BDT {(complaint.amountCents / 100).toLocaleString("en-BD")}</p>
           )}
-          {complaint.statusNote && <p className="mt-3 text-sm text-secondary"><span>Latest note: </span><span data-no-translate>{complaint.statusNote}</span></p>}
+          {complaint.statusNote && <p className="mt-3 text-sm text-secondary"><span>Latest note: </span><span>{complaint.statusNote}</span></p>}
         </section>
 
         {complaint.evidence.length > 0 && (
@@ -108,7 +108,7 @@ export function ComplaintDetailView({ viewer, complaint }: ComplaintDetailData) 
             </form>
           ) : (
             <pre className="mt-4 overflow-x-auto whitespace-pre-wrap rounded-xl bg-frame p-4 text-sm text-ink">
-              <span data-no-translate>{language === "en" ? complaint.letterEn : complaint.letterBn}</span>
+              <span>{language === "en" ? complaint.letterEn : complaint.letterBn}</span>
             </pre>
           )}
         </section>
@@ -147,7 +147,7 @@ export function ComplaintDetailView({ viewer, complaint }: ComplaintDetailData) 
               <li key={event.id}>
                 {formatDate(event.createdAt)} · {event.fromStatus ? `${STATUS_LABELS[event.fromStatus]} → ` : ""}
                 {STATUS_LABELS[event.toStatus]}
-                {event.note ? <> · <span data-no-translate>{event.note}</span></> : ""}
+                {event.note ? <> · <span>{event.note}</span></> : ""}
               </li>
             ))}
           </ul>

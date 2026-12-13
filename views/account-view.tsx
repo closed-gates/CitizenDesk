@@ -7,6 +7,27 @@ import type { OfficeVisitCard } from "@/models/appointment";
 import type { Profile } from "@/models/profile";
 import { AppHeader, ROLE_LABEL } from "./app-header";
 import { AccountNotificationSettings } from "./account-notification-settings";
+import { useSiteLanguage } from "./language-provider";
+
+function ProfileField({ field, initial }: { field: "name" | "phone"; initial: string }) {
+  const { bangla } = useSiteLanguage();
+  const [value, setValue] = useState(initial);
+  const [editing, setEditing] = useState(false);
+  const isName = field === "name";
+  return (
+    <label className="field-label">
+      {isName ? "Full name" : "Phone number"}
+      <span className="relative mt-1 block">
+        <input className={`field-input peer ${bangla ? "text-transparent focus:text-ink" : ""}`}
+          name={field} type={isName ? "text" : "tel"} value={value} onChange={event => setValue(event.target.value)}
+          onFocus={() => setEditing(true)} onBlur={() => setEditing(false)}
+          required={isName} minLength={isName ? 2 : undefined} maxLength={isName ? 100 : undefined} />
+        {bangla && !editing && <span aria-hidden="true" data-person-name={isName || undefined}
+          className="pointer-events-none absolute inset-0 flex items-center overflow-hidden px-3 whitespace-nowrap text-ink peer-focus:hidden">{value}</span>}
+      </span>
+    </label>
+  );
+}
 
 function officeVisitLabel(visit: { status: string; reschedulePending: boolean }) {
   if (visit.reschedulePending) return "Pending reschedule";
@@ -116,7 +137,7 @@ export function AccountView({
                     <Link href={`/appointments/${visit.id}`} className="font-medium text-primary underline underline-offset-4">
                       {officeVisitLabel(visit)} · {visit.service}
                     </Link>
-                    <p className="text-secondary">{visit.citizen ? `${visit.citizen} · ` : ""}{visit.office} · {visit.when}</p>
+                    <p className="text-secondary">{visit.citizen && <><span data-person-name>{visit.citizen}</span> · </>}{visit.office} · {visit.when}</p>
                   </li>
                 ))}
               </ul>
@@ -127,8 +148,8 @@ export function AccountView({
         <section className="panel p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-heading">Personal information</h2>
           <form action={saveDetails} className="mt-5 grid gap-4 sm:grid-cols-2">
-            <label className="field-label">Full name<input className="field-input mt-1" name="name" defaultValue={profile.name} required minLength={2} maxLength={100} /></label>
-            <label className="field-label">Phone number<input className="field-input mt-1" name="phone" defaultValue={profile.phone ?? ""} /></label>
+            <ProfileField field="name" initial={profile.name} />
+            <ProfileField field="phone" initial={profile.phone ?? ""} />
             <div className="text-sm text-secondary sm:col-span-2">{ROLE_LABEL[profile.role]}{profile.department ? ` · ${profile.department}` : ""}</div>
             <button className="btn btn-primary sm:col-span-2 sm:justify-self-start" type="submit">Save personal information</button>
             {details && <p aria-live="polite" className="text-sm text-secondary sm:col-span-2">{details}</p>}
@@ -141,7 +162,7 @@ export function AccountView({
             <label className="field-label">New email address<input className="field-input mt-1" type="email" value={emailAddress} onChange={e => setEmailAddress(e.target.value)} required /></label>
             <button className="btn btn-secondary" disabled={sending || emailAddress.toLowerCase() === profile.email.toLowerCase()}>{sending ? "Sending…" : "Send verification code"}</button>
           </form> : <form onSubmit={confirmEmail} className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-            <label className="field-label">Code sent to <span data-no-translate>{emailAddress}</span><input className="field-input mt-1" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)} required /></label>
+            <label className="field-label">Code sent to <span>{emailAddress}</span><input className="field-input mt-1" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)} required /></label>
             <button className="btn btn-primary" disabled={sending}>{sending ? "Verifying…" : "Verify email"}</button>
           </form>}
           {emailError && <p role="alert" className="mt-3 text-sm text-danger">{emailError}</p>}{email && <p aria-live="polite" className="mt-3 text-sm text-secondary">{email}</p>}

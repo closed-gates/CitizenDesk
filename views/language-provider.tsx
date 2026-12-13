@@ -18,8 +18,12 @@ export function useSiteLanguage() {
   return useContext(LanguageContext);
 }
 
+const attributesSelector = "input[placeholder], textarea[placeholder], img[alt], [title], [aria-label]";
+const digits = (text: string) => text.replace(/[0-9]/g, digit => "০১২৩৪৫৬৭৮৯"[Number(digit)]);
+const contacts = /([\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)*|\+?\d[\d ()-]{5,}\d)/g;
+
 function translatableNodes() {
-  const targets: { original: string; apply: (value: string) => void }[] = [];
+  const targets: { original: string; name?: boolean; apply: (value: string) => void }[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node: Node | null;
   while ((node = walker.nextNode())) {
@@ -29,17 +33,23 @@ function translatableNodes() {
     if (origin?.translated === text.data) continue;
     if (origin && text.data !== origin.original) origin = { original: text.data };
     if (!origin) origin = { original: text.data };
-    if (!parent || parent.closest("script,style,noscript,textarea,[contenteditable=true],[data-no-translate]") || !origin.original.trim()) continue;
+    if (!parent || parent.closest("script,style,noscript,textarea,[contenteditable=true]") || !origin.original.trim()) continue;
+    // Options without a value submit their text. Pin the original before localizing it.
+    if (parent instanceof HTMLOptionElement && !parent.hasAttribute("value")) parent.value = parent.value;
     textOrigins.set(text, origin);
     targets.push({
       original: origin.original,
-      apply: (translated) => { origin!.translated = translated; if (text.isConnected) text.data = translated; },
+      name: !!parent.closest("[data-person-name]"),
+      apply: (translated) => {
+        if (!text.isConnected || text.data !== origin.original) return;
+        origin.translated = translated;
+        if (text.data !== translated) text.data = translated;
+      },
     });
   }
-  for (const element of document.body.querySelectorAll<HTMLElement>("input[placeholder], textarea[placeholder], img[alt], [title], [aria-label], input[type=button][value], input[type=submit][value]")) {
-    if (element.closest("[data-no-translate]")) continue;
+  for (const element of document.body.querySelectorAll<HTMLElement>(attributesSelector)) {
     const attributes = attributeOrigins.get(element) ?? new Map<string, { original: string; translated?: string }>();
-    for (const key of ["placeholder", "alt", "title", "aria-label", "value"]) {
+    for (const key of ["placeholder", "alt", "title", "aria-label"]) {
       const current = element.getAttribute(key);
       let origin = attributes.get(key);
       if (origin?.translated === current) continue;
@@ -50,7 +60,11 @@ function translatableNodes() {
       attributes.set(key, origin);
       targets.push({
         original: value,
-        apply: (translated) => { origin!.translated = translated; element.setAttribute(key, translated); },
+        apply: (translated) => {
+          if (element.getAttribute(key) !== value) return;
+          origin.translated = translated;
+          if (translated !== value) element.setAttribute(key, translated);
+        },
       });
     }
     attributeOrigins.set(element, attributes);
@@ -59,10 +73,43 @@ function translatableNodes() {
 }
 
 async function translatePage(version: number) {
-  const targets = translatableNodes();
+  if (version !== translationVersion) return false;
+  const targets: { original: string; apply: (translation: string) => void }[] = [];
+  for (const target of translatableNodes()) {
+    const pieces = target.original.split(contacts);
+    const output: string[] = [];
+    let pending = 0;
+    pieces.forEach((piece, index) => {
+      if (index % 2 === 1 || !/[a-z]/i.test(piece)) {
+        output.push(piece.includes("@") ? piece : digits(piece));
+        return;
+      }
+      // Keep long letters within Lecto's limit and preserve line breaks and spacing.
+      for (const part of piece.match(/[^\r\n]{1,960}(?=\s|$)|[^\r\n]{1,960}|[\r\n]+/g) ?? []) {
+        const position = output.push(digits(part)) - 1;
+        if (!/[a-z]/i.test(part)) continue;
+        const source = part.trim();
+        pending++;
+        targets.push({
+          original: target.name ? "My name is " + source : source,
+          apply: (translation) => {
+            const value = target.name ? translation.replace(/^আমার নাম\s*[:：]?\s*/, "").replace(/।$/, "") : translation;
+            output[position] = part.replace(source, () => digits(value.trim()));
+            if (--pending === 0) target.apply(output.join(""));
+          },
+        });
+      }
+    });
+    if (!pending) target.apply(output.join(""));
+  }
   let hadInvalid = false;
-  for (let start = 0; start < targets.length; start += 60) {
-    const batch = targets.slice(start, start + 60);
+  for (let start = 0; start < targets.length;) {
+    const batch: typeof targets = [];
+    let size = 0;
+    while (start < targets.length && batch.length < 60 && size + targets[start].original.length <= 12000) {
+      size += targets[start].original.length;
+      batch.push(targets[start++]);
+    }
     const response = await fetch("/api/translate", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -83,7 +130,7 @@ async function translatePage(version: number) {
       const translated = translatedItems[index] as string;
       if (isUsableTranslation(item.original, translated)) item.apply(translated);
       else {
-        item.apply(item.original);
+        item.apply(item.original.replace(/^My name is /, ""));
         hadInvalid = true;
       }
     });
@@ -95,11 +142,15 @@ function restoreEnglish() {
   let node: Node | null;
   while ((node = walker.nextNode())) {
     const text = node as Text;
-    const original = textOrigins.get(text)?.original;
-    if (original !== undefined) text.data = original;
+    const origin = textOrigins.get(text);
+    if (origin && text.data === origin.translated) text.data = origin.original;
+    textOrigins.delete(text);
   }
-  for (const element of document.body.querySelectorAll<HTMLElement>("input[placeholder], textarea[placeholder], img[alt], [title], [aria-label], input[type=button][value], input[type=submit][value]")) {
-    for (const [key, value] of attributeOrigins.get(element) ?? []) element.setAttribute(key, value.original);
+  for (const element of document.body.querySelectorAll<HTMLElement>(attributesSelector)) {
+    for (const [key, value] of attributeOrigins.get(element) ?? []) {
+      if (element.getAttribute(key) === value.translated) element.setAttribute(key, value.original);
+    }
+    attributeOrigins.delete(element);
   }
 }
 
@@ -156,7 +207,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     };
     scan();
     const observer = new MutationObserver(scan);
-    observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+    observer.observe(document.body, { childList: true, characterData: true, subtree: true, attributeFilter: ["placeholder", "alt", "title", "aria-label"] });
     return () => {
       observer.disconnect();
       translationVersion++;

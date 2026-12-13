@@ -74,7 +74,7 @@ export function EmailTemplateEditorView({
       <header className="border-b border-line-header bg-frame/85 px-4 py-3">
         <div className="mx-auto flex max-w-[1132px] items-center justify-between gap-3">
           <div>
-            <p className="text-sm text-secondary">Signed in as {name}</p>
+            <p className="text-sm text-secondary">Signed in as <span data-person-name>{name}</span></p>
             <h1 className="text-xl font-bold text-heading">{template.key}</h1>
           </div>
           <Link href="/notifications/admin" className="btn btn-secondary btn-sm">

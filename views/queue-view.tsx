@@ -13,7 +13,7 @@ function TokenDetails({ token, citizen, first, history }: { token: Token; citize
   const control = { token: id, version: last.id };
   const ended = stage === "COMPLETED" || stage === "CANCELLED";
   return <article className="py-5">
-    <p className="text-sm text-secondary">{citizen ? token.office : token.name}</p>
+    <p className="text-sm text-secondary">{citizen ? token.office : <span data-person-name>{token.name}</span>}</p>
     <h3 className={citizen ? "text-3xl font-bold tracking-tight text-heading" : "text-lg font-bold text-heading"}>Token {id}</h3>
     {history && <p className="text-sm text-secondary">{token.date} · {token.office}</p>}
     <div aria-live="polite" className="mt-2">
@@ -74,7 +74,7 @@ export function QueueView({ viewer, queue, selectedOffice }: Awaited<ReturnType<
         </form>}
         {queue.admin && arrivals.length > 0 && <details className="panel mb-5 p-5"><summary className="cursor-pointer font-semibold">Check in a citizen</summary>
           {arrivals.map(v => <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3">
-            <p>{v.name} · {v.office} · {v.slot}</p><QueueControl intent="join" appointment={v.id} label="Check in" />
+            <p><span data-person-name>{v.name}</span> · {v.office} · {v.slot}</p><QueueControl intent="join" appointment={v.id} label="Check in" />
           </div>)}</details>}
         {queue.offices.filter(o => o.id === selectedOffice?.id).map(o => {
           const rows = queue.tokens.filter(t => t.officeId === o.id);

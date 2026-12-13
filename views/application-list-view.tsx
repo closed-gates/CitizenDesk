@@ -35,7 +35,7 @@ export function ApplicationListView({ viewer, mode, queue, reviewed, all }: Appl
                       <li key={a.id} className={rowClass}>
                         <div className="min-w-0">
                           <Link href={`/applications/${a.id}`} className={linkClass}>
-                            {a.citizen}
+                            <span data-person-name>{a.citizen}</span>
                           </Link>
                           <p className="text-sm text-secondary">
                             {a.form} · submitted {formatDate(a.submittedAt)}
@@ -59,7 +59,7 @@ export function ApplicationListView({ viewer, mode, queue, reviewed, all }: Appl
                       <li key={a.id} className={rowClass}>
                         <div className="min-w-0">
                           <Link href={`/applications/${a.id}`} className={linkClass}>
-                            {a.citizen}
+                            <span data-person-name>{a.citizen}</span>
                           </Link>
                           <p className="text-sm text-secondary">
                             {a.form} · {formatDate(a.reviewedAt)}
@@ -105,7 +105,7 @@ export function ApplicationListView({ viewer, mode, queue, reviewed, all }: Appl
                       <tr key={a.id} className="border-t border-line-item">
                         <td className="py-2.5 pr-3">
                           <Link href={`/applications/${a.id}`} className={linkClass}>
-                            {a.citizen}
+                            <span data-person-name>{a.citizen}</span>
                           </Link>
                         </td>
                         <td className="py-2.5 pr-3 text-item">{a.form}</td>

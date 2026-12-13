@@ -268,8 +268,8 @@ export function ScamAdminView({
             <ul className="mt-3 space-y-4">
               {reports.map((report) => (
                 <li key={report.id} className="rounded-xl border border-line-item p-4">
-                  <p className="font-medium text-ink">{report.kind}: <span data-no-translate>{report.value}</span></p>
-                  <p className="mt-1 text-sm text-secondary" data-no-translate>{report.description}</p>
+                  <p className="font-medium text-ink">{report.kind}: <span>{report.value}</span></p>
+                  <p className="mt-1 text-sm text-secondary">{report.description}</p>
                   <form action={reportAction} className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
                     <input type="hidden" name="id" value={report.id} />
                     <input className="field-input" name="watchlistReason" placeholder="Watchlist reason if approving" defaultValue={report.description.slice(0, 500)} />

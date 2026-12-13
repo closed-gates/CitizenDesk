@@ -46,12 +46,12 @@ export function AppointmentRescheduleView({ viewer, visit, queue, notice }: Extr
         <p className="page-lead">
           {visit.service} at {visit.office}. Bring the original documents to this visit. {STATUS_LABEL[visit.status]}. Current time: {visit.when}.
           {visit.status === "SCHEDULED" && " The office still needs to approve this time."}
-          {visit.status === "DECLINED" && visit.reason && <> The office declined it: <span data-no-translate>{visit.reason}</span></>}
+          {visit.status === "DECLINED" && visit.reason && <> The office declined it: <span>{visit.reason}</span></>}
         </p>
         {visit.moveBlocked && (
           <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{visit.moveBlocked}</p>
         )}
-        {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status" data-no-translate>{visit.note}</p>}
+        {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status">{visit.note}</p>}
         <CitizenQueue queue={queue} compact />
         {visit.canMove && <AppointmentPicker
           mode="move"
@@ -85,17 +85,17 @@ export function AppointmentManageView({ viewer, visit, notice }: Extract<Appoint
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="text-secondary">{label}</dt>
-              <dd className="font-semibold text-ink" data-no-translate>{value}</dd>
+              <dd className="font-semibold text-ink" data-person-name={label === "Citizen" || undefined}>{value}</dd>
             </div>
           ))}
           {visit.reason && (
             <div className="sm:col-span-2">
               <dt className="text-secondary">Note</dt>
-              <dd className="font-semibold text-ink" data-no-translate>{visit.reason}</dd>
+              <dd className="font-semibold text-ink">{visit.reason}</dd>
             </div>
           )}
         </dl>
-        {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status" data-no-translate>{visit.note}</p>}
+        {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status">{visit.note}</p>}
         <div className="mt-4">
           {visit.queueLocked ? <Link className="btn btn-secondary" href={`/appointments/queue?office=${visit.officeId}`}>Open office queue</Link>
             : <AppointmentDecision id={visit.id} status={visit.status} canApprove={visit.canApprove} reschedulePending={visit.reschedulePending} />}
