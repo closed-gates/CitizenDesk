@@ -21,6 +21,7 @@ export function DashboardView({
   profile,
   admin,
   savedChecklists,
+  renewals,
   savedWalkthroughs,
   applications,
   stats,
@@ -70,6 +71,7 @@ export function DashboardView({
             initials={initials}
             profile={profile}
             savedChecklists={savedChecklists}
+            renewals={renewals}
             savedWalkthroughs={savedWalkthroughs}
             applications={applications}
             stats={stats!}
@@ -253,12 +255,42 @@ function HelpFab() {
 
 /* ---------- citizen ---------- */
 
+function RenewalDeadlines({ renewals }: { renewals: DashboardData["renewals"] }) {
+  const { upcoming, overdue } = renewals;
+  return <section className="panel p-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-lg font-bold tracking-tight text-heading">Renewal deadlines</h2>
+      <Link href="/documents" className="text-sm font-semibold text-primary underline underline-offset-4">
+        Manage tracked documents
+      </Link>
+    </div>
+    {overdue > 0 && <p className="mt-3 text-sm font-semibold text-danger">
+      {overdue === 1 ? "1 document is overdue for renewal." : overdue + " documents are overdue for renewal."}
+    </p>}
+    {upcoming.length === 0 ? <Empty>
+      {overdue > 0 ? "No upcoming deadlines." : "No upcoming deadlines. Add a document to track its expiry."}
+    </Empty> : <ul className="mt-3 divide-y divide-line-item">
+      {upcoming.map(document => <li key={document.id} className="py-3">
+        <Link href={`/documents#document-${document.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <span className="min-w-0 break-words font-semibold text-heading underline-offset-4 hover:underline" data-no-translate>{document.title}</span>
+          <span className="text-sm text-secondary">
+            <time dateTime={document.expiryOn}>{formatDate(new Date(document.expiryOn + "T00:00:00Z"))}</time>
+            {" / "}
+            {document.daysUntil === 0 ? "Due today" : document.daysUntil === 1 ? "Due tomorrow" : "In " + document.daysUntil + " days"}
+          </span>
+        </Link>
+      </li>)}
+    </ul>}
+  </section>;
+}
+
 function CitizenDashboard({
   name,
   greeting,
   initials,
   profile,
   savedChecklists,
+  renewals,
   savedWalkthroughs,
   applications,
   stats,
@@ -272,6 +304,7 @@ function CitizenDashboard({
   initials: string;
   profile: Profile;
   savedChecklists: DashboardData["savedChecklists"];
+  renewals: DashboardData["renewals"];
   savedWalkthroughs: DashboardData["savedWalkthroughs"];
   applications: DashboardData["applications"];
   stats: NonNullable<DashboardData["stats"]>;
@@ -330,6 +363,8 @@ function CitizenDashboard({
       />
 
       <DashboardAppsFilter applications={applications} />
+
+      <RenewalDeadlines renewals={renewals} />
 
       <section className="panel p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
