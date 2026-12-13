@@ -53,9 +53,9 @@ export function FaqView({
               <div className="mt-8 space-y-4">
                 {myQuestions.map((item) => (
                   <article key={item.id} className="rounded-xl border border-line bg-frame p-5">
-                    <h3 className="font-semibold text-ink" data-no-translate>{item.question}</h3>
+                    <h3 className="font-semibold text-ink">{item.question}</h3>
                     <p className="mt-1 text-sm text-secondary">{item.answeredAt ? "Answered" : "Waiting for an admin reply"}</p>
-                    {item.answer && <p className="mt-3 whitespace-pre-wrap border-t border-line-divider pt-3 leading-7 text-ink" data-no-translate>{item.answer}</p>}
+                    {item.answer && <p className="mt-3 whitespace-pre-wrap border-t border-line-divider pt-3 leading-7 text-ink">{item.answer}</p>}
                   </article>
                 ))}
               </div>

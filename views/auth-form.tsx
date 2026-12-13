@@ -149,7 +149,7 @@ function VerifyEmail({ email }: { email: string }) {
   return (
     <form onSubmit={verify} className="mt-7 space-y-4">
       <p className="rounded-xl bg-notice px-3.5 py-2.5 text-sm text-notice-ink">
-        We sent a code to <strong className="font-semibold" data-no-translate>{email}</strong>. Enter it to confirm the address is yours.
+        We sent a code to <strong className="font-semibold">{email}</strong>. Enter it to confirm the address is yours.
         Codes expire after 15 minutes.
       </p>
       <div>

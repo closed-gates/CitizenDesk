@@ -137,7 +137,7 @@ function Hero({
       <div className="min-w-0">
         <span className="page-eyebrow">{eyebrow}</span>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          {greeting}, <span data-no-translate>{name}</span>
+          {greeting}, <span data-person-name>{name}</span>
         </h1>
         <p className="page-lead">{lead}</p>
       </div>
@@ -219,7 +219,7 @@ function ProfileCard({
           {initials}
         </span>
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-bold text-heading" data-no-translate>{profile.name}</h2>
+          <h2 className="truncate text-lg font-bold text-heading" data-person-name>{profile.name}</h2>
           <p className="text-sm text-secondary">
             {ROLE_LABEL[profile.role]} · Member since{" "}
             {new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: "Asia/Dhaka" }).format(profile.createdAt)}
@@ -234,7 +234,7 @@ function ProfileCard({
         ].map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 border-b border-line-item py-2.5 text-sm last:border-0">
             <dt className="text-secondary">{label}</dt>
-            <dd className="min-w-0 truncate font-medium text-ink" data-no-translate>{value}</dd>
+            <dd className="min-w-0 truncate font-medium text-ink">{value}</dd>
           </div>
         ))}
       </dl>
@@ -297,7 +297,6 @@ function ExpiryReminders({ renewals }: { renewals: DashboardData["renewals"] }) 
                 <Link href={href} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <span
                     className="min-w-0 break-words font-semibold text-heading underline-offset-4 hover:underline"
-                    data-no-translate
                   >
                     {document.title}
                   </span>
@@ -607,7 +606,7 @@ function OfficeVisits({ visits }: { visits: DashboardData["officeVisits"] }) {
                   {officeVisitLabel(visit)} · {visit.service}
                 </Link>
                 <p className="text-secondary">
-                  {visit.citizen ? <><span data-no-translate>{visit.citizen}</span> · </> : ""}
+                  {visit.citizen ? <><span data-person-name>{visit.citizen}</span> · </> : ""}
                   {visit.office} · {visit.when}
                 </p>
               </li>
@@ -867,14 +866,14 @@ function AdminDashboard({
           <ul className="mt-4 grid gap-x-6 md:grid-cols-2">
             {employees.map((person) => (
               <li key={person.userId} className="border-b border-line-item py-3">
-                <p className="font-medium text-ink" data-no-translate>{person.name}</p>
-                <p className="text-sm text-secondary" data-no-translate>
+                <p className="font-medium text-ink" data-person-name>{person.name}</p>
+                <p className="text-sm text-secondary">
                   {person.email} · {person.department ?? "No department"}
                 </p>
                 <form action={changeEmployeeDepartmentAction} className="mt-2 flex gap-2">
                   <input type="hidden" name="userId" value={person.userId} />
                   <label className="sr-only" htmlFor={`employee-department-${person.userId}`}>
-                    Department for {person.name}
+                    Department for <span data-person-name>{person.name}</span>
                   </label>
                   <select
                     id={`employee-department-${person.userId}`}
@@ -915,8 +914,8 @@ function AdminDashboard({
                   className="flex flex-wrap items-center justify-between gap-3 border-b border-line-item py-3 last:border-0"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-ink" data-no-translate>{person.name}</p>
-                    <p className="truncate text-sm text-secondary" data-no-translate>
+                    <p className="truncate font-medium text-ink" data-person-name>{person.name}</p>
+                    <p className="truncate text-sm text-secondary">
                       {person.department} · {person.email} · {formatDate(person.createdAt)}
                     </p>
                   </div>
@@ -940,7 +939,7 @@ function AdminDashboard({
           <ul className="mt-2">
             {recent.map((person) => (
               <li key={person.userId} className="flex justify-between gap-3 border-b border-line-item py-2.5 text-sm last:border-0">
-                <span className="min-w-0 truncate font-medium text-ink" data-no-translate>{person.name}</span>
+                <span className="min-w-0 truncate font-medium text-ink" data-person-name>{person.name}</span>
                 <span className="shrink-0 text-secondary">
                   {ROLE_LABEL[person.role]} · {formatDate(person.createdAt)}
                 </span>

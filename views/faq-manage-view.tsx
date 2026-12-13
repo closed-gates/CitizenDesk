@@ -38,8 +38,8 @@ export function FaqManageView({
           <div className="mt-4 divide-y divide-line-divider">
             {questions.length ? questions.map((item) => (
               <article key={item.id} className="py-5">
-                <p className="text-sm font-semibold text-secondary" data-no-translate>{item.citizenName}{item.citizenEmail ? ` · ${item.citizenEmail}` : ""}</p>
-                <p className="mt-2 whitespace-pre-wrap font-semibold text-ink" data-no-translate>{item.question}</p>
+                <p className="text-sm font-semibold text-secondary"><span data-person-name>{item.citizenName}</span>{item.citizenEmail ? ` · ${item.citizenEmail}` : ""}</p>
+                <p className="mt-2 whitespace-pre-wrap font-semibold text-ink">{item.question}</p>
                 <p className="mt-1 text-sm text-secondary">{item.answeredAt ? "Answered" : "Needs a reply"}</p>
                 <CitizenAnswerForm id={item.id} answer={item.answer ?? ""} />
               </article>

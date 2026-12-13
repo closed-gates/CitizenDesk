@@ -50,8 +50,8 @@ export function VaultRecoveryView({ name, documents }: VaultRecoveryPageData) {
         {available.length ? <ul className="mt-3 divide-y divide-line-divider border-y border-line-divider">
           {available.map(file => <li key={file.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
             <div className="min-w-0">
-              <p className="font-medium text-ink" data-no-translate>{file.documentName} · {file.citizen.name}</p>
-              <p className="break-all text-sm text-secondary" data-no-translate>{file.citizen.email} · {file.fileName} · deleted {formatDate(file.deletedAt!)}</p>
+              <p className="font-medium text-ink">{file.documentName} · <span data-person-name>{file.citizen.name}</span></p>
+              <p className="break-all text-sm text-secondary">{file.citizen.email} · {file.fileName} · deleted {formatDate(file.deletedAt!)}</p>
               {!file.recoverable && <p className="mt-1 text-sm text-danger">This file has no usable recovery key.</p>}
             </div>
             <button type="button" onClick={() => void restore(file)} disabled={!file.recoverable || busy === file.id || reason.trim().length < 10} className="btn btn-secondary btn-sm">

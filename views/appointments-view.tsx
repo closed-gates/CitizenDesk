@@ -47,7 +47,7 @@ export function AppointmentsView({ viewer, citizen, canManage, demo, notice, app
                   <div>
                     <p className="font-semibold text-ink">{item.service}</p>
                     <p className="text-sm text-secondary">{item.office} · {item.when}</p>
-                    <p className="text-sm text-secondary">{item.reschedulePending ? "Pending reschedule" : STATUS_LABEL[item.status]}{item.citizen ? <> · <span data-no-translate>{item.citizen}</span></> : ""}{!item.upcoming && item.status !== "DECLINED" ? " · This time has passed" : ""}{item.remind && item.remindOn ? ` · Reminder ${formatDay(item.remindOn)}` : ""}</p>
+                    <p className="text-sm text-secondary">{item.reschedulePending ? "Pending reschedule" : STATUS_LABEL[item.status]}{item.citizen ? <> · <span data-person-name>{item.citizen}</span></> : ""}{!item.upcoming && item.status !== "DECLINED" ? " · This time has passed" : ""}{item.remind && item.remindOn ? ` · Reminder ${formatDay(item.remindOn)}` : ""}</p>
                   </div>
                   {citizen ? (
                     <Link href={`/appointments/${item.id}`} className="btn btn-secondary btn-sm">
