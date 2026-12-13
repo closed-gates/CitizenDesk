@@ -370,6 +370,11 @@ enum FeePaymentStatus {
   EXPIRED
 }
 
+enum FeePaymentProvider {
+  STRIPE
+  SSLCOMMERZ
+}
+
 model FeePayment {
   id              String           @id @default(cuid())
   userId          String
@@ -377,6 +382,11 @@ model FeePayment {
   totalCents      Int
   serviceNames    String[]
   status          FeePaymentStatus @default(PENDING)
+  provider FeePaymentProvider @default(STRIPE)
+  sslCheckoutStartedAt DateTime?
+  sslSessionId String? @unique
+  sslCheckoutUrl String?
+  sslBankTransactionId String? @unique
   stripeSessionId String?          @unique
   stripeIntentId  String?          @unique
   createdAt       DateTime         @default(now())

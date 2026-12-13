@@ -2,9 +2,14 @@ import { prisma } from "@/lib/db";
 
 export async function requestFeeCancellation(id: string, userId: string) {
   return prisma.$transaction(async tx => {
-    const where = { id, userId, status: "PENDING" as const, stripeSessionId: { not: null } };
+    const where = { id, userId, OR: [
+      { provider: "STRIPE" as const, status: "PENDING" as const, stripeSessionId: { not: null } },
+      { provider: "SSLCOMMERZ" as const, status: { in: ["PENDING" as const, "EXPIRED" as const] }, sslSessionId: { not: null } },
+    ] };
+    const current = await tx.feePayment.findFirst({ where, select: { status: true } });
+    if (!current) return false;
     // Lock the pending payment while the department assignments are recorded.
-    const locked = await tx.feePayment.updateMany({ where, data: { status: "PENDING" } });
+    const locked = await tx.feePayment.updateMany({ where: { ...where, status: current.status }, data: { status: current.status } });
     if (!locked.count) return false;
     if (await tx.feeCancellation.findFirst({ where: { paymentId: id } })) return true;
     const payment = await tx.feePayment.findFirst({
@@ -53,24 +58,25 @@ export async function approveFeeCancellation(id: string, department: string, rev
   const request = await prisma.feeCancellation.findUnique({ where: { paymentId_department: { paymentId: id, department } } });
   if (!request || request.completedAt) return null;
   const payment = await prisma.feePayment.findFirst({
-    where: { id, status: { in: ["PENDING", "EXPIRED"] }, stripeSessionId: { not: null } },
-    select: { stripeSessionId: true },
+    where: { id, status: { in: ["PENDING", "EXPIRED"] }, OR: [{ stripeSessionId: { not: null } }, { sslSessionId: { not: null } }] },
+    select: { stripeSessionId: true, sslSessionId: true, provider: true },
   });
-  if (!payment?.stripeSessionId) return null;
+  const sessionId = payment?.provider === "SSLCOMMERZ" ? payment.sslSessionId : payment?.stripeSessionId;
+  if (!payment || !sessionId) return null;
   await prisma.feeCancellation.updateMany({
     where: { paymentId: id, department, approvedAt: null, completedAt: null },
     data: { approvedAt: new Date(), approvedBy: reviewer },
   });
   const remaining = await prisma.feeCancellation.count({ where: { paymentId: id, approvedAt: null } });
-  return { sessionId: payment.stripeSessionId, remaining };
+  return { provider: payment.provider, sessionId, remaining };
 }
 
-export async function finishFeeCancellation(id: string, sessionId: string) {
+export async function finishFeeCancellation(id: string, sessionId: string, provider: "STRIPE" | "SSLCOMMERZ" = "STRIPE") {
   return prisma.$transaction(async tx => {
     const approvals = await tx.feeCancellation.findMany({ where: { paymentId: id } });
     if (!approvals.length || approvals.some(request => !request.approvedAt)) return false;
     const removed = await tx.feePayment.deleteMany({
-      where: { id, stripeSessionId: sessionId, status: { in: ["PENDING", "EXPIRED"] }, paidAt: null },
+      where: { id, provider, ...(provider === "SSLCOMMERZ" ? { sslSessionId: sessionId } : { stripeSessionId: sessionId }), status: { in: ["PENDING", "EXPIRED"] }, paidAt: null },
     });
     if (removed.count) {
       await tx.feeCancellation.updateMany({ where: { paymentId: id }, data: { completedAt: new Date() } });
