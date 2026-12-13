@@ -19,6 +19,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
         { href: "/directory", label: "Services directory" },
         { href: "/walkthrough", label: "Step-by-step guides" },
         { href: "/checklist", label: "Document checklists" },
+        { href: "/prerequisites", label: "Prerequisite analyzer" },
         { href: "/fees", label: "Fee calculator" },
       ],
     },
@@ -58,6 +59,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
       items: [
         { href: "/walkthrough", label: "Step-by-step guides" },
         { href: "/checklist", label: "Document checklists" },
+        { href: "/prerequisites", label: "Prerequisite analyzer" },
         { href: "/fees", label: "Fee calculator" },
       ],
     },
@@ -96,6 +98,7 @@ const NAV_GROUPS: Record<Profile["role"], readonly NavGroup[]> = {
       items: [
         { href: "/walkthrough", label: "Step-by-step guides" },
         { href: "/checklist", label: "Document checklists" },
+        { href: "/prerequisites", label: "Prerequisite analyzer" },
         { href: "/fees", label: "Fee calculator" },
       ],
     },

@@ -7,6 +7,7 @@ export default auth.middleware({ loginUrl: "/login" });
 export const config = {
   matcher: [
     "/fees/:path*",
+    "/prerequisites/:path*",
     "/dashboard/:path*",
     "/checklist/:path*",
     "/forms/:path*",
