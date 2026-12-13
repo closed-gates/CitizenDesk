@@ -11,6 +11,7 @@ import type { FormGuideManageData } from "@/controllers/form-guides";
 import type { DraftState } from "@/controllers/types";
 import type { FormGuideField } from "@/models/form-guide-rules";
 import { AppHeader } from "./app-header";
+import { SelectOrCustomField, type SelectOption } from "./select-or-custom-field";
 
 function isoDay(value: Date | string | null) {
   if (!value) return "";
@@ -123,18 +124,36 @@ export function FormGuideManageView({
                   placeholder="Leave blank to generate from title"
                 />
               </label>
-              <label className="field-label">
-                Linked government service
-                <select className="field-input mt-1" name="serviceSlug" defaultValue={editingGuide?.serviceSlug ?? ""}>
-                  <option value="">None (standalone guide)</option>
-                  {services.map((s) => (
-                    <option key={s.slug} value={s.slug}>
-                      {s.name}
-                      {s.archived ? " (Withdrawn)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectOrCustomField
+                key={`guide-service-${editingGuide?.id ?? "new"}`}
+                id="guide-service"
+                label="Linked government service"
+                selectName="serviceSlug"
+                options={[
+                  { value: "", label: "None (standalone guide)" },
+                  ...services.map(
+                    (s): SelectOption => ({
+                      value: s.slug,
+                      label: `${s.name}${s.archived ? " (Withdrawn)" : ""}`,
+                    }),
+                  ),
+                  { value: "__OTHER__", label: "Others" },
+                ]}
+                otherValue="__OTHER__"
+                fallbackValue=""
+                initialValue={
+                  editingGuide?.serviceSlug
+                    ? editingGuide.serviceSlug
+                    : editingGuide?.customService
+                      ? "__OTHER__"
+                      : ""
+                }
+                initialCustomValue={editingGuide?.customService ?? ""}
+                customInputName="customService"
+                customAriaLabel="Custom service name"
+                customPlaceholder="Type service name"
+                maxLength={160}
+              />
               <label className="field-label">
                 Publish status
                 <select className="field-input mt-1" name="status" defaultValue={editingGuide?.status ?? "DRAFT"}>
@@ -381,7 +400,10 @@ export function FormGuideManageView({
                             {guide.service.archived ? " (Withdrawn)" : ""}
                           </span>
                         )}
-                        {!guide.service && guide.serviceSlug === null && (
+                        {!guide.service && guide.customService && (
+                          <span className="text-xs text-secondary">Service: {guide.customService}</span>
+                        )}
+                        {!guide.service && !guide.customService && guide.serviceSlug === null && (
                           <span className="text-xs text-secondary">No linked service</span>
                         )}
                       </div>

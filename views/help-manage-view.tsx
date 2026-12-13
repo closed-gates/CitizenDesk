@@ -6,6 +6,7 @@ import { deleteFaqAction, moveFaqAction, saveFaqAction, toggleFaqStatusAction } 
 import type { HelpManageData } from "@/controllers/help";
 import type { DraftState } from "@/controllers/types";
 import { AppHeader } from "./app-header";
+import { SelectOrCustomField, type SelectOption } from "./select-or-custom-field";
 
 function isoDay(value: Date | string | null) {
   if (!value) return "";
@@ -27,78 +28,48 @@ function TopicAndServiceFields({
   initialServiceSlug: string | null;
   initialCustomService: string;
 }) {
-  const [selectedTopic, setSelectedTopic] = useState<string>(initialTopic);
-  const [selectedService, setSelectedService] = useState<string>(
-    initialServiceSlug ? initialServiceSlug : initialCustomService ? "__OTHER__" : "",
-  );
+  const defaultTopic = topics.find((t) => t.value !== "OTHER")?.value ?? "USING_CITIZENDESK";
+  const serviceOptions: SelectOption[] = [
+    { value: "", label: "General / all services" },
+    ...services.map((s) => ({
+      value: s.slug,
+      label: `${s.name}${s.archived ? " (Withdrawn)" : ""}`,
+    })),
+    { value: "__OTHER__", label: "Others" },
+  ];
 
   return (
     <>
-      <div className="field-label">
-        <label className="block" htmlFor="faq-topic">
-          Topic
-        </label>
-        <select
-          id="faq-topic"
-          className="field-input mt-1"
-          name="topic"
-          value={selectedTopic}
-          onChange={(e) => setSelectedTopic(e.target.value)}
-          required
-        >
-          {topics.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-        {selectedTopic === "OTHER" && (
-          <input
-            className="field-input mt-2"
-            name="customTopic"
-            aria-label="Custom topic"
-            defaultValue={initialCustomTopic}
-            required
-            minLength={2}
-            maxLength={120}
-            placeholder="Type custom topic"
-          />
-        )}
-      </div>
+      <SelectOrCustomField
+        id="faq-topic"
+        label="Topic"
+        selectName="topic"
+        options={topics}
+        otherValue="OTHER"
+        fallbackValue={defaultTopic}
+        initialValue={initialTopic}
+        initialCustomValue={initialCustomTopic}
+        customInputName="customTopic"
+        customAriaLabel="Custom topic"
+        customPlaceholder="Type custom topic"
+        maxLength={120}
+        selectRequired
+      />
 
-      <div className="field-label">
-        <label className="block" htmlFor="faq-service">
-          Related service (optional)
-        </label>
-        <select
-          id="faq-service"
-          className="field-input mt-1"
-          name="serviceSlug"
-          value={selectedService}
-          onChange={(e) => setSelectedService(e.target.value)}
-        >
-          <option value="">General / all services</option>
-          {services.map((s) => (
-            <option key={s.slug} value={s.slug}>
-              {s.name}
-              {s.archived ? " (Withdrawn)" : ""}
-            </option>
-          ))}
-          <option value="__OTHER__">Others</option>
-        </select>
-        {selectedService === "__OTHER__" && (
-          <input
-            className="field-input mt-2"
-            name="customService"
-            aria-label="Custom related service"
-            defaultValue={initialCustomService}
-            required
-            minLength={2}
-            maxLength={160}
-            placeholder="Type related service"
-          />
-        )}
-      </div>
+      <SelectOrCustomField
+        id="faq-service"
+        label="Related service (optional)"
+        selectName="serviceSlug"
+        options={serviceOptions}
+        otherValue="__OTHER__"
+        fallbackValue=""
+        initialValue={initialServiceSlug ? initialServiceSlug : initialCustomService ? "__OTHER__" : ""}
+        initialCustomValue={initialCustomService}
+        customInputName="customService"
+        customAriaLabel="Custom related service"
+        customPlaceholder="Type related service"
+        maxLength={160}
+      />
     </>
   );
 }

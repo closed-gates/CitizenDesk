@@ -608,6 +608,7 @@ model FormGuide {
   slug           String        @unique
   serviceSlug    String?       @unique
   service        Service?      @relation(fields: [serviceSlug], references: [slug], onDelete: SetNull)
+  customService  String        @default("")
   title          String
   summary        String
   status         ContentStatus @default(DRAFT)

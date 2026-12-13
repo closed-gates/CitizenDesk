@@ -13,9 +13,12 @@ export type FormGuideField = {
   requiredNote: string;
 };
 
+export const OTHER_SERVICE_VALUE = "__OTHER__";
+
 export type FormGuideInput = {
   slug: string;
   serviceSlug: string | null;
+  customService: string;
   title: string;
   summary: string;
   status: ContentStatus;
@@ -105,7 +108,12 @@ export function validateFormGuideInput(raw: Record<string, unknown>):
   }
 
   const serviceSlugRaw = typeof raw.serviceSlug === "string" ? raw.serviceSlug.trim() : "";
-  const serviceSlug = serviceSlugRaw ? serviceSlugRaw : null;
+  const customServiceRaw = typeof raw.customService === "string" ? raw.customService.trim().slice(0, 160) : "";
+  if (serviceSlugRaw === OTHER_SERVICE_VALUE && customServiceRaw.length < 2) {
+    return { ok: false, error: "Please enter a service name (at least 2 characters)." };
+  }
+  const serviceSlug = serviceSlugRaw && serviceSlugRaw !== OTHER_SERVICE_VALUE ? serviceSlugRaw : null;
+  const customService = serviceSlugRaw === OTHER_SERVICE_VALUE ? customServiceRaw : "";
 
   const blankFormUrlRaw = typeof raw.blankFormUrl === "string" ? raw.blankFormUrl.trim() : "";
   if (blankFormUrlRaw && !isValidHttpUrl(blankFormUrlRaw)) {
@@ -161,6 +169,7 @@ export function validateFormGuideInput(raw: Record<string, unknown>):
     data: {
       slug,
       serviceSlug,
+      customService,
       title,
       summary,
       status,
