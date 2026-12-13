@@ -2,7 +2,7 @@
 // VIEW: admin management for FAQ and Help Center entries.
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { deleteFaqAction, saveFaqAction, toggleFaqStatusAction } from "@/controllers/help-actions";
+import { deleteFaqAction, moveFaqAction, saveFaqAction, toggleFaqStatusAction } from "@/controllers/help-actions";
 import type { HelpManageData } from "@/controllers/help";
 import type { DraftState } from "@/controllers/types";
 import { AppHeader } from "./app-header";
@@ -10,6 +10,97 @@ import { AppHeader } from "./app-header";
 function isoDay(value: Date | string | null) {
   if (!value) return "";
   return new Date(value).toISOString().slice(0, 10);
+}
+
+function TopicAndServiceFields({
+  topics,
+  services,
+  initialTopic,
+  initialCustomTopic,
+  initialServiceSlug,
+  initialCustomService,
+}: {
+  topics: HelpManageData["topics"];
+  services: HelpManageData["services"];
+  initialTopic: string;
+  initialCustomTopic: string;
+  initialServiceSlug: string | null;
+  initialCustomService: string;
+}) {
+  const [selectedTopic, setSelectedTopic] = useState<string>(initialTopic);
+  const [selectedService, setSelectedService] = useState<string>(
+    initialServiceSlug ? initialServiceSlug : initialCustomService ? "__OTHER__" : "",
+  );
+
+  return (
+    <>
+      <div className="field-label">
+        <label className="block" htmlFor="faq-topic">
+          Topic
+        </label>
+        <select
+          id="faq-topic"
+          className="field-input mt-1"
+          name="topic"
+          value={selectedTopic}
+          onChange={(e) => setSelectedTopic(e.target.value)}
+          required
+        >
+          {topics.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+        {selectedTopic === "OTHER" && (
+          <input
+            className="field-input mt-2"
+            name="customTopic"
+            aria-label="Custom topic"
+            defaultValue={initialCustomTopic}
+            required
+            minLength={2}
+            maxLength={120}
+            placeholder="Type custom topic"
+          />
+        )}
+      </div>
+
+      <div className="field-label">
+        <label className="block" htmlFor="faq-service">
+          Related service (optional)
+        </label>
+        <select
+          id="faq-service"
+          className="field-input mt-1"
+          name="serviceSlug"
+          value={selectedService}
+          onChange={(e) => setSelectedService(e.target.value)}
+        >
+          <option value="">General / all services</option>
+          {services.map((s) => (
+            <option key={s.slug} value={s.slug}>
+              {s.name}
+              {s.archived ? " (Withdrawn)" : ""}
+            </option>
+          ))}
+          <option value="__OTHER__">Others</option>
+        </select>
+        {selectedService === "__OTHER__" && (
+          <input
+            className="field-input mt-2"
+            name="customService"
+            aria-label="Custom related service"
+            defaultValue={initialCustomService}
+            required
+            minLength={2}
+            maxLength={160}
+            placeholder="Type related service"
+          />
+        )}
+      </div>
+    </>
+  );
 }
 
 export function HelpManageView({
@@ -62,6 +153,7 @@ export function HelpManageView({
         {editing ? (
           <form action={formAction} className="panel mt-8 space-y-5 p-5 sm:p-6">
             {editingFaq && <input type="hidden" name="id" value={editingFaq.id} />}
+            <input type="hidden" name="sortOrder" value={editingFaq?.sortOrder ?? faqs.length} />
 
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-divider pb-4">
               <h2 className="text-xl font-bold text-heading">
@@ -94,55 +186,23 @@ export function HelpManageView({
                 />
               </label>
 
-              <label className="field-label">
-                Topic
-                <select
-                  className="field-input mt-1"
-                  name="topic"
-                  defaultValue={editingFaq?.topic ?? "USING_CITIZENDESK"}
-                  required
-                >
-                  {topics.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <TopicAndServiceFields
+                key={editingFaq?.id ?? "new"}
+                topics={topics}
+                services={services}
+                initialTopic={editingFaq?.topic ?? "USING_CITIZENDESK"}
+                initialCustomTopic={editingFaq?.customTopic ?? ""}
+                initialServiceSlug={editingFaq?.serviceSlug ?? null}
+                initialCustomService={editingFaq?.customService ?? ""}
+              />
 
               <label className="field-label">
-                Related service (optional)
-                <select className="field-input mt-1" name="serviceSlug" defaultValue={editingFaq?.serviceSlug ?? ""}>
-                  <option value="">General / all services</option>
-                  {services.map((s) => (
-                    <option key={s.slug} value={s.slug}>
-                      {s.name}
-                      {s.archived ? " (Withdrawn)" : ""}
-                    </option>
-                  ))}
+                Publish status
+                <select className="field-input mt-1" name="status" defaultValue={editingFaq?.status ?? "DRAFT"}>
+                  <option value="DRAFT">Draft</option>
+                  <option value="PUBLISHED">Published</option>
                 </select>
               </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="field-label">
-                  Publish status
-                  <select className="field-input mt-1" name="status" defaultValue={editingFaq?.status ?? "DRAFT"}>
-                    <option value="DRAFT">Draft</option>
-                    <option value="PUBLISHED">Published</option>
-                  </select>
-                </label>
-                <label className="field-label">
-                  Sort order
-                  <input
-                    className="field-input mt-1"
-                    type="number"
-                    name="sortOrder"
-                    min={0}
-                    max={9999}
-                    defaultValue={editingFaq?.sortOrder ?? 0}
-                  />
-                </label>
-              </div>
 
               <label className="field-label sm:col-span-2">
                 Answer
@@ -154,63 +214,10 @@ export function HelpManageView({
                   minLength={10}
                   maxLength={4000}
                   defaultValue={editingFaq?.answer ?? ""}
+                  placeholder="Paste full URLs (https://...) if you want them to appear as clickable links."
                 />
               </label>
             </div>
-
-            <fieldset className="space-y-4 rounded-2xl border border-line bg-protect p-4 sm:p-5">
-              <legend className="px-2 text-sm font-bold text-heading">Links, sources & review metadata</legend>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="field-label">
-                  CitizenDesk page path (optional)
-                  <input
-                    className="field-input mt-1"
-                    name="citizendeskPath"
-                    defaultValue={editingFaq?.citizendeskPath ?? ""}
-                    placeholder="e.g. /appointments or /checklist"
-                  />
-                </label>
-                <label className="field-label">
-                  CitizenDesk link label
-                  <input
-                    className="field-input mt-1"
-                    name="citizendeskLabel"
-                    defaultValue={editingFaq?.citizendeskLabel ?? ""}
-                    maxLength={100}
-                    placeholder="e.g. Open appointments"
-                  />
-                </label>
-                <label className="field-label">
-                  Source agency (for government-service answers)
-                  <input
-                    className="field-input mt-1"
-                    name="sourceAgency"
-                    defaultValue={editingFaq?.sourceAgency ?? ""}
-                    maxLength={160}
-                    placeholder="e.g. Department of Immigration and Passports"
-                  />
-                </label>
-                <label className="field-label">
-                  Official source URL
-                  <input
-                    className="field-input mt-1"
-                    type="url"
-                    name="sourceUrl"
-                    defaultValue={editingFaq?.sourceUrl ?? ""}
-                    placeholder="https://..."
-                  />
-                </label>
-                <label className="field-label">
-                  Last reviewed date
-                  <input
-                    className="field-input mt-1"
-                    type="date"
-                    name="lastReviewedAt"
-                    defaultValue={isoDay(editingFaq?.lastReviewedAt ?? null)}
-                  />
-                </label>
-              </div>
-            </fieldset>
 
             <fieldset className="space-y-3 rounded-2xl border border-line bg-frame p-4 sm:p-5">
               <legend className="px-2 text-sm font-bold text-heading">Circumstance & change notice</legend>
@@ -259,7 +266,7 @@ export function HelpManageView({
               </p>
             ) : (
               <ul className="mt-4 divide-y divide-line-item">
-                {faqs.map((faq) => (
+                {faqs.map((faq, index) => (
                   <li key={faq.id} className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -272,13 +279,19 @@ export function HelpManageView({
                         >
                           {faq.status === "PUBLISHED" ? "Published" : "Draft"}
                         </span>
-                        <span className="text-xs text-secondary">{topicLabelMap.get(faq.topic) ?? faq.topic}</span>
-                        {faq.service && (
+                        <span className="text-xs text-secondary">
+                          {faq.topic === "OTHER" && faq.customTopic
+                            ? faq.customTopic
+                            : (topicLabelMap.get(faq.topic) ?? faq.topic)}
+                        </span>
+                        {faq.service ? (
                           <span className="text-xs text-secondary">
                             · {faq.service.name}
                             {faq.service.archived ? " (Withdrawn)" : ""}
                           </span>
-                        )}
+                        ) : faq.customService ? (
+                          <span className="text-xs text-secondary">· {faq.customService}</span>
+                        ) : null}
                       </div>
                       <p className="mt-1.5 text-base font-semibold text-heading">{faq.question}</p>
                       <p className="mt-1 line-clamp-2 text-sm text-notice-ink">{faq.answer}</p>
@@ -289,6 +302,32 @@ export function HelpManageView({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      <form action={moveFaqAction}>
+                        <input type="hidden" name="id" value={faq.id} />
+                        <input type="hidden" name="direction" value="up" />
+                        <button
+                          type="submit"
+                          className="btn btn-secondary btn-sm"
+                          disabled={index === 0}
+                          aria-label="Move FAQ up"
+                          title="Move up"
+                        >
+                          ↑
+                        </button>
+                      </form>
+                      <form action={moveFaqAction}>
+                        <input type="hidden" name="id" value={faq.id} />
+                        <input type="hidden" name="direction" value="down" />
+                        <button
+                          type="submit"
+                          className="btn btn-secondary btn-sm"
+                          disabled={index === faqs.length - 1}
+                          aria-label="Move FAQ down"
+                          title="Move down"
+                        >
+                          ↓
+                        </button>
+                      </form>
                       {faq.status === "PUBLISHED" && (
                         <Link href={`/help#${faq.slug}`} className="btn btn-secondary btn-sm">
                           View

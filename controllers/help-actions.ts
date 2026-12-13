@@ -4,7 +4,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { deleteFaqEntry, saveFaqEntry, setFaqStatus } from "@/models/faq";
+import { deleteFaqEntry, moveFaqOrder, saveFaqEntry, setFaqStatus } from "@/models/faq";
 import { validateFaqInput } from "@/models/faq-rules";
 import { canManageHelpContent } from "@/models/roles";
 import { requireProfile } from "./session";
@@ -22,7 +22,9 @@ export async function saveFaqAction(_prev: DraftState, formData: FormData): Prom
     question: String(formData.get("question") ?? ""),
     answer: String(formData.get("answer") ?? ""),
     topic: String(formData.get("topic") ?? "USING_CITIZENDESK"),
+    customTopic: String(formData.get("customTopic") ?? ""),
     serviceSlug: String(formData.get("serviceSlug") ?? ""),
+    customService: String(formData.get("customService") ?? ""),
     status: String(formData.get("status") ?? "DRAFT"),
     citizendeskPath: String(formData.get("citizendeskPath") ?? ""),
     citizendeskLabel: String(formData.get("citizendeskLabel") ?? ""),
@@ -65,6 +67,19 @@ export async function deleteFaqAction(formData: FormData): Promise<void> {
   if (!id) return;
 
   await deleteFaqEntry(id);
+  revalidatePath("/help");
+  revalidatePath("/help/manage");
+}
+
+export async function moveFaqAction(formData: FormData): Promise<void> {
+  const profile = await requireProfile();
+  if (!canManageHelpContent(profile)) return;
+
+  const id = String(formData.get("id") ?? "").trim();
+  const direction = formData.get("direction") === "up" ? "up" : formData.get("direction") === "down" ? "down" : null;
+  if (!id || !direction) return;
+
+  await moveFaqOrder(id, direction);
   revalidatePath("/help");
   revalidatePath("/help/manage");
 }

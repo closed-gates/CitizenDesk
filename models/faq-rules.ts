@@ -11,7 +11,10 @@ export const FAQ_TOPICS = [
   { value: "APPOINTMENTS_AND_OFFICES", label: "Appointments & offices", description: "Office locator, document visits, and rescheduling." },
   { value: "SCAM_SHIELD_AND_COMPLAINTS", label: "Scam Shield & complaints", description: "Checking official domains, reporting scams, and filing complaints." },
   { value: "GOVERNMENT_SERVICES", label: "Government services", description: "Service rules, eligibility, and agency procedures." },
+  { value: "OTHER", label: "Others", description: "Other topics specified by an administrator." },
 ] as const;
+
+export const OTHER_SERVICE_VALUE = "__OTHER__";
 
 export type FaqTopicValue = (typeof FAQ_TOPICS)[number]["value"];
 
@@ -22,7 +25,9 @@ export type FaqInput = {
   question: string;
   answer: string;
   topic: FaqTopicValue;
+  customTopic: string;
   serviceSlug: string | null;
+  customService: string;
   status: ContentStatus;
   citizendeskPath: string | null;
   citizendeskLabel: string;
@@ -36,7 +41,8 @@ export type FaqInput = {
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export function faqTopicLabel(topic: string): string {
+export function faqTopicLabel(topic: string, customTopic?: string): string {
+  if (topic === "OTHER" && customTopic?.trim()) return customTopic.trim();
   return FAQ_TOPICS.find((t) => t.value === topic)?.label ?? "General";
 }
 
@@ -68,6 +74,11 @@ export function validateFaqInput(raw: Record<string, unknown>):
     return { ok: false, error: "Choose a valid Help Center topic." };
   }
   const topic = topicRaw as FaqTopicValue;
+  const customTopicRaw = typeof raw.customTopic === "string" ? raw.customTopic.trim().slice(0, 120) : "";
+  if (topic === "OTHER" && customTopicRaw.length < 2) {
+    return { ok: false, error: "Please enter a custom topic (at least 2 characters)." };
+  }
+  const customTopic = topic === "OTHER" ? customTopicRaw : "";
 
   const status = raw.status === "PUBLISHED" ? "PUBLISHED" : raw.status === "DRAFT" ? "DRAFT" : null;
   if (!status) {
@@ -75,7 +86,12 @@ export function validateFaqInput(raw: Record<string, unknown>):
   }
 
   const serviceSlugRaw = typeof raw.serviceSlug === "string" ? raw.serviceSlug.trim() : "";
-  const serviceSlug = serviceSlugRaw || null;
+  const customServiceRaw = typeof raw.customService === "string" ? raw.customService.trim().slice(0, 160) : "";
+  if (serviceSlugRaw === OTHER_SERVICE_VALUE && customServiceRaw.length < 2) {
+    return { ok: false, error: "Please enter a custom related service (at least 2 characters)." };
+  }
+  const serviceSlug = serviceSlugRaw && serviceSlugRaw !== OTHER_SERVICE_VALUE ? serviceSlugRaw : null;
+  const customService = serviceSlugRaw === OTHER_SERVICE_VALUE ? customServiceRaw : "";
 
   const pathRaw = typeof raw.citizendeskPath === "string" ? raw.citizendeskPath.trim() : "";
   if (pathRaw && !isSafeInternalPath(pathRaw)) {
@@ -110,7 +126,9 @@ export function validateFaqInput(raw: Record<string, unknown>):
       question,
       answer,
       topic,
+      customTopic,
       serviceSlug,
+      customService,
       status,
       citizendeskPath,
       citizendeskLabel,
