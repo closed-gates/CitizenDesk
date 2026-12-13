@@ -36,10 +36,10 @@ export function FeeCalculatorView({ viewer, schedules, canManage, payments, pend
       {citizen && <section className="panel mt-6 p-5 sm:p-7">
         <h2 className="text-xl font-semibold">Request payment cancellation</h2>
         <p className="mt-1 text-sm text-secondary">A government employee must approve your request before the pending payment is removed.</p>
-        {pendingPayments.length === 0 ? <p className="mt-4 text-sm text-secondary">You have no payments eligible for cancellation.</p> :
+        {pendingPayments.length === 0 ? <p className="mt-4 text-sm text-secondary">You have no pending payments.</p> :
           <ul className="mt-4 divide-y divide-line">{pendingPayments.map(payment => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <Link className="font-semibold text-primary" href={`/fees/payments/${payment.id}`}>
-              {new Intl.NumberFormat("en-BD", { style: "currency", currency: payment.currency }).format(payment.totalCents / 100)} · {payment.serviceNames.join(", ")}{payment.status !== "PENDING" ? " / Checkout ended" : ""}
+              {new Intl.NumberFormat("en-BD", { style: "currency", currency: payment.currency }).format(payment.totalCents / 100)} · {payment.serviceNames.join(", ")}
             </Link>
             {cancellationIds.includes(payment.id) ? <span className="text-sm text-secondary">Awaiting approval</span> : <FeeCancellationForm id={payment.id} />}
           </li>)}</ul>}

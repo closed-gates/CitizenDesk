@@ -29,10 +29,10 @@ export async function createCombinedFeeEstimate(input: FeeSelection, userId: str
       },
       select: { id: true },
     })));
-    const payable = allowTestPayment && combined.currency === "BDT" && combined.total >= 1000 && combined.total <= 50_000_000;
+    const payable = allowTestPayment && combined.currency === "BDT" && combined.total > 0 && combined.total <= 99_999_999;
     const payment = payable ? await tx.feePayment.create({
       data: {
-        userId, currency: combined.currency, totalCents: combined.total, provider: "SSLCOMMERZ",
+        userId, currency: combined.currency, totalCents: combined.total,
         serviceNames: combined.estimates.map(estimate => estimate.service),
         departments: [...new Set(schedules.filter(schedule => input.services.includes(schedule.slug))
           .flatMap(schedule => schedule.department ? [schedule.department] : []))],
