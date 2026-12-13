@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { enqueueNotification } from "@/models/notification-outbox";
+import { notifyInAppOnly } from "@/models/notification-events";
 import { changeQueue } from "@/models/office-queue";
 import { requireProfile } from "./session";
 
@@ -19,13 +19,11 @@ export async function updateQueueAction(_previous: string, data: FormData) {
   revalidatePath("/appointments", "layout");
   revalidatePath("/dashboard");
   if (result.userId && result.message) {
-    await enqueueNotification({
+    await notifyInAppOnly({
       userId: result.userId,
-      channel: "PUSH",
       notificationType: "APPLICATION_STATUS_UPDATE",
       sourceKind: "queue",
       sourceId: `${String(data.get("appointment") ?? "")}:${String(data.get("intent"))}:${Date.now()}`,
-      dueAt: new Date(),
       payload: { title: "Office queue update", body: result.message },
     });
   }

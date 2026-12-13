@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Profile } from "@/models/profile";
-import { AppHeader } from "./app-header";
 import type { InboxItem } from "@/models/in-app-notification";
+import { AppHeader } from "./app-header";
+import { NotificationInboxLink } from "./notification-inbox-link";
 
 function formatWhen(date: Date) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -50,14 +51,23 @@ export function NotificationsInboxView({
           <ul className="panel divide-y divide-line-item">
             {items.map((row) => (
               <li key={row.id}>
-                <Link
-                  href={`/notifications/go/${row.id}`}
-                  className={`block px-5 py-4 hover:bg-hover ${row.read ? "" : "bg-hover/30"}`}
+                <NotificationInboxLink
+                  id={row.id}
+                  className={`block w-full border-l-2 px-5 py-4 text-left hover:bg-hover ${
+                    row.read ? "border-l-transparent bg-frame" : "border-l-primary bg-hover"
+                  }`}
                 >
-                  <p className="font-semibold text-heading">{row.title}</p>
-                  <p className="mt-1 text-sm text-secondary">{row.body}</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className={`font-semibold ${row.read ? "text-secondary" : "text-heading"}`}>{row.title}</p>
+                    {!row.read && (
+                      <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold leading-none text-frame">
+                        New
+                      </span>
+                    )}
+                  </div>
+                  <p className={`mt-1 text-sm ${row.read ? "text-muted" : "text-secondary"}`}>{row.body}</p>
                   <p className="mt-2 text-xs text-muted">{formatWhen(row.createdAt)}</p>
-                </Link>
+                </NotificationInboxLink>
               </li>
             ))}
           </ul>

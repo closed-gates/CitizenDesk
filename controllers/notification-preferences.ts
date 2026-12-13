@@ -26,15 +26,14 @@ export async function loadNotificationPreferencesPage() {
 export async function saveNotificationPreferenceAction(formData: FormData): Promise<void> {
   const profile = await requireProfile();
   if (!canSaveProgress(profile)) return;
-  const quietOn = formData.get("quietEnabled") === "on";
-  const quietStart = Number(formData.get("quietStartHour") ?? 22);
-  const quietEnd = Number(formData.get("quietEndHour") ?? 6);
+  const existing = await getNotificationPreference(profile.userId);
   await upsertNotificationPreference(profile.userId, {
-    pushEnabled: formData.get("pushEnabled") === "on",
+    // Citizen feature is in-app; keep stored push flag unchanged if the form omits it.
+    pushEnabled: formData.has("pushEnabled") ? formData.get("pushEnabled") === "on" : existing.pushEnabled,
     timezone: String(formData.get("timezone") ?? "Asia/Dhaka"),
     sendHour: Number(formData.get("sendHour") ?? 9),
-    quietStartMinute: quietOn ? Math.trunc(quietStart) * 60 : null,
-    quietEndMinute: quietOn ? Math.trunc(quietEnd) * 60 : null,
+    quietStartMinute: null,
+    quietEndMinute: null,
     emailExpiryFallback: formData.get("emailExpiryFallback") === "on",
   });
   revalidatePath("/account");

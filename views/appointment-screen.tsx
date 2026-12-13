@@ -9,22 +9,48 @@ import { CitizenQueue } from "./queue-view";
 const STATUS_LABEL = { SCHEDULED: "Scheduled", CONFIRMED: "Confirmed", DECLINED: "Declined" } as const;
 
 export function AppointmentRescheduleView({ viewer, visit, queue, notice }: Extract<AppointmentPageData, { kind: "citizen" }>) {
+  if (visit.reschedulePending) {
+    return (
+      <div className="page-shell">
+        <AppHeader name={viewer.name} role={viewer.role} current="/appointments" />
+        <main className="page-main">
+          <Link href="/appointments" className="text-sm font-semibold text-primary underline underline-offset-4">← My appointments</Link>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Pending reschedule</h1>
+          <p className="page-lead">
+            {visit.service} at {visit.office}. Bring the original documents to this visit.
+            {" "}{STATUS_LABEL[visit.status]}. Current time: {visit.when}. The office still needs to approve this new time.
+          </p>
+        </main>
+      </div>
+    );
+  }
+
+  const inQueue = queue.tokens.length > 0 || queue.visits.length > 0;
   return (
     <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/appointments" />
       <main className="page-main">
         <Link href="/appointments" className="text-sm font-semibold text-primary underline underline-offset-4">← My appointments</Link>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-          {queue.tokens.length || queue.visits.length ? "Your office visit" : visit.reschedulePending ? "Pending reschedule" : visit.status === "DECLINED" ? "Request another time" : visit.status === "SCHEDULED" ? "Change your request" : "Reschedule"}
+          {inQueue
+            ? "Your office visit"
+            : visit.canMove
+              ? visit.status === "DECLINED"
+                ? "Request another time"
+                : visit.status === "SCHEDULED"
+                  ? "Change your request"
+                  : "Reschedule"
+              : "Your office visit"}
         </h1>
         {notice && <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{notice}</p>}
         <p className="page-lead">
           {visit.service} at {visit.office}. Bring the original documents to this visit. {STATUS_LABEL[visit.status]}. Current time: {visit.when}.
-          {visit.reschedulePending
-            ? " The office still needs to approve this new time."
-            : visit.status === "SCHEDULED" && " The office still needs to approve this time."}
+          {visit.status === "SCHEDULED" && " The office still needs to approve this time."}
           {visit.status === "DECLINED" && visit.reason && <> The office declined it: <span data-no-translate>{visit.reason}</span></>}
         </p>
+        {visit.moveBlocked && (
+          <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{visit.moveBlocked}</p>
+        )}
         {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status" data-no-translate>{visit.note}</p>}
         <CitizenQueue queue={queue} compact />
         {visit.canMove && <AppointmentPicker

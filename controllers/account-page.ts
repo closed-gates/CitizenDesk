@@ -1,6 +1,6 @@
 // CONTROLLER: load the signed-in user's account page.
 import { listProfileOfficeVisits } from "@/models/appointment";
-import { getNotificationPreference, listPushSubscriptions } from "@/models/notification-preference";
+import { getNotificationPreference } from "@/models/notification-preference";
 import { appointmentManageScope, canSaveProgress } from "@/models/roles";
 import { requireProfile } from "./session";
 
@@ -15,8 +15,6 @@ export async function loadAccountPage() {
     notificationSettings: citizen
       ? {
           preference: await getNotificationPreference(profile.userId),
-          subscriptions: await listPushSubscriptions(profile.userId),
-          vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? "",
         }
       : null,
   };

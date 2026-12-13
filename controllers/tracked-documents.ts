@@ -1,63 +1,42 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { calendarDateInZone } from "@/models/notification-rules";
 import {
   createTrackedDocument,
-  deleteTrackedDocument,
-  listTrackedDocuments,
-  renewTrackedDocument,
-  updateTrackedDocument,
+  listTrackableServicesForDocuments,
 } from "@/models/tracked-document";
-import type { DocumentKind } from "@/models/notification-rules";
 import { canSaveProgress } from "@/models/roles";
 import { getSessionProfile, requireProfile } from "./session";
 
 export async function loadTrackedDocumentsPage() {
   const { user, profile } = await getSessionProfile();
-  if (!profile || !canSaveProgress(profile)) return { forbidden: true as const, name: user.name, rows: [] };
-  return { forbidden: false as const, name: user.name, rows: await listTrackedDocuments(user.id) };
-}
-
-function readDoc(formData: FormData) {
+  const services = await listTrackableServicesForDocuments();
+  const today = calendarDateInZone(new Date(), "Asia/Dhaka");
+  if (!profile || !canSaveProgress(profile)) {
+    return { forbidden: true as const, name: user.name, services, today };
+  }
   return {
-    type: String(formData.get("type") ?? "CUSTOM") as DocumentKind,
-    title: String(formData.get("title") ?? ""),
-    reference: String(formData.get("reference") ?? ""),
-    issueOn: String(formData.get("issueOn") ?? ""),
-    expiryOn: String(formData.get("expiryOn") ?? ""),
+    forbidden: false as const,
+    name: user.name,
+    services,
+    today,
   };
 }
 
 export async function createTrackedDocumentAction(formData: FormData): Promise<void> {
   const profile = await requireProfile();
   if (!canSaveProgress(profile)) return;
-  await createTrackedDocument({ userId: profile.userId, ...readDoc(formData) });
+  const result = await createTrackedDocument({
+    userId: profile.userId,
+    serviceSlug: String(formData.get("service") ?? ""),
+    reference: String(formData.get("reference") ?? ""),
+    issueOn: String(formData.get("issueOn") ?? ""),
+    expiryOn: String(formData.get("expiryOn") ?? ""),
+  });
+  if (!result.ok) return;
   revalidatePath("/documents");
   revalidatePath("/dashboard");
-}
-
-export async function updateTrackedDocumentAction(formData: FormData): Promise<void> {
-  const profile = await requireProfile();
-  if (!canSaveProgress(profile)) return;
-  const id = String(formData.get("id") ?? "");
-  await updateTrackedDocument(profile.userId, id, readDoc(formData));
-  revalidatePath("/documents");
-  revalidatePath("/dashboard");
-}
-
-export async function renewTrackedDocumentAction(formData: FormData): Promise<void> {
-  const profile = await requireProfile();
-  if (!canSaveProgress(profile)) return;
-  const id = String(formData.get("id") ?? "");
-  await renewTrackedDocument(profile.userId, id, readDoc(formData));
-  revalidatePath("/documents");
-  revalidatePath("/dashboard");
-}
-
-export async function deleteTrackedDocumentAction(formData: FormData): Promise<void> {
-  const profile = await requireProfile();
-  if (!canSaveProgress(profile)) return;
-  await deleteTrackedDocument(profile.userId, String(formData.get("id") ?? ""));
-  revalidatePath("/documents");
-  revalidatePath("/dashboard");
+  redirect("/dashboard");
 }

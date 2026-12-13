@@ -17,12 +17,13 @@
 
 ## Document types
 
-| Type | Expiry push offsets (days before/after) |
+| Type | Expiry push offsets (days before; Bangladesh practice) |
 | --- | --- |
-| `VEHICLE_FITNESS` | −30, −7, −1, 0, +1, +7 |
-| `TRADE_LICENCE` | same |
-| `PASSPORT` | −270, −180, −30, −7, −1, 0, +1, +7 |
-| `CUSTOM` | −30, −7, −1, 0, +1, +7 |
+| `VEHICLE_FITNESS` | −30, −14, −7, −1 (BRTA renew before expiry) |
+| `TRADE_LICENCE` | −60, −30, −14, −7, −3, −1 (fiscal year / ≥3 working days) |
+| `PASSPORT` | −365, −180, −30, −14, −7, −1 (1-year reissue window + 6-month travel) |
+| `DRIVING_LICENCE` | −60, −30, −14, −7, −1 (BRTA amateur/professional) |
+| `CUSTOM` | −30, −14, −7, −1 |
 
 Renewal creates a new document cycle id and **cancels** pending notifications for the old cycle.
 

@@ -8,6 +8,7 @@ import { saveDraftAction } from "@/controllers/form-actions";
 import type { DraftState } from "@/controllers/types";
 import type { UploadedDocument } from "@/models/application-document";
 import type { DraftValues, Field, FormDefinition } from "@/models/application-form";
+import type { Status as ApplicationStatus } from "@/models/application-workflow";
 import { DocumentUploads } from "./document-uploads";
 import type { VaultDocumentView } from "@/models/vault";
 
@@ -25,6 +26,7 @@ export function ApplicationForm({
   uploads,
   vaultDocuments = [],
   resubmit = false,
+  status = null,
 }: {
   form: FormDefinition;
   editable: boolean;
@@ -32,6 +34,7 @@ export function ApplicationForm({
   uploads: UploadedDocument[];
   vaultDocuments?: VaultDocumentView[];
   resubmit?: boolean; // after a rejection
+  status?: ApplicationStatus | null;
 }) {
   const [values, setValues] = useState<DraftValues>(initial);
   const [state, formAction, pending] = useActionState<DraftState, FormData>(saveDraftAction, null);
@@ -89,34 +92,39 @@ export function ApplicationForm({
 
       <div className="panel sticky bottom-4 space-y-3 p-4 print:hidden">
         {editable && <Result state={state} />}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {editable && (
-            <>
-              <button
-                type="submit"
-                form="application-form"
-                name="intent"
-                value="submit"
-                disabled={pending}
-                className="btn btn-primary"
-              >
-                {pending ? "Working…" : resubmit ? "Submit again for review" : "Submit for review"}
-              </button>
-              <button
-                type="submit"
-                form="application-form"
-                name="intent"
-                value="save"
-                disabled={pending}
-                className="btn btn-secondary"
-              >
-                Save draft
-              </button>
-            </>
+        <div className="flex flex-col items-start gap-2">
+          {!editable && status === "SUBMITTED" && (
+            <p className="text-base font-semibold text-ink" role="status">The form has been submitted</p>
           )}
-          <button type="button" onClick={() => window.print()} className="btn btn-secondary">
-            Print
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {editable && (
+              <>
+                <button
+                  type="submit"
+                  form="application-form"
+                  name="intent"
+                  value="submit"
+                  disabled={pending}
+                  className="btn btn-primary"
+                >
+                  {pending ? "Working…" : resubmit ? "Submit again for review" : "Submit for review"}
+                </button>
+                <button
+                  type="submit"
+                  form="application-form"
+                  name="intent"
+                  value="save"
+                  disabled={pending}
+                  className="btn btn-secondary"
+                >
+                  Save draft
+                </button>
+              </>
+            )}
+            <button type="button" onClick={() => window.print()} className="btn btn-secondary">
+              Print
+            </button>
+          </div>
         </div>
       </div>
     </div>

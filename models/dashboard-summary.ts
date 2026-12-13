@@ -123,12 +123,15 @@ export function calendarParts(isoDate: string): { month: string; day: string } {
   };
 }
 
-export function renewalOverview(documents: { id: string; title: string; expiryOn: Date }[], today: string) {
+export function renewalOverview(
+  documents: { id: string; title: string; expiryOn: Date; serviceSlug?: string | null }[],
+  today: string,
+) {
   const todayUtc = Date.parse(today + "T00:00:00Z");
-  const ordered = documents.map(({ id, title, expiryOn }) => {
+  const ordered = documents.map(({ id, title, expiryOn, serviceSlug }) => {
     const date = expiryOn.toISOString().slice(0, 10);
     const daysUntil = (Date.parse(date + "T00:00:00Z") - todayUtc) / 86_400_000;
-    return { id, title, expiryOn: date, daysUntil };
+    return { id, title, expiryOn: date, daysUntil, serviceSlug: serviceSlug ?? null };
   }).sort((left, right) => left.daysUntil - right.daysUntil || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
 
   return {

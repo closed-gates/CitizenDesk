@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applicationAllowsVisit, buildVisitDays, chooseVisitSlot, citizenRescheduleOutcome, dayBefore, declineReason, earliestOpenSlot, formatSlotLabel, heldSlotOpen, slotsForHours } from "./appointment-rules.ts";
+import {
+  applicationAllowsVisit,
+  buildVisitDays,
+  chooseVisitSlot,
+  citizenMayChangeVisit,
+  citizenRescheduleBlockedReason,
+  citizenRescheduleOutcome,
+  dayBefore,
+  declineReason,
+  earliestOpenSlot,
+  formatSlotLabel,
+  heldSlotOpen,
+  slotsForHours,
+} from "./appointment-rules.ts";
 
 const hours = { sun: "", mon: "9:00 AM - 11:00 AM", tue: "09:00-11:00", wed: "", thu: "", fri: "Closed", sat: "" };
 
@@ -67,6 +80,40 @@ test("changing the time of an existing visit waits for the office", () => {
   assert.deepEqual(citizenRescheduleOutcome({ status: "CONFIRMED", reschedulePending: false, timeChanged: true }), { status: "SCHEDULED", reschedulePending: true });
   assert.deepEqual(citizenRescheduleOutcome({ status: "SCHEDULED", reschedulePending: true, timeChanged: false }), { status: "SCHEDULED", reschedulePending: true });
   assert.deepEqual(citizenRescheduleOutcome({ status: "DECLINED", reschedulePending: false, timeChanged: true }), { status: "SCHEDULED", reschedulePending: true });
+});
+
+test("a citizen may change a visit only once before office review", () => {
+  assert.equal(
+    citizenMayChangeVisit({
+      reschedulePending: false,
+      citizenRescheduleUsed: false,
+      applicationOk: true,
+      queueLocked: false,
+    }),
+    true,
+  );
+  assert.equal(
+    citizenMayChangeVisit({
+      reschedulePending: true,
+      citizenRescheduleUsed: true,
+      applicationOk: true,
+      queueLocked: false,
+    }),
+    false,
+  );
+  assert.equal(
+    citizenMayChangeVisit({
+      reschedulePending: false,
+      citizenRescheduleUsed: true,
+      applicationOk: true,
+      queueLocked: false,
+    }),
+    false,
+  );
+  assert.match(
+    citizenRescheduleBlockedReason({ reschedulePending: true, citizenRescheduleUsed: true }) ?? "",
+    /waiting for the office/i,
+  );
 });
 
 test("a submitted form takes the earliest open time for the original documents", () => {

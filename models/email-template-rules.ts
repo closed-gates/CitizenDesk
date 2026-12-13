@@ -14,6 +14,7 @@ export const TEMPLATE_PLACEHOLDERS: Record<TemplateKey, readonly string[]> = {
   APPOINTMENT_CANCELLED: ["user_name", "service_name", "appointment_date", "appointment_time", "office_name"],
   APPOINTMENT_REMINDER_24H: ["user_name", "service_name", "appointment_date", "appointment_time", "office_name"],
   APPOINTMENT_REMINDER_2H: ["user_name", "service_name", "appointment_date", "appointment_time", "office_name"],
+  APPOINTMENT_REMINDER_DAY_BEFORE: ["user_name", "service_name", "appointment_date", "appointment_time", "office_name"],
   DOCUMENT_EXPIRY_FALLBACK: ["user_name", "document_type", "expiry_date", "reference_masked"],
 };
 
@@ -29,12 +30,12 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, { subject: string; bodyHtml:
   APPOINTMENT_CONFIRMED: {
     subject: "Appointment confirmed — {{appointment_date}}",
     bodyHtml:
-      "<p>Hello {{user_name}},</p><p>Your visit for {{service_name}} is confirmed on {{appointment_date}} at {{appointment_time}} ({{office_name}}).</p>",
+      "<p>Hello {{user_name}},</p><p>Your office visit for {{service_name}} is confirmed on {{appointment_date}} at {{appointment_time}} ({{office_name}}). Bring your original documents for biometrics or verification.</p>",
   },
   APPOINTMENT_RESCHEDULED: {
     subject: "Appointment rescheduled — {{appointment_date}}",
     bodyHtml:
-      "<p>Hello {{user_name}},</p><p>Your visit for {{service_name}} was moved to {{appointment_date}} at {{appointment_time}} ({{office_name}}).</p>",
+      "<p>Hello {{user_name}},</p><p>Your office visit for {{service_name}} was moved to {{appointment_date}} at {{appointment_time}} ({{office_name}}). Bring your original documents.</p>",
   },
   APPOINTMENT_CANCELLED: {
     subject: "Appointment cancelled — {{service_name}}",
@@ -42,19 +43,24 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, { subject: string; bodyHtml:
       "<p>Hello {{user_name}},</p><p>Your visit for {{service_name}} at {{office_name}} on {{appointment_date}} at {{appointment_time}} was cancelled.</p>",
   },
   APPOINTMENT_REMINDER_24H: {
-    subject: "Reminder: visit tomorrow — {{service_name}}",
+    subject: "Reminder: office visit in 24 hours — {{service_name}}",
     bodyHtml:
-      "<p>Hello {{user_name}},</p><p>Reminder: {{service_name}} at {{office_name}} on {{appointment_date}} at {{appointment_time}} (about 24 hours).</p>",
+      "<p>Hello {{user_name}},</p><p>Reminder: your office visit for {{service_name}} is at {{office_name}} on {{appointment_date}} at {{appointment_time}} (about 24 hours). Bring your original documents for biometrics or verification.</p>",
   },
   APPOINTMENT_REMINDER_2H: {
-    subject: "Reminder: visit in 2 hours — {{service_name}}",
+    subject: "Reminder: office visit in 2 hours — {{service_name}}",
     bodyHtml:
-      "<p>Hello {{user_name}},</p><p>Reminder: {{service_name}} at {{office_name}} on {{appointment_date}} at {{appointment_time}}.</p>",
+      "<p>Hello {{user_name}},</p><p>Reminder: your office visit for {{service_name}} is at {{office_name}} on {{appointment_date}} at {{appointment_time}}. Bring your original documents.</p>",
+  },
+  APPOINTMENT_REMINDER_DAY_BEFORE: {
+    subject: "Reminder: office visit tomorrow — {{service_name}}",
+    bodyHtml:
+      "<p>Hello {{user_name}},</p><p>Reminder: your office visit for {{service_name}} is tomorrow at {{office_name}} on {{appointment_date}} at {{appointment_time}}. Bring your original documents for biometrics or verification.</p>",
   },
   DOCUMENT_EXPIRY_FALLBACK: {
-    subject: "{{document_type}} expiry — {{expiry_date}}",
+    subject: "Renew your {{document_type}} — expires {{expiry_date}}",
     bodyHtml:
-      "<p>Hello {{user_name}},</p><p>Your {{document_type}} ({{reference_masked}}) expires on {{expiry_date}}.</p>",
+      "<p>Hello {{user_name}},</p><p>Your {{document_type}} ({{reference_masked}}) expires on {{expiry_date}}. Renew it before it expires.</p>",
   },
 };
 
