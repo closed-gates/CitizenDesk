@@ -12,7 +12,10 @@ import {
   greetingForHour,
   hourInDhaka,
   initialsFromName,
+  renewalOverview,
 } from "@/models/dashboard-summary";
+import { todayInDhaka } from "@/models/application-workflow";
+import { listTrackedDocuments } from "@/models/tracked-document";
 import { listForms } from "@/models/service-form";
 import { getAdminOverview } from "@/models/profile";
 import { listDepartmentUsage, listDepartments } from "@/models/department-record";
@@ -101,7 +104,10 @@ export async function loadDashboard() {
     ? (await listMyComplaints(user.id)).filter((row) => !["RESOLVED", "REJECTED", "WITHDRAWN"].includes(row.status))
         .length
     : null;
-  const savedChecklists = citizen ? await listSavedChecklists(user.id) : [];
+  const [savedChecklists, trackedDocuments] = citizen
+    ? await Promise.all([listSavedChecklists(user.id), listTrackedDocuments(user.id)])
+    : [[], []];
+  const renewals = renewalOverview(trackedDocuments, todayInDhaka());
 
   return {
     name: user.name,
@@ -119,6 +125,7 @@ export async function loadDashboard() {
       : null,
     departments: !profile ? await listDepartments() : [],
     savedChecklists,
+    renewals,
     savedWalkthroughs: walkthroughs.flatMap(({ service, completedStepKeys, updatedAt }) => {
       const steps = guideSteps.get(service.slug);
       if (!steps) return [];

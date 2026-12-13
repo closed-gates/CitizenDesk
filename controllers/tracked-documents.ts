@@ -33,6 +33,7 @@ export async function createTrackedDocumentAction(formData: FormData): Promise<v
   if (!canSaveProgress(profile)) return;
   await createTrackedDocument({ userId: profile.userId, ...readDoc(formData) });
   revalidatePath("/documents");
+  revalidatePath("/dashboard");
 }
 
 export async function updateTrackedDocumentAction(formData: FormData): Promise<void> {
@@ -41,6 +42,7 @@ export async function updateTrackedDocumentAction(formData: FormData): Promise<v
   const id = String(formData.get("id") ?? "");
   await updateTrackedDocument(profile.userId, id, readDoc(formData));
   revalidatePath("/documents");
+  revalidatePath("/dashboard");
 }
 
 export async function renewTrackedDocumentAction(formData: FormData): Promise<void> {
@@ -49,6 +51,7 @@ export async function renewTrackedDocumentAction(formData: FormData): Promise<vo
   const id = String(formData.get("id") ?? "");
   await renewTrackedDocument(profile.userId, id, readDoc(formData));
   revalidatePath("/documents");
+  revalidatePath("/dashboard");
 }
 
 export async function deleteTrackedDocumentAction(formData: FormData): Promise<void> {
@@ -56,4 +59,5 @@ export async function deleteTrackedDocumentAction(formData: FormData): Promise<v
   if (!canSaveProgress(profile)) return;
   await deleteTrackedDocument(profile.userId, String(formData.get("id") ?? ""));
   revalidatePath("/documents");
+  revalidatePath("/dashboard");
 }

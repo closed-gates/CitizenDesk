@@ -80,7 +80,7 @@ export function TrackedDocumentsView({
           ) : (
             <ul className="mt-4 space-y-4">
               {rows.map((row) => (
-                <li key={row.id} className="rounded-2xl border border-line p-4">
+                <li key={row.id} id={`document-${row.id}`} className="scroll-mt-24 rounded-2xl border border-line p-4">
                   <p className="font-semibold text-heading">
                     {row.title} <span className="text-sm font-normal text-secondary">({row.type})</span>
                   </p>

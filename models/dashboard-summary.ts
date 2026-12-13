@@ -122,3 +122,17 @@ export function calendarParts(isoDate: string): { month: string; day: string } {
     day: new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" }).format(date),
   };
 }
+
+export function renewalOverview(documents: { id: string; title: string; expiryOn: Date }[], today: string) {
+  const todayUtc = Date.parse(today + "T00:00:00Z");
+  const ordered = documents.map(({ id, title, expiryOn }) => {
+    const date = expiryOn.toISOString().slice(0, 10);
+    const daysUntil = (Date.parse(date + "T00:00:00Z") - todayUtc) / 86_400_000;
+    return { id, title, expiryOn: date, daysUntil };
+  }).sort((left, right) => left.daysUntil - right.daysUntil || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
+
+  return {
+    overdue: ordered.filter(document => document.daysUntil < 0).length,
+    upcoming: ordered.filter(document => document.daysUntil >= 0).slice(0, 5),
+  };
+}
