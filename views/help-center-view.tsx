@@ -6,6 +6,32 @@ import { AppHeader, PublicHeader } from "./app-header";
 const formatDate = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(date);
 
+const URL_RE = /(https?:\/\/[^\s<>"']+)/g;
+
+function renderAnswerWithLinks(answer: string) {
+  const parts = answer.split(URL_RE);
+  return parts.map((part, index) => {
+    if (!part.startsWith("http://") && !part.startsWith("https://")) {
+      return <span key={index}>{part}</span>;
+    }
+    const cleanUrl = part.replace(/[.,;!?)]+$/, "");
+    const trailing = part.slice(cleanUrl.length);
+    return (
+      <span key={index}>
+        <a
+          href={cleanUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-primary underline underline-offset-4 break-all"
+        >
+          {cleanUrl}
+        </a>
+        {trailing}
+      </span>
+    );
+  });
+}
+
 export function HelpCenterView({
   viewer,
   canManage,
@@ -91,7 +117,9 @@ export function HelpCenterView({
                   </summary>
 
                   <div className="border-t border-line-item px-5 pt-4 pb-5 sm:px-6 sm:pb-6">
-                    <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{faq.answer}</p>
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-ink">
+                      {renderAnswerWithLinks(faq.answer)}
+                    </p>
 
                     {faq.dependsOnCircumstances && (
                       <div className="mt-4 rounded-xl border border-line-protect bg-notice px-4 py-3 text-sm text-notice-ink">
@@ -113,14 +141,16 @@ export function HelpCenterView({
                             {faq.citizendeskLabel || `Open ${faq.citizendeskPath}`} →
                           </Link>
                         )}
-                        {faq.service && !faq.service.archived && (
+                        {faq.service && !faq.service.archived ? (
                           <Link
                             href={`/directory/${faq.service.slug}`}
                             className="font-semibold text-primary underline underline-offset-4"
                           >
                             View service details →
                           </Link>
-                        )}
+                        ) : faq.customService ? (
+                          <span>Service: {faq.customService}</span>
+                        ) : null}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3">

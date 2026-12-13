@@ -599,6 +599,7 @@ enum FaqTopic {
   APPOINTMENTS_AND_OFFICES
   SCAM_SHIELD_AND_COMPLAINTS
   GOVERNMENT_SERVICES
+  OTHER
 }
 
 model FormGuide {
@@ -630,8 +631,10 @@ model FaqEntry {
   question               String
   answer                 String
   topic                  FaqTopic      @default(USING_CITIZENDESK)
+  customTopic            String        @default("")
   serviceSlug            String?
   service                Service?      @relation(fields: [serviceSlug], references: [slug], onDelete: SetNull)
+  customService          String        @default("")
   status                 ContentStatus @default(DRAFT)
   citizendeskPath        String?
   citizendeskLabel       String        @default("")

@@ -55,4 +55,43 @@ test("validateFaqInput rejects unsafe internal links, invalid topics, and bad so
   assert.equal(badTopic.ok, false);
 
   assert.equal(faqTopicLabel("FEES_AND_PAYMENTS"), "Fees & payments");
+  assert.equal(faqTopicLabel("OTHER", "Tax exemptions"), "Tax exemptions");
+});
+
+test("validateFaqInput supports Others topic and Others related service with manual text", () => {
+  const valid = validateFaqInput({
+    question: "How do I apply for a special exemption?",
+    answer: "Submit your supporting letter at the regional office.",
+    topic: "OTHER",
+    customTopic: "Special exemptions",
+    serviceSlug: "__OTHER__",
+    customService: "Regional Exemption Desk",
+    status: "DRAFT",
+  });
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.equal(valid.data.topic, "OTHER");
+    assert.equal(valid.data.customTopic, "Special exemptions");
+    assert.equal(valid.data.serviceSlug, null);
+    assert.equal(valid.data.customService, "Regional Exemption Desk");
+  }
+
+  const missingTopic = validateFaqInput({
+    question: "How do I apply for a special exemption?",
+    answer: "Submit your supporting letter at the regional office.",
+    topic: "OTHER",
+    customTopic: " ",
+    status: "DRAFT",
+  });
+  assert.equal(missingTopic.ok, false);
+
+  const missingService = validateFaqInput({
+    question: "How do I apply for a special exemption?",
+    answer: "Submit your supporting letter at the regional office.",
+    topic: "USING_CITIZENDESK",
+    serviceSlug: "__OTHER__",
+    customService: "",
+    status: "DRAFT",
+  });
+  assert.equal(missingService.ok, false);
 });

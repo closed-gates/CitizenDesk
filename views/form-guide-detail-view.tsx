@@ -64,7 +64,7 @@ export function FormGuideDetailView({ viewer, canManage, guide }: FormGuideDetai
                 remains available for reference.
               </p>
             </section>
-          ) : (
+          ) : viewer?.role !== "ADMIN" ? (
             <section className="panel mt-6 p-5 print:hidden">
               <h2 className="text-base font-semibold text-heading">Related service and tools</h2>
               <p className="mt-1 text-sm text-secondary">
@@ -90,7 +90,7 @@ export function FormGuideDetailView({ viewer, canManage, guide }: FormGuideDetai
                 </Link>
               </div>
             </section>
-          )
+          ) : null
         ) : guide.serviceSlug === null ? (
           <section className="mt-6 rounded-2xl border border-line bg-frame p-4 text-sm text-secondary print:hidden">
             This guide is not linked to an active CitizenDesk application form.{" "}
@@ -127,10 +127,17 @@ export function FormGuideDetailView({ viewer, canManage, guide }: FormGuideDetai
                 {guide.blankFormNote && <p className="text-xs text-secondary">{guide.blankFormNote}</p>}
               </div>
             ) : (
-              <p className="mt-2 text-sm text-secondary">
-                No official blank form file is linked for this service yet. Check the official source link or apply
-                through the service’s portal.
-              </p>
+              <div className="mt-2 space-y-3">
+                <p className="text-sm text-secondary">
+                  No official blank form file is linked for this service yet. Check the official source link or apply
+                  through the service’s portal.
+                </p>
+                {serviceActive && guide.service?.hasForm && (
+                  <Link href={`/forms/${guide.service.slug}`} className="btn btn-primary btn-sm print:hidden">
+                    Open Form
+                  </Link>
+                )}
+              </div>
             )}
           </section>
 
@@ -188,14 +195,14 @@ export function FormGuideDetailView({ viewer, canManage, guide }: FormGuideDetai
 
         {/* Explanatory sample form notice */}
         <section aria-labelledby="sample-form-heading" className="mt-8">
-          <div className="rounded-2xl border border-line-protect bg-notice p-4 sm:p-5">
-            <p className="text-xs font-bold uppercase tracking-wider text-selected">
+          <div className="rounded-2xl border border-danger/30 bg-danger-surface p-4 sm:p-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-danger">
               Explanatory example only — not an official government form
             </p>
-            <h2 id="sample-form-heading" className="mt-1 text-xl font-bold text-heading">
+            <h2 id="sample-form-heading" className="mt-1 text-xl font-bold text-danger">
               Annotated sample form fields
             </h2>
-            <p className="mt-1 text-sm text-notice-ink">
+            <p className="mt-1 text-sm text-ink">
               Use the notes below to understand what each field asks for and avoid common errors. Sample entries are
               illustrative examples only—always enter your own accurate details on the official or CitizenDesk form.
             </p>

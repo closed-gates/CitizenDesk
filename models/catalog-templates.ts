@@ -38,7 +38,7 @@ const templates: Template[] = [
     slug: "vehicle-registration", title: "Motor vehicle registration (Form 17)",
     department: "Bangladesh Road Transport Authority (BRTA)",
     summary: "Complete the owner and vehicle particulars. Attach Form 17 with the technical and dealer sections.",
-    source: { label: "BRTA Form 17", url: "https://file-khulna.portal.gov.bd/uploads/e4207ee9-1ed5-4293-ba0b-1fc3ba270eec/659/e6d/b0b/659e6db0bde3c303858563.pdf" },
+    source: { label: "BRTA Form 17", url: "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-brta/2024/12/d4bc1c3b395d434f87240284abeb807a.pdf" },
     fields: [
       { key: "ownerName", label: "Owner name", type: "text", required: true },
       { key: "ownerAddress", label: "Owner address", type: "textarea", required: true },
