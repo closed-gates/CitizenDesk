@@ -128,8 +128,8 @@ export function FeeCalculatorForm({ schedules }: { schedules: FeeServiceOption[]
             {estimate.sample ? "Sample rates. " : ""}Working days exclude Fridays and Saturdays. Public holidays and office delays can change these estimates.
           </p>
           {estimate.paymentId && <div className="mt-5 space-y-2">
-            <p className="text-sm text-secondary">Stripe test mode. No money will be charged.</p>
-            <FeeCheckoutButton key={estimate.paymentId} id={estimate.paymentId} label="Pay fees with Stripe (test)" />
+            <p className="text-sm text-secondary">SSLCOMMERZ sandbox. Use test payment details.</p>
+            <FeeCheckoutButton key={estimate.paymentId} id={estimate.paymentId} collectBilling label="Pay fees with SSLCOMMERZ (test)" />
           </div>}
           <Link href="/dashboard" className="btn btn-primary mt-5 w-full">Return to dashboard →</Link>
           <button type="button" onClick={() => setShowResult(false)} className="btn btn-secondary mt-3 w-full">← Change my details</button>
