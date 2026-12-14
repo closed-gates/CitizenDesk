@@ -32,9 +32,12 @@ export type LookupState = {
 
 export async function checkSourceAction(_prev: LookupState, formData: FormData): Promise<LookupState> {
   const profile = await requireProfile();
-  if (!canUseScamShield(profile)) return { error: "Sign in to check a website, email, or phone number." };
+  if (!canUseScamShield(profile)) return { error: "Sign in to check a website or domain." };
   const result = await runDomainLookup(profile.userId, String(formData.get("query") ?? ""));
   if (!result.ok) return { error: result.error };
+  if (result.data.kind !== "DOMAIN") {
+    return { error: "Enter a website or domain, for example epassport.gov.bd." };
+  }
   return {
     savedAt: new Date().toISOString(),
     verdict: result.data.verdict,

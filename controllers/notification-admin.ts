@@ -13,7 +13,6 @@ import {
 } from "@/models/email-template";
 import type { TemplateKey } from "@/models/email-template-rules";
 import { TEMPLATE_PLACEHOLDERS } from "@/models/email-template-rules";
-import { listUpcomingAndFailed, retryOutbox } from "@/models/notification-outbox";
 import { isActiveAdmin } from "@/models/roles";
 import { requireProfile } from "./session";
 
@@ -30,7 +29,6 @@ export async function loadNotificationAdminPage() {
     name: profile.name,
     email: profile.email,
     templates: await listEmailTemplates(),
-    outbox: await listUpcomingAndFailed(80),
   };
 }
 
@@ -141,10 +139,4 @@ export async function sendTestEmailTemplateAction(formData: FormData): Promise<v
     idempotencyKey: `test:${key}:${profile.userId}:${Date.now()}`,
   });
   if (!result.ok) throw new Error(result.error);
-}
-
-export async function retryNotificationAction(formData: FormData): Promise<void> {
-  await requireAdmin();
-  await retryOutbox(String(formData.get("id") ?? ""));
-  revalidatePath("/notifications/admin");
 }

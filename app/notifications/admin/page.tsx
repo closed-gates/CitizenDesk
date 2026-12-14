@@ -7,5 +7,5 @@ export const instant = false;
 
 export default async function NotificationAdminPage() {
   const data = await loadNotificationAdminPage();
-  return <NotificationAdminView name={data.name} templates={data.templates} outbox={data.outbox} />;
+  return <NotificationAdminView name={data.name} templates={data.templates} />;
 }
