@@ -1,6 +1,7 @@
 // Infrastructure: Web Push sender. Secrets only from env.
 
-import webpush from "web-push";
+// FIXED: Use the namespace import for web-push interop.
+import * as webpush from "web-push";
 import type { ChannelResult, NotificationChannel, PushSendInput } from "./channel";
 
 export function createWebPushChannel(deps: {
