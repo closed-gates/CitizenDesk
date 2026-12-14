@@ -20,6 +20,7 @@
     "db:seed": "node scripts/seed-dev.mjs",
     "demo:queue": "node scripts/demo-office-queue.mjs",
     "demo:documents": "node scripts/demo-document-reminders.mjs",
+    "demo:walkthroughs": "node scripts/seed-walkthroughs.mjs",
     "notify:tick": "node scripts/notify-tick.mjs"
   },
   "dependencies": {
