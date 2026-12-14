@@ -1,7 +1,7 @@
 "use client";
 // VIEW: pick an open office time, then confirm the change before it is saved.
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useMemo, useState } from "react";
 import { bookAppointmentAction, rescheduleAppointmentAction, staffRescheduleAction } from "@/controllers/appointment-actions";
 import type { VisitDay } from "@/models/appointment-rules";
 
@@ -30,9 +30,12 @@ export function AppointmentPicker({
   const [remind, setRemind] = useState(current?.remind ?? true);
   const [confirming, setConfirming] = useState(false);
 
+  const months = useMemo(() => (office ? groupMonths(office.days) : []), [office]);
+  const [monthIndex, setMonthIndex] = useState(0);
+  const visibleMonth = months[Math.min(monthIndex, Math.max(0, months.length - 1))];
+
   const day = office?.days.find((item) => item.date === date);
   const slot = day?.slots.find((item) => item.start === start);
-  const weeks = office ? chunkWeeks(office.days) : [];
 
   function pickDay(next: string) {
     setDate(next);
@@ -60,7 +63,7 @@ export function AppointmentPicker({
       {offices.length > 1 && (
         <label className="field-label">
           Office
-          <select className="field-input" value={officeId} onChange={(event) => { setOfficeId(event.target.value); setDate(""); setStart(""); setConfirming(false); }}>
+          <select className="field-input" value={officeId} onChange={(event) => { setOfficeId(event.target.value); setDate(""); setStart(""); setConfirming(false); setMonthIndex(0); }}>
             {offices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
@@ -68,33 +71,61 @@ export function AppointmentPicker({
       {offices.length === 1 && <p className="text-sm text-secondary">{office.address ? `${office.name}. ${office.address}` : office.name}</p>}
 
       <section className="panel p-5 sm:p-6">
-        <h2 className="text-lg font-semibold">Choose a day</h2>
-        <p className="mt-1 text-sm text-secondary">Closed days, holidays, and days with no free time cannot be selected.</p>
-        <div className="mt-4 space-y-2">
-          <div className="grid grid-cols-7 gap-1 text-center text-[10px] uppercase text-secondary">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((name) => <span key={name}>{name}</span>)}
-          </div>
-          {weeks.map((week) => (
-            <div key={week.find((item) => item)?.date ?? "pad"} className="grid grid-cols-7 gap-1">
-              {week.map((item, index) => {
-                if (!item) return <span key={`empty-${index}`} />;
-                const open = item.slots.some((choice) => !choice.full);
-                const selected = item.date === date;
-                return (
-                  <button
-                    key={item.date}
-                    type="button"
-                    disabled={!open}
-                    onClick={() => pickDay(item.date)}
-                    className={`rounded-lg px-1 py-2 text-center text-sm ${selected ? "bg-primary font-semibold text-white" : open ? "bg-selected-surface text-ink" : "text-muted"} disabled:cursor-not-allowed`}
-                  >
-                    {Number(item.date.slice(8))}
-                  </button>
-                );
-              })}
+        <h2 className="text-lg font-semibold">{mode === "staff" ? "Yearly calendar" : "Choose a day"}</h2>
+        <p className="mt-1 text-sm text-secondary">
+          {mode === "staff"
+            ? "Pick any open day in the next year. Closed days, holidays, and full days stay disabled."
+            : "Closed days, holidays, and days with no free time cannot be selected."}
+        </p>
+
+        {visibleMonth && (
+          <div className="mt-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={monthIndex <= 0}
+                onClick={() => setMonthIndex((index) => Math.max(0, index - 1))}
+              >
+                Previous month
+              </button>
+              <p className="text-base font-semibold text-ink">{visibleMonth.label}</p>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={monthIndex >= months.length - 1}
+                onClick={() => setMonthIndex((index) => Math.min(months.length - 1, index + 1))}
+              >
+                Next month
+              </button>
             </div>
-          ))}
-        </div>
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] uppercase text-secondary">
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((name) => <span key={name}>{name}</span>)}
+            </div>
+            <div className="mt-2 space-y-1">
+              {visibleMonth.weeks.map((week, weekIndex) => (
+                <div key={`${visibleMonth.key}-${weekIndex}`} className="grid grid-cols-7 gap-1">
+                  {week.map((item, index) => {
+                    if (!item) return <span key={`empty-${weekIndex}-${index}`} />;
+                    const open = item.slots.some((choice) => !choice.full);
+                    const selected = item.date === date;
+                    return (
+                      <button
+                        key={item.date}
+                        type="button"
+                        disabled={!open}
+                        onClick={() => pickDay(item.date)}
+                        className={`rounded-lg px-1 py-2 text-center text-sm ${selected ? "bg-primary font-semibold text-white" : open ? "bg-selected-surface text-ink" : "text-muted"} disabled:cursor-not-allowed`}
+                      >
+                        {Number(item.date.slice(8))}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {day && (
@@ -170,16 +201,25 @@ export function AppointmentPicker({
   );
 }
 
-function chunkWeeks(days: VisitDay[]) {
-  const first = new Date(`${days[0].date}T00:00:00Z`).getUTCDay();
-  const padded: (VisitDay | null)[] = [...Array(first).fill(null), ...days];
-  const weeks: (VisitDay | null)[][] = [];
-  for (let index = 0; index < padded.length; index += 7) {
-    const week = padded.slice(index, index + 7);
-    while (week.length < 7) week.push(null);
-    weeks.push(week);
+function groupMonths(days: VisitDay[]) {
+  const byMonth = new Map<string, VisitDay[]>();
+  for (const day of days) {
+    const key = day.date.slice(0, 7);
+    const list = byMonth.get(key) ?? [];
+    list.push(day);
+    byMonth.set(key, list);
   }
-  return weeks;
+  return [...byMonth.entries()].map(([key, monthDays]) => {
+    const first = new Date(`${key}-01T00:00:00Z`);
+    const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(first);
+    const weekdayPad = first.getUTCDay();
+    const missingLead = Number(monthDays[0]?.date.slice(8) ?? "1") - 1;
+    const cells: (VisitDay | null)[] = [...Array(weekdayPad + missingLead).fill(null), ...monthDays];
+    while (cells.length % 7 !== 0) cells.push(null);
+    const weeks: (VisitDay | null)[][] = [];
+    for (let index = 0; index < cells.length; index += 7) weeks.push(cells.slice(index, index + 7));
+    return { key, label, weeks };
+  });
 }
 
 function longDate(iso: string) {

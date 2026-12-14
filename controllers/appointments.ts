@@ -50,10 +50,9 @@ export async function loadAppointmentPage(id: string, params: Promise<{ notice?:
 
 function appointmentNotice(notice?: string) {
   if (notice === "booked") return "Your visit request was sent to the office.";
-  if (notice === "moved") return "The visit was moved and the previous time is free again.";
+  if (notice === "moved" || notice === "rescheduled" || notice === "updated") return "Reschedule done.";
   if (notice === "approved") return "The visit is approved.";
   if (notice === "declined") return "The visit was declined and that time is free again.";
-  if (notice === "updated") return "The visit time stayed the same. The note and reminder were saved.";
   if (notice === "pending") return "Your new time is a pending reschedule. The office still needs to approve it.";
   if (!notice || notice.length > 240) return null;
   return notice;

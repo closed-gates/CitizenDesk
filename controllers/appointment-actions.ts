@@ -151,31 +151,30 @@ export async function staffRescheduleAction(_previous: string, data: FormData): 
   );
   if (!saved.ok) return saved.error;
   const fields = await appointmentNotifyFields(id);
-  if (fields && !saved.unchanged) {
-    await notifyAppointmentLifecycle({
-      userId: fields.userId,
-      appointmentId: fields.appointmentId,
-      kind: "APPOINTMENT_RESCHEDULED",
-      serviceName: fields.serviceName,
-      officeName: fields.officeName,
-      visitOn: fields.visitOn,
-      slotStart: fields.slotStart,
-      remind: fields.remind,
-    });
-  } else if (fields) {
-    await notifyAppointmentLifecycle({
-      userId: fields.userId,
-      appointmentId: fields.appointmentId,
-      kind: "APPOINTMENT_CONFIRMED",
-      serviceName: fields.serviceName,
-      officeName: fields.officeName,
-      visitOn: fields.visitOn,
-      slotStart: fields.slotStart,
-      remind: fields.remind,
-    });
+  if (fields) {
+    try {
+      await notifyAppointmentLifecycle({
+        userId: fields.userId,
+        appointmentId: fields.appointmentId,
+        kind: "APPOINTMENT_RESCHEDULED",
+        serviceName: fields.serviceName,
+        officeName: fields.officeName,
+        visitOn: fields.visitOn,
+        slotStart: fields.slotStart,
+        remind: fields.remind,
+      });
+    } catch {
+      // Still finish the reschedule even if email fails; keep an inbox row for the citizen.
+      await inboxStatus(
+        fields.userId,
+        fields.appointmentId,
+        "Office visit rescheduled",
+        `${fields.serviceName} · ${fields.officeName} · ${saved.when}`,
+      ).catch(() => undefined);
+    }
   }
   refresh(saved.formSlug);
-  redirect(`/appointments/${id}?notice=${saved.unchanged ? "updated" : "moved"}`);
+  redirect(`/appointments/${id}?notice=rescheduled`);
 }
 
 export async function createDemoVisitAction(data: FormData) {
