@@ -1,6 +1,6 @@
 // MODEL: citizen scam reports and admin review.
 import { prisma } from "@/lib/db";
-import { detectLookupKind, normalizePhone } from "./scam-rules";
+import { detectLookupKind } from "./scam-rules";
 import { addWatchlistEntry } from "./scam-watchlist";
 
 export const listPendingScamReports = () =>
@@ -14,19 +14,12 @@ export async function createScamReport(userId: string, raw: { kind: string; valu
   if (description.length < 20) return { ok: false as const, error: "Describe the suspected scam in at least 20 characters." };
   if (description.length > 2000) return { ok: false as const, error: "Keep the description under 2,000 characters." };
 
-  const kind = raw.kind === "EMAIL" || raw.kind === "PHONE" || raw.kind === "DOMAIN" || raw.kind === "OTHER" ? raw.kind : null;
+  const kind = raw.kind === "DOMAIN" || raw.kind === "OTHER" ? raw.kind : null;
   if (!kind) return { ok: false as const, error: "Choose what you are reporting." };
 
   let value = raw.value.trim();
-  if (!value) return { ok: false as const, error: "Enter the website, email, or phone you want to report." };
-  if (kind === "EMAIL") {
-    const detected = detectLookupKind(value);
-    if (!detected.ok || detected.data.kind !== "EMAIL") return { ok: false as const, error: "Enter a valid email address." };
-    value = detected.data.value;
-  } else if (kind === "PHONE") {
-    value = normalizePhone(value);
-    if (value.length < 10) return { ok: false as const, error: "Enter a valid phone number." };
-  } else if (kind === "DOMAIN") {
+  if (!value) return { ok: false as const, error: "Enter the website or detail you want to report." };
+  if (kind === "DOMAIN") {
     const detected = detectLookupKind(value.startsWith("http") ? value : `https://${value}`);
     if (!detected.ok || detected.data.kind !== "DOMAIN") return { ok: false as const, error: "Enter a valid website or domain." };
     value = detected.data.value;

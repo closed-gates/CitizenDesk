@@ -168,14 +168,6 @@ export function shouldSkipClaimedRow(
   });
 }
 
-export async function listUpcomingAndFailed(limit = 100) {
-  return prisma.notificationOutbox.findMany({
-    where: { status: { in: ["PENDING", "FAILED", "SENDING"] } },
-    orderBy: [{ status: "asc" }, { dueAt: "asc" }],
-    take: limit,
-  });
-}
-
 export async function retryOutbox(id: string, now = new Date()) {
   return prisma.notificationOutbox.updateMany({
     where: { id, status: { in: ["FAILED", "SKIPPED"] } },

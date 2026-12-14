@@ -18,7 +18,7 @@ export function ScamShieldView({ viewer, canManage, myReports }: ScamShieldData)
         <span className="page-eyebrow">Stay safe online</span>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Scam Shield</h1>
         <p className="page-lead">
-          Check a website, email, or phone against CitizenDesk&apos;s official government list before you share personal details or pay anyone.
+          Check a website against CitizenDesk&apos;s official government list before you share personal details or pay anyone.
         </p>
         {canManage && (
           <Link href="/scam/manage" className="btn btn-secondary mt-4">
@@ -30,7 +30,7 @@ export function ScamShieldView({ viewer, canManage, myReports }: ScamShieldData)
           <h2 className="text-lg font-semibold">Check a source</h2>
           <form action={checkAction} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="field-label min-w-0 flex-1">
-              Website, domain, email, or phone
+              Website or domain
               <input className="field-input mt-1" name="query" required maxLength={500} placeholder="epassport.gov.bd" />
             </label>
             <button className="btn btn-primary" type="submit" disabled={checking}>
@@ -85,8 +85,6 @@ export function ScamShieldView({ viewer, canManage, myReports }: ScamShieldData)
               Type
               <select className="field-input mt-1" name="kind" required defaultValue="DOMAIN">
                 <option value="DOMAIN">Website or domain</option>
-                <option value="EMAIL">Email</option>
-                <option value="PHONE">Phone</option>
                 <option value="OTHER">Other</option>
               </select>
             </label>

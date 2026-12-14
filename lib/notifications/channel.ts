@@ -77,11 +77,12 @@ export function createResendChannel(deps: {
         const status = response.status;
         const permanent = status === 400 || status === 401 || status === 403 || status === 422;
         const retryable = status === 408 || status === 429 || status >= 500;
+        const body = (await response.json().catch(() => ({}))) as { message?: string };
         return {
           ok: false,
           status,
           permanent: permanent || !retryable,
-          error: `Resend HTTP ${status}`,
+          error: body.message?.trim() || `Resend HTTP ${status}`,
         };
       } catch (error) {
         return { ok: false, permanent: false, error: error instanceof Error ? error.message : "network error" };

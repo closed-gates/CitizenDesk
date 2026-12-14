@@ -131,7 +131,7 @@ export function ComplaintDetailView({ viewer, complaint }: ComplaintDetailData) 
                 </select>
               </label>
               <label className="field-label">
-                Note to the citizen
+                Note to the authority
                 <textarea className="field-input mt-1 h-auto py-2.5" name="note" rows={3} maxLength={1000} />
               </label>
               <button className="btn btn-primary justify-self-start" disabled={statusPending}>{statusPending ? "Saving…" : "Save status"}</button>

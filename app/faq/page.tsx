@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { loadFaqPage } from "@/controllers/faq";
-import { FaqView } from "@/views/faq-view";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Frequently asked questions" };
-export const instant = false;
 
-export default async function FaqPage() {
-  return <FaqView {...await loadFaqPage()} />;
+export default function FaqPage() {
+  redirect("/help");
 }
