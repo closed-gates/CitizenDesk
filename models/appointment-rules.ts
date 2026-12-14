@@ -3,6 +3,8 @@ import type { WeeklyHours } from "./office-rules.ts";
 
 export const SLOT_MINUTES = 30;
 export const MAX_VISIT_DAYS = 60;
+/** Staff may assign a visit anywhere in the next calendar year. */
+export const STAFF_VISIT_DAYS = 365;
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
@@ -81,11 +83,13 @@ export function buildVisitDays(input: {
   closedDates: string[];
   capacity: number;
   taken: { date: string; start: string; count: number }[];
+  maxDays?: number;
 }): VisitDay[] {
+  const horizon = input.maxDays ?? MAX_VISIT_DAYS;
   const taken = new Map(input.taken.map((row) => [`${row.date} ${row.start}`, row.count]));
   const closed = new Set(input.closedDates);
   const days: VisitDay[] = [];
-  for (let ahead = 1; ahead <= MAX_VISIT_DAYS; ahead += 1) {
+  for (let ahead = 1; ahead <= horizon; ahead += 1) {
     const date = addDays(input.today, ahead);
     const hours = input.weeklyHours[weekdayKey(date)];
     const starts = closed.has(date) ? [] : slotsForHours(hours);

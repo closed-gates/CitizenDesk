@@ -42,6 +42,16 @@ test("the calendar disables closed weekdays, holidays, and full slots", () => {
   assert.equal(friday?.closed, true);
   assert.equal(days[0].date, "2026-12-07");
   assert.equal(days.at(-1)?.date, "2027-02-04");
+  const year = buildVisitDays({
+    today: "2026-12-06",
+    weeklyHours: hours,
+    closedDates: [],
+    capacity: 1,
+    taken: [],
+    maxDays: 365,
+  });
+  assert.equal(year.length, 365);
+  assert.equal(year.at(-1)?.date, "2027-12-06");
 });
 
 test("a reschedule must be a free different slot, and the reminder moves to the day before", () => {
