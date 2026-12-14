@@ -10,8 +10,6 @@ import { AppHeader, ROLE_LABEL } from "./app-header";
 import { Suspense } from "react";
 import { DashboardAppsFilter } from "./dashboard-apps-filter";
 import { DashboardSectionFocus } from "./dashboard-section-focus";
-import { CitizenQueue } from "./queue-view";
-
 const formatDate = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(date);
 
@@ -26,7 +24,6 @@ const formatDayMonthYear = (date: Date) =>
 export function DashboardView({
   name,
   greeting,
-  queue,
   initials,
   profile,
   admin,
@@ -51,7 +48,6 @@ export function DashboardView({
       <AppHeader name={name} role={profile?.role} current="/dashboard" />
 
       <main className="page-main">
-        {queue && <CitizenQueue queue={queue} compact />}
         {profile?.status === "ACTIVE" && profile.role !== "CITIZEN" && <Link href="/appointments/queue" className="btn btn-secondary mb-4">Today’s office queue</Link>}
         {!profile ? (
           <AccountSetup departments={departments} />

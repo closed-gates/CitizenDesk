@@ -3,7 +3,14 @@
 import { notFound } from "next/navigation";
 import { canManageWalkthrough, canSaveProgress, catalogScope } from "@/models/roles";
 import { findServiceBySlug } from "@/models/service";
-import { currentStepKey, feeChoicesForGuide, modeCounts, progressPercent, remainingLabel } from "@/models/walkthrough";
+import {
+  currentStepKey,
+  feeChoicesForGuide,
+  modeCounts,
+  progressPercent,
+  remainingLabel,
+  stepRequiresPayment,
+} from "@/models/walkthrough";
 import { getCompletedKeys } from "@/models/walkthrough-progress";
 import { getWalkthroughRecord, listWalkthroughRecords } from "@/models/walkthrough-record";
 import { requireProfile } from "./session";
@@ -56,7 +63,10 @@ export async function loadWalkthrough(slug: string) {
       totalFeeLabel: guide.totalFeeLabel,
       feeChoices: feeChoicesForGuide(guide.slug, guide.feeChoices),
       summaryDocuments: guide.summaryDocuments,
-      steps: guide.steps,
+      steps: guide.steps.map((step) => ({
+        ...step,
+        showFee: stepRequiresPayment(step.fee),
+      })),
     },
     completedStepKeys,
     progress: {

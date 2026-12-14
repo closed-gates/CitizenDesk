@@ -25,7 +25,6 @@ import { parseCompletedKeys } from "@/models/walkthrough";
 import { listSavedWalkthroughs } from "@/models/walkthrough-progress";
 import { getWalkthroughSteps } from "@/models/walkthrough-record";
 import { getSessionProfile } from "./session";
-import { readQueue } from "@/models/office-queue";
 
 const formatShortDate = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(date);
@@ -111,7 +110,6 @@ export async function loadDashboard() {
 
   return {
     name: user.name,
-    queue: citizen && profile?.status === "ACTIVE" ? await readQueue(profile) : null,
     greeting: greetingForHour(hourInDhaka()),
     initials: initialsFromName(user.name),
     profile, // null: the view shows the account-setup step

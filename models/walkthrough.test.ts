@@ -7,9 +7,11 @@ import {
   feeChoicesForGuide,
   filterSteps,
   modeCounts,
+  canToggleWalkthroughStep,
   parseCompletedKeys,
   parseWalkthroughDraft,
   progressPercent,
+  stepRequiresPayment,
   toggleCompletedKey,
 } from "./walkthrough.ts";
 
@@ -52,14 +54,21 @@ const steps: WalkthroughStep[] = [
   },
 ];
 
-test("parseCompletedKeys keeps only known keys and drops duplicates", () => {
-  assert.deepEqual(parseCompletedKeys(["a", "a", "nope", 3, "c"], steps), ["a", "c"]);
+test("parseCompletedKeys keeps a contiguous prefix of known keys", () => {
+  assert.deepEqual(parseCompletedKeys(["a", "a", "nope", 3, "c"], steps), ["a"]);
+  assert.deepEqual(parseCompletedKeys(["a", "b", "c"], steps), ["a", "b", "c"]);
+  assert.deepEqual(parseCompletedKeys(["b", "c"], steps), []);
   assert.deepEqual(parseCompletedKeys(null, steps), []);
 });
 
-test("toggleCompletedKey adds and removes a step", () => {
+test("toggleCompletedKey only advances or undoes in order", () => {
+  assert.equal(canToggleWalkthroughStep([], "a", steps), true);
+  assert.equal(canToggleWalkthroughStep([], "b", steps), false);
+  assert.deepEqual(toggleCompletedKey([], "b", steps), []);
   assert.deepEqual(toggleCompletedKey(["a"], "b", steps), ["a", "b"]);
-  assert.deepEqual(toggleCompletedKey(["a", "b"], "a", steps), ["b"]);
+  assert.deepEqual(toggleCompletedKey(["a", "b"], "c", steps), ["a", "b", "c"]);
+  assert.deepEqual(toggleCompletedKey(["a", "b"], "a", steps), ["a", "b"]);
+  assert.deepEqual(toggleCompletedKey(["a", "b"], "b", steps), ["a"]);
   assert.deepEqual(toggleCompletedKey(["a"], "missing", steps), ["a"]);
 });
 
@@ -103,4 +112,13 @@ test("filter, progress and current step helpers", () => {
   assert.equal(currentStepKey(steps, ["a"]), "b");
   assert.equal(currentStepKey(steps, ["a", "b", "c"]), null);
   assert.deepEqual(modeCounts(steps), { total: 3, online: 2, person: 1 });
+});
+
+test("stepRequiresPayment hides free and no-extra fees", () => {
+  assert.equal(stepRequiresPayment("Free"), false);
+  assert.equal(stepRequiresPayment("Free to draft"), false);
+  assert.equal(stepRequiresPayment("No extra official fee"), false);
+  assert.equal(stepRequiresPayment("Included in ৳1,170"), false);
+  assert.equal(stepRequiresPayment("Free–৳50"), true);
+  assert.equal(stepRequiresPayment("৳1,500"), true);
 });
