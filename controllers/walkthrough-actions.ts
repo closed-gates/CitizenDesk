@@ -4,7 +4,12 @@
 import { revalidatePath } from "next/cache";
 import { canSaveProgress } from "@/models/roles";
 import { findServiceBySlug } from "@/models/service";
-import { progressPercent, remainingLabel, toggleCompletedKey } from "@/models/walkthrough";
+import {
+  canToggleWalkthroughStep,
+  progressPercent,
+  remainingLabel,
+  toggleCompletedKey,
+} from "@/models/walkthrough";
 import { clearProgress, getCompletedKeys, saveCompletedKeys } from "@/models/walkthrough-progress";
 import { getWalkthroughRecord } from "@/models/walkthrough-record";
 import { requireProfile } from "./session";
@@ -32,10 +37,18 @@ export async function toggleWalkthroughStep(
   if (!service || !guide) return { error: "This walkthrough is no longer listed." };
 
   const current = await getCompletedKeys(profile.userId, service.id, guide.steps);
-  const next = toggleCompletedKey(current, stepKey, guide.steps);
-  if (next === current && !guide.steps.some((step) => step.key === stepKey)) {
+  if (!guide.steps.some((step) => step.key === stepKey)) {
     return { error: "That step is not part of this walkthrough.", completedStepKeys: current };
   }
+  if (!canToggleWalkthroughStep(current, stepKey, guide.steps)) {
+    return {
+      error: current.includes(stepKey)
+        ? "Undo later steps first, or only uncheck the latest completed step."
+        : "Complete the earlier steps before marking this one as done.",
+      completedStepKeys: current,
+    };
+  }
+  const next = toggleCompletedKey(current, stepKey, guide.steps);
 
   await saveCompletedKeys(profile.userId, service.id, next);
   revalidatePath(`/walkthrough/${slug}`);

@@ -50,9 +50,26 @@ export function WalkthroughGuide({
   const toggleExpand = (key: string) =>
     setExpanded((items) => (items.includes(key) ? items.filter((item) => item !== key) : [...items, key]));
 
+  function canToggleStep(key: string) {
+    const index = steps.findIndex((step) => step.key === key);
+    if (index < 0) return false;
+    if (completed.includes(key)) {
+      return steps.slice(index + 1).every((step) => !completed.includes(step.key));
+    }
+    return steps.slice(0, index).every((step) => completed.includes(step.key));
+  }
+
   const onToggleStep = (key: string) => {
     if (!canSave) {
       setError("Only citizen accounts can save walkthrough progress.");
+      return;
+    }
+    if (!canToggleStep(key)) {
+      setError(
+        completed.includes(key)
+          ? "Undo later steps first, or only uncheck the latest completed step."
+          : "Complete the earlier steps before marking this one as done.",
+      );
       return;
     }
     setError("");
@@ -330,17 +347,30 @@ export function WalkthroughGuide({
                     </div>
                     <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
                       <label
-                        className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-xs font-semibold text-secondary"
+                        className={`flex items-center gap-2 rounded-lg px-1 py-1 text-xs font-semibold text-secondary ${
+                          canSave && canToggleStep(step.key) && !pending
+                            ? "cursor-pointer"
+                            : "cursor-not-allowed opacity-60"
+                        }`}
                         onClick={(event) => event.stopPropagation()}
+                        title={
+                          !canSave
+                            ? undefined
+                            : canToggleStep(step.key)
+                              ? undefined
+                              : done
+                                ? "Only the latest completed step can be unchecked"
+                                : "Complete earlier steps first"
+                        }
                       >
                         <input
                           checked={done}
                           className="peer sr-only"
-                          disabled={!canSave || pending}
+                          disabled={!canSave || pending || !canToggleStep(step.key)}
                           onChange={() => onToggleStep(step.key)}
                           type="checkbox"
                         />
-                        <span className="grid size-5 place-items-center rounded-md border border-line-input bg-frame text-transparent transition peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-focus">
+                        <span className="grid size-5 place-items-center rounded-md border border-line-input bg-frame text-transparent transition peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-disabled:opacity-60 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-focus">
                           <WalkthroughIcon name="check" size={14} strokeWidth={2.6} />
                         </span>
                         {done ? "Done" : "Mark as done"}
@@ -358,7 +388,7 @@ export function WalkthroughGuide({
                   <div className="overflow-hidden">
                     <div className="border-t border-line-divider px-5 pt-5 pb-6 md:ml-[78px] md:px-6">
                       <p className="text-sm leading-6 text-notice-ink">{step.instructions}</p>
-                      <div className="mt-5 grid gap-5 md:grid-cols-2">
+                      <div className={`mt-5 grid gap-5 ${step.showFee ? "md:grid-cols-2" : ""}`}>
                         <div>
                           <h4 className="flex items-center gap-2 text-xs font-bold tracking-[0.08em] text-label uppercase">
                             <WalkthroughIcon name="document" size={16} /> Required documents
@@ -374,25 +404,23 @@ export function WalkthroughGuide({
                             ))}
                           </ul>
                         </div>
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between rounded-xl border border-line-divider bg-frame p-3">
+                        {step.showFee && (
+                          <div className="flex items-center justify-between self-start rounded-xl border border-line-divider bg-frame p-3">
                             <span className="text-xs font-semibold text-secondary">Official fee</span>
-                            <span className="rounded-full bg-selected px-3 py-1 text-xs font-bold text-white">{step.fee}</span>
-                          </div>
-                          <div className="flex items-center justify-between rounded-xl border border-line-divider bg-frame p-3">
-                            <span className="flex items-center gap-1.5 text-xs font-semibold text-secondary">
-                              <WalkthroughIcon name="clock" size={15} /> Estimated duration
+                            <span className="rounded-full bg-selected px-3 py-1 text-xs font-bold text-white">
+                              {step.fee}
                             </span>
-                            <span className="text-xs font-bold text-label">{step.duration}</span>
                           </div>
+                        )}
+                      </div>
+                      {step.tip.trim() !== "" && (
+                        <div className="mt-5 flex items-start gap-3 rounded-xl bg-notice p-4 text-sm leading-6 text-notice-ink">
+                          <WalkthroughIcon className="mt-0.5 shrink-0 text-selected" name="spark" size={17} />
+                          <p>
+                            <strong className="text-label">Tip:</strong> {step.tip}
+                          </p>
                         </div>
-                      </div>
-                      <div className="mt-5 flex items-start gap-3 rounded-xl bg-notice p-4 text-sm leading-6 text-notice-ink">
-                        <WalkthroughIcon className="mt-0.5 shrink-0 text-selected" name="spark" size={17} />
-                        <p>
-                          <strong className="text-label">Tip:</strong> {step.tip}
-                        </p>
-                      </div>
+                      )}
                       {step.mode === "person" && (
                         <Link
                           className="btn btn-primary btn-sm mt-5"

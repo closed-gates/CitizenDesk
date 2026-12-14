@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { notifyInAppOnly } from "@/models/notification-events";
 import { changeQueue } from "@/models/office-queue";
+import { canOpenOfficeQueue } from "@/models/roles";
 import { requireProfile } from "./session";
 
 export async function updateQueueAction(_previous: string, data: FormData) {
   const profile = await requireProfile();
+  if (!canOpenOfficeQueue(profile)) return "Office queue is only available to office staff.";
   const result = await changeQueue(profile, {
     intent: String(data.get("intent")),
     appointment: String(data.get("appointment") ?? ""),
