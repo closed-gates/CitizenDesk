@@ -160,7 +160,7 @@ export function provisionalInboxHref(input: {
     case "complaint":
       return id ? `/complaints/${id}` : "/complaints";
     case "queue":
-      return "/appointments/queue";
+      return "/appointments";
     default:
       return "/dashboard";
   }

@@ -8,6 +8,7 @@ import {
   canManageScamLists,
   canOpenAppointments,
   canOpenComplaints,
+  canOpenOfficeQueue,
   canManageWalkthrough,
   canReviewServiceRules,
   canSaveProgress,
@@ -78,6 +79,13 @@ test("citizens, approved employees, and admins can open appointments", () => {
   assert.equal(appointmentManageScope({ role: "ADMIN", status: "ACTIVE", department: null }), null);
   assert.equal(appointmentManageScope({ role: "GOV_EMPLOYEE", status: "ACTIVE", department: "Bangladesh Police" }), "Bangladesh Police");
   assert.equal(appointmentManageScope({ role: "CITIZEN", status: "ACTIVE", department: null }), undefined);
+});
+
+test("office queue is for approved staff and admins, not citizens", () => {
+  assert.equal(canOpenOfficeQueue({ role: "CITIZEN", status: "ACTIVE", department: null }), false);
+  assert.equal(canOpenOfficeQueue({ role: "ADMIN", status: "ACTIVE", department: null }), true);
+  assert.equal(canOpenOfficeQueue({ role: "GOV_EMPLOYEE", status: "ACTIVE", department: "Bangladesh Police" }), true);
+  assert.equal(canOpenOfficeQueue({ role: "GOV_EMPLOYEE", status: "PENDING", department: "Bangladesh Police" }), false);
 });
 
 test("scam shield and complaints gates", () => {

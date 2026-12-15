@@ -56,6 +56,11 @@ export function canOpenAppointments(profile: RoleAndStatus & { department: strin
   return profile.role === "GOV_EMPLOYEE" && profile.department !== null;
 }
 
+// Office queue is staff-facing: approved employees and admins only.
+export function canOpenOfficeQueue(profile: RoleAndStatus & { department: string | null }) {
+  return appointmentManageScope(profile) !== undefined;
+}
+
 // null: every department (admin). A department string: that department only. undefined: no access.
 export function appointmentManageScope(profile: RoleAndStatus & { department: string | null }) {
   if (profile.status !== "ACTIVE") return undefined;

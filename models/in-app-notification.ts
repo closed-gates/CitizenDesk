@@ -214,7 +214,8 @@ async function ownedTargetPath(userId: string, sourceKind: string, sourceId: str
     return payment ? "/fees" : null;
   }
   if (sourceKind === "queue") {
-    return "/appointments/queue";
+    // Citizens no longer open the office queue; send them to their visits list.
+    return "/appointments";
   }
   return isInternalPath(provisional) ? provisional : "/dashboard";
 }

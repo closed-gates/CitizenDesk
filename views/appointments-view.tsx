@@ -34,7 +34,9 @@ export function AppointmentsView({ viewer, citizen, canManage, demo, notice, app
           </form>
         )}
 
-        <Link href="/appointments/queue" className="btn btn-secondary mt-5">Today’s office queue</Link>
+        {!citizen && (
+          <Link href="/appointments/queue" className="btn btn-secondary mt-5">Today’s office queue</Link>
+        )}
         <section className="mt-6">
           {upcoming.length === 0 ? (
             <p className="panel p-8 text-secondary">

@@ -7,11 +7,28 @@ export type WalkthroughModeFilter = "all" | "online" | "person";
 export function parseCompletedKeys(raw: unknown, steps: WalkthroughStep[]): string[] {
   if (!Array.isArray(raw)) return [];
   const allowed = new Set(steps.map((step) => step.key));
-  return [...new Set(raw.filter((key): key is string => typeof key === "string" && allowed.has(key)))];
+  const known = new Set(raw.filter((key): key is string => typeof key === "string" && allowed.has(key)));
+  // Keep only a contiguous prefix so progress always advances in order.
+  const ordered: string[] = [];
+  for (const step of steps) {
+    if (!known.has(step.key)) break;
+    ordered.push(step.key);
+  }
+  return ordered;
+}
+
+/** Citizens may only complete the next step in order, and may only undo the latest completed step. */
+export function canToggleWalkthroughStep(completed: string[], key: string, steps: WalkthroughStep[]) {
+  const index = steps.findIndex((step) => step.key === key);
+  if (index < 0) return false;
+  if (completed.includes(key)) {
+    return steps.slice(index + 1).every((step) => !completed.includes(step.key));
+  }
+  return steps.slice(0, index).every((step) => completed.includes(step.key));
 }
 
 export function toggleCompletedKey(completed: string[], key: string, steps: WalkthroughStep[]): string[] {
-  if (!steps.some((step) => step.key === key)) return completed;
+  if (!canToggleWalkthroughStep(completed, key, steps)) return completed;
   return completed.includes(key) ? completed.filter((item) => item !== key) : [...completed, key];
 }
 
@@ -39,6 +56,15 @@ export function modeCounts(steps: WalkthroughStep[]) {
 
 export function remainingLabel(guide: WalkthroughDefinition, completedCount: number) {
   return completedCount >= guide.steps.length ? "Complete" : guide.estimatedRemaining;
+}
+
+/** Citizen UI: hide the fee chip when the step does not ask for a payment. */
+export function stepRequiresPayment(fee: string) {
+  const value = fee.trim().toLowerCase();
+  if (!value) return false;
+  if (/^(no extra|included)\b/.test(value)) return false;
+  if (/^free\b/.test(value) && !/[৳$€£]/.test(value) && !/\d/.test(value)) return false;
+  return true;
 }
 
 export const DRIVING_LICENCE_SLUG = "driving-licence";

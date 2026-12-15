@@ -9,7 +9,6 @@ import {
 } from "@/models/appointment";
 import { appointmentManageScope, canOpenAppointments, canSaveProgress } from "@/models/roles";
 import { requireProfile } from "./session";
-import { readQueue } from "@/models/office-queue";
 
 async function requireAppointments() {
   const profile = await requireProfile();
@@ -40,7 +39,7 @@ export async function loadAppointmentPage(id: string, params: Promise<{ notice?:
   if (canSaveProgress(profile)) {
     const visit = await loadOwnedVisit(profile.userId, id);
     if (!visit) notFound();
-    return { kind: "citizen" as const, viewer: { name: profile.name, role: profile.role }, visit, queue: await readQueue(profile, false, id), notice: appointmentNotice(notice) };
+    return { kind: "citizen" as const, viewer: { name: profile.name, role: profile.role }, visit, notice: appointmentNotice(notice) };
   }
   const scope = appointmentManageScope(profile);
   if (scope === undefined) notFound();
@@ -51,10 +50,9 @@ export async function loadAppointmentPage(id: string, params: Promise<{ notice?:
 
 function appointmentNotice(notice?: string) {
   if (notice === "booked") return "Your visit request was sent to the office.";
-  if (notice === "moved") return "The visit was moved and the previous time is free again.";
+  if (notice === "moved" || notice === "rescheduled" || notice === "updated") return "Reschedule done.";
   if (notice === "approved") return "The visit is approved.";
   if (notice === "declined") return "The visit was declined and that time is free again.";
-  if (notice === "updated") return "The visit time stayed the same. The note and reminder were saved.";
   if (notice === "pending") return "Your new time is a pending reschedule. The office still needs to approve it.";
   if (!notice || notice.length > 240) return null;
   return notice;

@@ -7,6 +7,8 @@ import {
   applicationAllowsVisit,
   buildVisitDays,
   chooseVisitSlot,
+  MAX_VISIT_DAYS,
+  STAFF_VISIT_DAYS,
   citizenMayChangeVisit,
   citizenRescheduleBlockedReason,
   citizenRescheduleOutcome,
@@ -235,18 +237,23 @@ function visitHold(row: {
   return { applicationOk: true, note: open.ok ? null : open.error, canApprove: open.ok };
 }
 
-function officeCalendar(office: {
-  weeklyHours: unknown;
-  holidayClosures: string;
-  closedDates: unknown;
-  slotCapacity: number;
-}, taken: { date: string; start: string; count: number }[]) {
+function officeCalendar(
+  office: {
+    weeklyHours: unknown;
+    holidayClosures: string;
+    closedDates: unknown;
+    slotCapacity: number;
+  },
+  taken: { date: string; start: string; count: number }[],
+  maxDays = MAX_VISIT_DAYS,
+) {
   return buildVisitDays({
     today: todayInDhaka(),
     weeklyHours: parseWeeklyHours(office.weeklyHours),
     closedDates: closedDatesFrom(office.closedDates, office.holidayClosures),
     capacity: Math.min(20, Math.max(1, office.slotCapacity || 4)),
     taken,
+    maxDays,
   });
 }
 
@@ -382,7 +389,11 @@ async function writeVisit(input: {
     select: { formSlug: true },
   });
   if (!application) return { ok: false, error: WRITE_FAIL.application };
-  const days = officeCalendar(office, await takenSlots(office.id, input.appointmentId));
+  const days = officeCalendar(
+    office,
+    await takenSlots(office.id, input.appointmentId),
+    input.citizen ? MAX_VISIT_DAYS : STAFF_VISIT_DAYS,
+  );
   const current = input.appointmentId
     ? await prisma.appointment.findFirst({
       where: { id: input.appointmentId, userId: input.userId },
@@ -708,8 +719,12 @@ export async function loadManagedVisit(appointmentId: string, scope: string | nu
     note: hold.note,
     canApprove: row.status === "SCHEDULED" && hold.canApprove,
     queueLocked: queueLocksVisit(row),
-    canMove: hold.applicationOk && row.status !== "DECLINED" && !queueLocksVisit(row),
-    days: hold.applicationOk && row.status !== "DECLINED" ? officeCalendar(row.office, await takenSlots(row.officeId, row.id)) : [],
+    // Calendar only while the visit still needs a decision; confirmed visits stay locked.
+    canMove: hold.applicationOk && row.status === "SCHEDULED" && !queueLocksVisit(row),
+    days:
+      hold.applicationOk && row.status === "SCHEDULED"
+        ? officeCalendar(row.office, await takenSlots(row.officeId, row.id), STAFF_VISIT_DAYS)
+        : [],
   };
 }
 
@@ -742,15 +757,16 @@ export async function approveAppointment(appointmentId: string, scope: string | 
 export async function declineAppointment(appointmentId: string, scope: string | null, rawReason: string) {
   const reason = declineReason(rawReason);
   if (!reason.ok) return reason;
+  // Only scheduled requests can be declined; a confirmed visit stays confirmed.
   const current = await prisma.appointment.findFirst({
-    where: { id: appointmentId, status: { in: ACTIVE }, userId: { not: DEMO_HOLD }, applicationId: { not: null }, ...departmentWhere(scope) },
+    where: { id: appointmentId, status: "SCHEDULED", userId: { not: DEMO_HOLD }, applicationId: { not: null }, ...departmentWhere(scope) },
     include: { office: { select: { id: true, name: true } }, application: { select: { formSlug: true } } },
   });
   if (!current?.applicationId) return { ok: false as const, error: "This visit can no longer be declined." };
   const declined = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT 1 FROM "Office" WHERE id = ${current.office.id} FOR UPDATE`;
     const { count } = await tx.appointment.updateMany({
-      where: { id: current.id, ...departmentWhere(scope), status: { in: ACTIVE },
+      where: { id: current.id, ...departmentWhere(scope), status: "SCHEDULED",
         OR: [{ queueCompletedOn: null }, { queueCompletedOn: { not: current.visitOn } }],
         queueTokens: { none: { day: current.visitOn, stage: { not: "CANCELLED" } } } },
       data: { status: "DECLINED", reason: reason.data, reschedulePending: false },
@@ -772,10 +788,12 @@ export async function declineAppointment(appointmentId: string, scope: string | 
 
 export async function rescheduleForDepartment(scope: string | null, appointmentId: string, date: string, start: string, reason: string, remind: boolean) {
   const current = await prisma.appointment.findFirst({
-    where: { id: appointmentId, status: { in: ACTIVE }, userId: { not: DEMO_HOLD }, applicationId: { not: null }, ...departmentWhere(scope) },
+    where: { id: appointmentId, status: "SCHEDULED", userId: { not: DEMO_HOLD }, applicationId: { not: null }, ...departmentWhere(scope) },
     select: { id: true, userId: true, applicationId: true, officeId: true, status: true },
   });
-  if (!current?.applicationId) return { ok: false as const, error: "This visit can no longer be moved." };
+  if (!current?.applicationId) {
+    return { ok: false as const, error: "This visit is already confirmed. The calendar is closed for further changes." };
+  }
   return writeVisit({
     userId: current.userId,
     applicationId: current.applicationId,

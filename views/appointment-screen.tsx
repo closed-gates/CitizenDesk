@@ -4,11 +4,9 @@ import type { AppointmentBookingData, AppointmentPageData } from "@/controllers/
 import { AppHeader } from "./app-header";
 import { AppointmentDecision } from "./appointment-decision";
 import { AppointmentPicker } from "./appointment-picker";
-import { CitizenQueue } from "./queue-view";
-
 const STATUS_LABEL = { SCHEDULED: "Scheduled", CONFIRMED: "Confirmed", DECLINED: "Declined" } as const;
 
-export function AppointmentRescheduleView({ viewer, visit, queue, notice }: Extract<AppointmentPageData, { kind: "citizen" }>) {
+export function AppointmentRescheduleView({ viewer, visit, notice }: Extract<AppointmentPageData, { kind: "citizen" }>) {
   if (visit.reschedulePending) {
     return (
       <div className="page-shell">
@@ -25,22 +23,19 @@ export function AppointmentRescheduleView({ viewer, visit, queue, notice }: Extr
     );
   }
 
-  const inQueue = queue.tokens.length > 0 || queue.visits.length > 0;
   return (
     <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/appointments" />
       <main className="page-main">
         <Link href="/appointments" className="text-sm font-semibold text-primary underline underline-offset-4">← My appointments</Link>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-          {inQueue
-            ? "Your office visit"
-            : visit.canMove
-              ? visit.status === "DECLINED"
-                ? "Request another time"
-                : visit.status === "SCHEDULED"
-                  ? "Change your request"
-                  : "Reschedule"
-              : "Your office visit"}
+          {visit.canMove
+            ? visit.status === "DECLINED"
+              ? "Request another time"
+              : visit.status === "SCHEDULED"
+                ? "Change your request"
+                : "Reschedule"
+            : "Your office visit"}
         </h1>
         {notice && <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{notice}</p>}
         <p className="page-lead">
@@ -52,7 +47,6 @@ export function AppointmentRescheduleView({ viewer, visit, queue, notice }: Extr
           <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{visit.moveBlocked}</p>
         )}
         {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status">{visit.note}</p>}
-        <CitizenQueue queue={queue} compact />
         {visit.canMove && <AppointmentPicker
           mode="move"
           applicationId={visit.applicationId}
@@ -66,20 +60,31 @@ export function AppointmentRescheduleView({ viewer, visit, queue, notice }: Extr
 }
 
 export function AppointmentManageView({ viewer, visit, notice }: Extract<AppointmentPageData, { kind: "staff" }>) {
+  const pendingReschedule = visit.reschedulePending;
   return (
     <div className="page-shell">
       <AppHeader name={viewer.name} role={viewer.role} current="/appointments" />
       <main className="page-main">
         <Link href="/appointments" className="text-sm font-semibold text-primary underline underline-offset-4">← Office visits</Link>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{visit.service}</h1>
-        <p className="page-lead">The citizen brings the original documents to this visit. Approve it, decline it, or move it.</p>
-        {notice && <p className="mt-4 rounded-xl bg-selected-surface px-4 py-3 text-sm text-ink" role="status">{notice}</p>}
+        <p className="page-lead">
+          {pendingReschedule
+            ? "The citizen asked to move this visit. Assign a day on the calendar to confirm the new time, or decline the request."
+            : visit.status === "SCHEDULED"
+              ? "The citizen brings the original documents to this visit. Approve it, decline it, or assign a day."
+              : "This visit is confirmed. The calendar is closed."}
+        </p>
+        {notice && (
+          <p className="mt-4 rounded-xl border border-selected bg-selected-surface px-4 py-3 text-sm font-semibold text-ink" role="status">
+            {notice}
+          </p>
+        )}
         <dl className="panel mt-6 grid gap-3 p-5 text-sm sm:grid-cols-2 sm:p-6">
           {[
             ["Citizen", visit.citizen],
             ["Office", visit.office],
             ["Department", visit.department],
-            ["Status", visit.reschedulePending ? "Pending reschedule" : STATUS_LABEL[visit.status]],
+            ["Status", pendingReschedule ? "Pending reschedule" : STATUS_LABEL[visit.status]],
             ["Time", visit.when],
             ["Reminder", visit.remind ? "The day before the visit" : "None"],
           ].map(([label, value]) => (
@@ -96,11 +101,32 @@ export function AppointmentManageView({ viewer, visit, notice }: Extract<Appoint
           )}
         </dl>
         {visit.note && <p className="mt-4 rounded-xl bg-danger-surface px-4 py-3 text-sm text-danger" role="status">{visit.note}</p>}
-        <div className="mt-4">
-          {visit.queueLocked ? <Link className="btn btn-secondary" href={`/appointments/queue?office=${visit.officeId}`}>Open office queue</Link>
-            : <AppointmentDecision id={visit.id} status={visit.status} canApprove={visit.canApprove} reschedulePending={visit.reschedulePending} />}
-        </div>
-        {visit.canMove && (
+        {visit.queueLocked && (
+          <div className="mt-4">
+            <Link className="btn btn-secondary" href={`/appointments/queue?office=${visit.officeId}`}>Open office queue</Link>
+          </div>
+        )}
+        {visit.canMove && pendingReschedule && (
+          <>
+            <h2 className="mt-8 text-lg font-semibold">Assign a day for this reschedule</h2>
+            <p className="mt-1 text-sm text-secondary">
+              Use the yearly calendar to pick an open day and time. Confirming it approves the reschedule and frees the previous slot.
+            </p>
+            <AppointmentPicker
+              mode="staff"
+              applicationId={visit.applicationId}
+              appointmentId={visit.id}
+              offices={[{ id: visit.officeId, name: visit.office, address: "", days: visit.days }]}
+              current={{ date: visit.date, slot: visit.slot, when: visit.when, remind: visit.remind }}
+            />
+          </>
+        )}
+        {!visit.queueLocked && (
+          <div className="mt-4">
+            <AppointmentDecision id={visit.id} status={visit.status} canApprove={visit.canApprove} reschedulePending={pendingReschedule} />
+          </div>
+        )}
+        {visit.canMove && !pendingReschedule && (
           <>
             <h2 className="mt-8 text-lg font-semibold">Move this visit</h2>
             <p className="mt-1 text-sm text-secondary">Choosing a new time approves the visit and frees the previous one.</p>
